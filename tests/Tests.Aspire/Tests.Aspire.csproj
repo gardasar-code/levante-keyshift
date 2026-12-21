@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\Samples.AppHost\Samples.AppHost.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>

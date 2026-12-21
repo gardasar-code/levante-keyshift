@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>

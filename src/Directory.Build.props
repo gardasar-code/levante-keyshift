@@ -1,0 +1,46 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <AssemblyName>$(Company).$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <!-- Метаданные NuGet, SourceLink и символы. -->
+  <PropertyGroup>
+    <PackageId>$(AssemblyName)</PackageId>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/gardasar-code/levante-keyshift</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/gardasar-code/levante-keyshift.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>encryption;envelope-encryption;crypto-agility;kms;vault;openbao;transit</PackageTags>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- Внутренние типы видны тестам. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Abstractions" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Core" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Vault" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Testing" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Contract" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Aspire" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Benchmarks" />
+  </ItemGroup>
+</Project>

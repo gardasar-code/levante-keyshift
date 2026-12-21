@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Keyshift.Abstractions/Keyshift.Abstractions.csproj" />
+    <Project Path="src/Keyshift/Keyshift.csproj" />
+    <Project Path="src/Keyshift.Testing/Keyshift.Testing.csproj" />
+    <Project Path="src/Keyshift.Vault/Keyshift.Vault.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Aspire/Tests.Aspire.csproj" />
+    <Project Path="tests/Tests.Benchmarks/Tests.Benchmarks.csproj" />
+    <Project Path="tests/Tests.Contract/Tests.Contract.csproj" />
+    <Project Path="tests/Tests.Package/Tests.Package.csproj" />
+    <Project Path="tests/Tests.Unit.Abstractions/Tests.Unit.Abstractions.csproj" />
+    <Project Path="tests/Tests.Unit.Core/Tests.Unit.Core.csproj" />
+    <Project Path="tests/Tests.Unit.Testing/Tests.Unit.Testing.csproj" />
+    <Project Path="tests/Tests.Unit.Vault/Tests.Unit.Vault.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <File Path="samples/Directory.Build.props" />
+    <Project Path="samples/Samples.AppHost/Samples.AppHost.csproj" />
+    <Project Path="samples/Samples.ConsoleDemo/Samples.ConsoleDemo.csproj" />
+  </Folder>
+  <Folder Name="/- solution items -/">
+    <File Path=".editorconfig" />
+    <File Path=".github/workflows/ci.yml" />
+    <File Path="CHANGELOG.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

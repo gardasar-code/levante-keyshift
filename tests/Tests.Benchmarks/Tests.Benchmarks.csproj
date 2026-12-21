@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

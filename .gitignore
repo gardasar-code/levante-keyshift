@@ -1,0 +1,36 @@
+# Сборка и пакеты
+bin/
+obj/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Тесты и бенчмарки
+TestResults/
+BenchmarkDotNet.Artifacts/
+*.received.*
+
+# IDE и ОС
+.idea/
+.vs/
+.vscode/
+*.user
+*.DotSettings.user
+.DS_Store
+
+# Локальное состояние и секреты
+.aspire/
+.run/
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.token
+appsettings.*.local.json
+
+# Инструменты
+__pycache__/
+.venv/
+.claude/worktrees/
+.claude/settings.local.json

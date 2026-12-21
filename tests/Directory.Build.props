@@ -1,0 +1,14 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <AssemblyName>$(Company).Keyshift.$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- CA1707: подчёркивания в именах тестов Should_X_When_Y. CA2007: у тестов нет контекста синхронизации.
+         CA1861/CA1859/CA1822: микрооптимизации в тестах не нужны. CA2000: ресурсы освобождает тестовый хост.
+         CA1711: суффиксы Collection требует xUnit. -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1861;CA1859;CA1822;CA2000;CA1711</NoWarn>
+  </PropertyGroup>
+</Project>
