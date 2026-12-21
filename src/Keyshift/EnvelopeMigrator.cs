@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Levante.Keyshift.Crypto;
 using Levante.Keyshift.Diagnostics;
 using Levante.Keyshift.Format;
@@ -52,7 +53,13 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         }
 
         var result = await ProviderCalls.RewrapAsync(route, wrappedKey, associatedData, cancellationToken).ConfigureAwait(false);
-        return result.IsChanged ? result.WrappedKey : null;
+        if (result.IsChanged)
+        {
+            return result.WrappedKey;
+        }
+
+        // Не тернарный оператор: в нём null стал бы пустой ReadOnlyMemory, то есть контейнером без ключа данных.
+        return null;
     }
 
     /// <summary>
@@ -80,6 +87,12 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
     private static byte[] ReplaceWrappedKey(
         ReadOnlySpan<byte> source, EnvelopeLayout layout, ResolvedRoute target, ReadOnlySpan<byte> wrappedKey)
     {
+        if (wrappedKey.IsEmpty)
+        {
+            // Такой контейнер навсегда потерял бы ключ данных, поэтому он не должен дойти до хранилища.
+            throw new UnreachableException("Обёртка ключа данных пуста.");
+        }
+
         var ciphertext = source[layout.Ciphertext];
         var result = GC.AllocateUninitializedArray<byte>(EnvelopeWriter.GetSize(
             target.Provider.ProviderId.Length, target.KeyId.Length, wrappedKey.Length, ciphertext.Length));
