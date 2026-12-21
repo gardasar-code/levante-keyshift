@@ -48,10 +48,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore
-      - run: dotnet build -c Release --no-restore
-      - run: dotnet format --no-restore --verify-no-changes
-      - run: dotnet pack -c Release --no-build -o artifacts
+      - run: dotnet restore Levante.Keyshift.slnx
+      - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
+      - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
+      - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
       - name: Установка из локального feed (T17)
         run: dotnet test --project tests/Tests.Package -c Release --no-build
       - uses: actions/upload-artifact@v7

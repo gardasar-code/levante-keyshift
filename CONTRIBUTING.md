@@ -3,18 +3,18 @@
 Нужны .NET SDK 10 и, для интеграционных тестов, Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/).
 
 ```bash
-dotnet restore
-dotnet build -c Release
+dotnet restore Levante.Keyshift.slnx
+dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # быстрые, без Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault и OpenBao в контейнерах
-dotnet pack -c Release -o artifacts
+dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
 dotnet test --project tests/Tests.Package -c Release            # установка из artifacts
 ```
 
 ## Правила
 
 - Идентификаторы английские, документация, комментарии, сообщения исключений и коммиты русские.
-- Предупреждения — ошибки. Перед коммитом выполните `dotnet format`.
+- Предупреждения — ошибки. Перед коммитом выполните `dotnet format Levante.Keyshift.slnx`.
 - Версии пакетов задаются только в `Directory.Packages.props`.
 - Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
 - Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
