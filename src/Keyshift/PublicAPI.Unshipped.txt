@@ -1,0 +1,11 @@
+#nullable enable
+const Levante.Keyshift.EnvelopeFormat.Aes256Gcm = 1 -> int
+const Levante.Keyshift.EnvelopeFormat.MaxEnvelopeSize = 17825792 -> int
+const Levante.Keyshift.EnvelopeFormat.MaxPlaintextSize = 16777216 -> int
+Levante.Keyshift.EnvelopeFormat
+Levante.Keyshift.SensitiveBuffer
+Levante.Keyshift.SensitiveBuffer.Dispose() -> void
+Levante.Keyshift.SensitiveBuffer.Length.get -> int
+Levante.Keyshift.SensitiveBuffer.Memory.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.SensitiveBuffer.Span.get -> System.ReadOnlySpan<byte>
+static Levante.Keyshift.EnvelopeFormat.IsEnvelope(System.ReadOnlySpan<byte> data) -> bool

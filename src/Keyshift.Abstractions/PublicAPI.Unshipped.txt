@@ -1,0 +1,88 @@
+#nullable enable
+const Levante.Keyshift.EncryptionContext.MaxTextBytes = 256 -> int
+const Levante.Keyshift.SecretKey.Size = 32 -> int
+Levante.Keyshift.EncryptionContext
+Levante.Keyshift.EncryptionContext.EncryptionContext() -> void
+Levante.Keyshift.EncryptionContext.Equals(Levante.Keyshift.EncryptionContext other) -> bool
+Levante.Keyshift.EncryptionContext.IsValid.get -> bool
+Levante.Keyshift.EncryptionContext.Purpose.get -> string!
+Levante.Keyshift.EncryptionContext.ResourceId.get -> string!
+Levante.Keyshift.EncryptionContext.TenantId.get -> System.Guid
+Levante.Keyshift.EnvelopeAuthenticationException
+Levante.Keyshift.EnvelopeAuthenticationException.EnvelopeAuthenticationException(string! message) -> void
+Levante.Keyshift.EnvelopeFormatException
+Levante.Keyshift.EnvelopeFormatException.EnvelopeFormatException(Levante.Keyshift.KeyshiftErrorCode code, string! message) -> void
+Levante.Keyshift.IKeyWrappingProvider
+Levante.Keyshift.IKeyWrappingProvider.Capabilities.get -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.IKeyWrappingProvider.ProviderId.get -> string!
+Levante.Keyshift.IKeyWrappingProvider.RewrapAsync(System.ReadOnlyMemory<byte> wrappedKey, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.RewrapResult>!
+Levante.Keyshift.IKeyWrappingProvider.UnwrapAsync(System.ReadOnlyMemory<byte> wrappedKey, Levante.Keyshift.SecretKey! destination, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.IKeyWrappingProvider.WrapAsync(Levante.Keyshift.SecretKey! dataKey, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Levante.Keyshift.KeyProviderException
+Levante.Keyshift.KeyProviderException.KeyProviderException(Levante.Keyshift.KeyshiftErrorCode code, string! message, bool isTransient = false, System.Exception? innerException = null) -> void
+Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.AuthenticationFailed = 1003 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.InvalidEnvelope = 1001 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.KeyUnavailable = 3001 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.None = 0 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.Overloaded = 4001 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.PolicyViolation = 2001 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.ProviderRejected = 3004 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.ProviderTimeout = 3003 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.ProviderUnavailable = 3002 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftErrorCode.UnsupportedFormat = 1002 -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftException
+Levante.Keyshift.KeyshiftException.Code.get -> Levante.Keyshift.KeyshiftErrorCode
+Levante.Keyshift.KeyshiftException.IsTransient.get -> bool
+Levante.Keyshift.KeyshiftException.KeyshiftException(Levante.Keyshift.KeyshiftErrorCode code, string! message, bool isTransient = false, System.Exception? innerException = null) -> void
+Levante.Keyshift.KeyshiftOverloadedException
+Levante.Keyshift.KeyshiftOverloadedException.KeyshiftOverloadedException(string! message) -> void
+Levante.Keyshift.KeyshiftPolicyException
+Levante.Keyshift.KeyshiftPolicyException.KeyshiftPolicyException(string! message) -> void
+Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.ProviderCapabilities.Batch = 4 -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.ProviderCapabilities.ContextBinding = 2 -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.ProviderCapabilities.None = 0 -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.ProviderCapabilities.Rewrap = 1 -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.RewrapResult
+Levante.Keyshift.RewrapResult.Deconstruct(out bool IsChanged, out System.ReadOnlyMemory<byte> WrappedKey) -> void
+Levante.Keyshift.RewrapResult.Equals(Levante.Keyshift.RewrapResult other) -> bool
+Levante.Keyshift.RewrapResult.IsChanged.get -> bool
+Levante.Keyshift.RewrapResult.IsChanged.init -> void
+Levante.Keyshift.RewrapResult.RewrapResult() -> void
+Levante.Keyshift.RewrapResult.RewrapResult(bool IsChanged, System.ReadOnlyMemory<byte> WrappedKey) -> void
+Levante.Keyshift.RewrapResult.WrappedKey.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.RewrapResult.WrappedKey.init -> void
+Levante.Keyshift.SecretKey
+Levante.Keyshift.SecretKey.Dispose() -> void
+Levante.Keyshift.SecretKey.HasValue.get -> bool
+Levante.Keyshift.SecretKey.Import(System.ReadOnlySpan<byte> value) -> void
+Levante.Keyshift.SecretKey.Read<TState>(TState state, System.Buffers.ReadOnlySpanAction<byte, TState>! action) -> void
+Levante.Keyshift.WrapContext
+Levante.Keyshift.WrapContext.Binding.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.WrapContext.Binding.init -> void
+Levante.Keyshift.WrapContext.Deconstruct(out string! KeyId, out System.ReadOnlyMemory<byte> Binding) -> void
+Levante.Keyshift.WrapContext.Equals(Levante.Keyshift.WrapContext other) -> bool
+Levante.Keyshift.WrapContext.KeyId.get -> string!
+Levante.Keyshift.WrapContext.KeyId.init -> void
+Levante.Keyshift.WrapContext.WrapContext() -> void
+Levante.Keyshift.WrapContext.WrapContext(string! KeyId, System.ReadOnlyMemory<byte> Binding = default(System.ReadOnlyMemory<byte>)) -> void
+override Levante.Keyshift.EncryptionContext.GetHashCode() -> int
+override Levante.Keyshift.EncryptionContext.ToString() -> string!
+override Levante.Keyshift.RewrapResult.GetHashCode() -> int
+override Levante.Keyshift.WrapContext.GetHashCode() -> int
+override Levante.Keyshift.WrapContext.ToString() -> string!
+static Levante.Keyshift.EncryptionContext.Create(System.Guid tenantId, string! purpose, string! resourceId) -> Levante.Keyshift.EncryptionContext
+static Levante.Keyshift.EncryptionContext.operator !=(Levante.Keyshift.EncryptionContext left, Levante.Keyshift.EncryptionContext right) -> bool
+static Levante.Keyshift.EncryptionContext.operator ==(Levante.Keyshift.EncryptionContext left, Levante.Keyshift.EncryptionContext right) -> bool
+static Levante.Keyshift.EncryptionContext.TryCreate(System.Guid tenantId, string? purpose, string? resourceId, out Levante.Keyshift.EncryptionContext context) -> bool
+static Levante.Keyshift.RewrapResult.Changed(System.ReadOnlyMemory<byte> wrappedKey) -> Levante.Keyshift.RewrapResult
+static Levante.Keyshift.RewrapResult.operator !=(Levante.Keyshift.RewrapResult left, Levante.Keyshift.RewrapResult right) -> bool
+static Levante.Keyshift.RewrapResult.operator ==(Levante.Keyshift.RewrapResult left, Levante.Keyshift.RewrapResult right) -> bool
+static Levante.Keyshift.RewrapResult.Unchanged.get -> Levante.Keyshift.RewrapResult
+static Levante.Keyshift.WrapContext.operator !=(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
+static Levante.Keyshift.WrapContext.operator ==(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
+~override Levante.Keyshift.EncryptionContext.Equals(object obj) -> bool
+~override Levante.Keyshift.RewrapResult.Equals(object obj) -> bool
+~override Levante.Keyshift.RewrapResult.ToString() -> string
+~override Levante.Keyshift.WrapContext.Equals(object obj) -> bool
