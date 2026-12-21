@@ -1,0 +1,20 @@
+# Архитектурные решения
+
+| ADR | Решение | Статус |
+|---|---|---|
+| [001](adr-001-application-envelope-encryption.md) | Прикладное envelope encryption | Предложено |
+| [002](adr-002-minimal-provider-port.md) | Минимальный порт провайдера | Предложено, уточнено в ADR-011 |
+| [003](adr-003-vault-transit-first.md) | Первый адаптер — Vault Transit | Предложено |
+| [004](adr-004-versioned-protobuf.md) | Версионированный Protobuf и независимый AAD | Предложено, уточнено в ADR-012 |
+| [005](adr-005-separate-rotation.md) | Раздельная смена алгоритма, DEK и KEK | Предложено |
+| [006](adr-006-one-write-many-read.md) | Один путь записи и несколько путей чтения | Предложено, уточнено в ADR-009 |
+| [007](adr-007-fail-closed.md) | Отказ без результата | Предложено |
+| [008](adr-008-context-in-aad.md) | Контекст связан с данными через AAD | Предложено |
+| [009](adr-009-policy-routing.md) | Маршрутизация политик по purpose | Принято |
+| [010](adr-010-exceptions-only.md) | Единая модель ошибок на исключениях | Принято |
+| [011](adr-011-buffers-and-key-ownership.md) | Буферный API и владение DEK | Принято |
+| [012](adr-012-wire-prefix-and-commitment.md) | Префикс формата и key commitment | Принято |
+| [013](adr-013-wrap-context-binding.md) | Привязка обёртки к контексту | Принято |
+| [014](adr-014-package-layout.md) | Состав пакетов | Принято |
+
+ADR 001–008 перенесены из [исходного комплекта](../../design/original/docs/adr.md), 009–014 приняты при ревью архитектуры.

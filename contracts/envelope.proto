@@ -1,0 +1,17 @@
+// Схема тела контейнера Wire v1. Перед телом всегда стоят 4 байта: 4B 53 01 00.
+// Полные правила разбора: docs/reference/format.md. Номера полей закреплены навсегда.
+syntax = "proto3";
+package levante.keyshift.v1;
+option csharp_namespace = "Levante.Keyshift.Wire.V1";
+
+message Envelope {
+  uint32 format_version = 1;  // всегда 1
+  uint32 algorithm_id = 2;    // 1 = AES-256-GCM, тег 128 бит
+  string provider_id = 3;     // ASCII [a-z][a-z0-9-]{0,62}
+  string key_id = 4;          // ASCII [a-z][a-z0-9-]{0,62}
+  bytes wrapped_dek = 5;      // 1..16384 байт, непрозрачно для SDK
+  bytes nonce = 6;            // 12 байт
+  bytes ciphertext = 7;       // 0..16 MiB, отсутствие поля = пусто
+  bytes tag = 8;              // 16 байт
+  bytes key_commitment = 9;   // 32 байта, HMAC-SHA256(DEK, "LKS1-commit" || AAD)
+}

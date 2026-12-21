@@ -1,0 +1,14 @@
+syntax = "proto3";
+package levante.keyshift.v1;
+option csharp_namespace = "Levante.Keyshift.Wire.V1";
+
+message Envelope {
+  uint32 format_version = 1;
+  uint32 algorithm_id = 2;
+  string provider_id = 3;
+  string key_id = 4;
+  bytes wrapped_dek = 5;
+  bytes nonce = 6;
+  bytes ciphertext = 7;
+  bytes tag = 8;
+}
