@@ -1,0 +1,105 @@
+using Levante.Keyshift.Policies;
+using Levante.Keyshift.Testing;
+
+namespace Levante.Keyshift.Tests.Unit.Core.Policies;
+
+public sealed class PolicySnapshotTests
+{
+    private static readonly IKeyWrappingProvider[] Providers =
+        [new InMemoryKeyWrappingProvider("kms-a"), new KeyWrapPaddedProvider("kms-b")];
+
+    public static TheoryData<string, Action<KeyshiftOptions>> InvalidOptions => new()
+    {
+        { "LKS5203", static x => x.Providers["unknown"] = new ProviderModeOptions() },
+        { "LKS5204", static x => x.Providers["kms-a"] = new ProviderModeOptions { Mode = (ProviderMode)7 } },
+        { "LKS5205", static x => x.Policies.Clear() },
+        { "LKS5206", static x => x.Providers["kms-a"] = new ProviderModeOptions { Mode = ProviderMode.ReadOnly } },
+        { "LKS5207", static x => x.Policies.Add(TestKeyshift.CreatePolicy("kms-b")) },
+        { "LKS5208", static x => x.Policies[0].Purpose = "" },
+        { "LKS5208", static x => x.Policies[0].Purpose = "\uD800" },
+        { "LKS5209", static x => x.Policies[0].MaxPlaintextSize = -1 },
+        { "LKS5209", static x => x.Policies[0].MaxPlaintextSize = EnvelopeFormat.MaxPlaintextSize + 1 },
+        { "LKS5210", static x => x.Policies[0].Tenants.Mode = (TenantMode)7 },
+        { "LKS5211", static x => x.Policies[0].Tenants.Mode = TenantMode.List },
+        { "LKS5211", static x => x.Policies[0].Tenants.Allowed.Add(TestKeyshift.Tenant) },
+        { "LKS5212", static x => x.Policies[0].Tenants.Mode = TenantMode.KeyTemplate },
+        { "LKS5212", static x => x.Policies[0].Write!.KeyId = "p-{tenant}" },
+        { "LKS5213", static x => x.Policies[0].Write = null },
+        { "LKS5214", static x => x.Policies[0].Write!.ProviderId = "unknown" },
+        { "LKS5214", static x => x.Policies[0].Read.Add(new RouteOptions { KeyId = "k" }) },
+        { "LKS5215", static x => x.Policies[0].Write!.KeyId = "a/b" },
+        { "LKS5216", static x => x.Policies[0].Write!.AlgorithmId = 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidOptions), DisableDiscoveryEnumeration = true)]
+    public void Should_Report_Error_When_Options_Are_Invalid(string code, Action<KeyshiftOptions> change)
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        change(options);
+
+        var snapshot = PolicySnapshot.TryCreate(options, Providers, out var errors);
+
+        Assert.Null(snapshot);
+        Assert.Contains(errors, x => x.StartsWith(code, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Should_Report_Error_When_Provider_Names_Are_Invalid_Or_Duplicated()
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        IKeyWrappingProvider[] providers = [.. Providers, new KeyWrapPaddedProvider("kms-a"), new KeyWrapPaddedProvider("Bad/Name")];
+
+        Assert.Null(PolicySnapshot.TryCreate(options, providers, out var errors));
+
+        Assert.Contains(errors, static x => x.StartsWith("LKS5201", StringComparison.Ordinal));
+        Assert.Contains(errors, static x => x.StartsWith("LKS5202", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Should_Allow_Only_Listed_Tenants_When_Mode_Is_List()
+    {
+        var snapshot = Create(static policy =>
+        {
+            policy.Tenants.Mode = TenantMode.List;
+            policy.Tenants.Allowed.Add(TestKeyshift.Tenant);
+        });
+
+        Assert.Equal(TestKeyshift.Key, snapshot.ResolveWrite(TestKeyshift.Context).KeyId);
+        Assert.Throws<KeyshiftPolicyException>(
+            () => snapshot.ResolveWrite(EncryptionContext.Create(Guid.NewGuid(), TestKeyshift.Purpose, "r")));
+    }
+
+    [Fact]
+    public void Should_Use_Separate_Keys_When_Mode_Is_Key_Template()
+    {
+        var snapshot = Create(static policy =>
+        {
+            policy.Tenants.Mode = TenantMode.KeyTemplate;
+            policy.Write!.KeyId = "profile-{tenant}";
+        });
+        var other = EncryptionContext.Create(Guid.NewGuid(), TestKeyshift.Purpose, "r");
+
+        Assert.Equal("profile-00112233445566778899aabbccddeeff", snapshot.ResolveWrite(TestKeyshift.Context).KeyId);
+        Assert.NotEqual(snapshot.ResolveWrite(TestKeyshift.Context).KeyId, snapshot.ResolveWrite(other).KeyId);
+    }
+
+    [Fact]
+    public void Should_Hide_Key_Name_When_Route_Is_Converted_To_String()
+    {
+        var route = Create(static _ => { }).ResolveWrite(TestKeyshift.Context);
+
+        Assert.DoesNotContain(TestKeyshift.Key, route.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("key", new WrapContext("key").ToString(), StringComparison.Ordinal);
+    }
+
+    private static PolicySnapshot Create(Action<PolicyOptions> change)
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        change(options.Policies[0]);
+        return PolicySnapshot.TryCreate(options, Providers, out _)!;
+    }
+}

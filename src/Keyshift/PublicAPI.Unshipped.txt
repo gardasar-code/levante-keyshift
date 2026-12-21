@@ -2,10 +2,80 @@
 const Levante.Keyshift.EnvelopeFormat.Aes256Gcm = 1 -> int
 const Levante.Keyshift.EnvelopeFormat.MaxEnvelopeSize = 17825792 -> int
 const Levante.Keyshift.EnvelopeFormat.MaxPlaintextSize = 16777216 -> int
+const Levante.Keyshift.KeyshiftDiagnostics.ActivitySourceName = "Levante.Keyshift" -> string!
+const Levante.Keyshift.KeyshiftDiagnostics.MeterName = "Levante.Keyshift" -> string!
 Levante.Keyshift.EnvelopeFormat
+Levante.Keyshift.IEnvelopeEncryptor
+Levante.Keyshift.IEnvelopeEncryptor.DecryptAsync(System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.SensitiveBuffer!>!
+Levante.Keyshift.IEnvelopeEncryptor.EncryptAsync(System.ReadOnlyMemory<byte> plaintext, Levante.Keyshift.EncryptionContext context, System.Buffers.IBufferWriter<byte>! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Levante.Keyshift.IEnvelopeEncryptor.EncryptAsync(System.ReadOnlyMemory<byte> plaintext, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Levante.Keyshift.IEnvelopeEncryptor.GetMaxEnvelopeSize(int plaintextLength) -> int
+Levante.Keyshift.IEnvelopeMigrator
+Levante.Keyshift.IEnvelopeMigrator.MigrateAsync(System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.MigrationResult>!
+Levante.Keyshift.KeyshiftDiagnostics
+Levante.Keyshift.KeyshiftOptions
+Levante.Keyshift.KeyshiftOptions.KeyshiftOptions() -> void
+Levante.Keyshift.KeyshiftOptions.Policies.get -> System.Collections.Generic.IList<Levante.Keyshift.PolicyOptions!>!
+Levante.Keyshift.KeyshiftOptions.Providers.get -> System.Collections.Generic.IDictionary<string!, Levante.Keyshift.ProviderModeOptions!>!
+Levante.Keyshift.MigrationAction
+Levante.Keyshift.MigrationAction.Reencrypted = 2 -> Levante.Keyshift.MigrationAction
+Levante.Keyshift.MigrationAction.Rewrapped = 1 -> Levante.Keyshift.MigrationAction
+Levante.Keyshift.MigrationAction.Unchanged = 0 -> Levante.Keyshift.MigrationAction
+Levante.Keyshift.MigrationResult
+Levante.Keyshift.MigrationResult.Action.get -> Levante.Keyshift.MigrationAction
+Levante.Keyshift.MigrationResult.Action.init -> void
+Levante.Keyshift.MigrationResult.Deconstruct(out Levante.Keyshift.MigrationAction Action, out System.ReadOnlyMemory<byte> Envelope) -> void
+Levante.Keyshift.MigrationResult.Envelope.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.MigrationResult.Envelope.init -> void
+Levante.Keyshift.MigrationResult.Equals(Levante.Keyshift.MigrationResult other) -> bool
+Levante.Keyshift.MigrationResult.MigrationResult() -> void
+Levante.Keyshift.MigrationResult.MigrationResult(Levante.Keyshift.MigrationAction Action, System.ReadOnlyMemory<byte> Envelope) -> void
+Levante.Keyshift.PolicyOptions
+Levante.Keyshift.PolicyOptions.MaxPlaintextSize.get -> int
+Levante.Keyshift.PolicyOptions.MaxPlaintextSize.set -> void
+Levante.Keyshift.PolicyOptions.PolicyOptions() -> void
+Levante.Keyshift.PolicyOptions.Purpose.get -> string!
+Levante.Keyshift.PolicyOptions.Purpose.set -> void
+Levante.Keyshift.PolicyOptions.Read.get -> System.Collections.Generic.IList<Levante.Keyshift.RouteOptions!>!
+Levante.Keyshift.PolicyOptions.Tenants.get -> Levante.Keyshift.TenantOptions!
+Levante.Keyshift.PolicyOptions.Tenants.set -> void
+Levante.Keyshift.PolicyOptions.Write.get -> Levante.Keyshift.RouteOptions?
+Levante.Keyshift.PolicyOptions.Write.set -> void
+Levante.Keyshift.ProviderMode
+Levante.Keyshift.ProviderMode.ReadOnly = 1 -> Levante.Keyshift.ProviderMode
+Levante.Keyshift.ProviderMode.ReadWrite = 0 -> Levante.Keyshift.ProviderMode
+Levante.Keyshift.ProviderModeOptions
+Levante.Keyshift.ProviderModeOptions.Mode.get -> Levante.Keyshift.ProviderMode
+Levante.Keyshift.ProviderModeOptions.Mode.set -> void
+Levante.Keyshift.ProviderModeOptions.ProviderModeOptions() -> void
+Levante.Keyshift.RouteOptions
+Levante.Keyshift.RouteOptions.AlgorithmId.get -> int
+Levante.Keyshift.RouteOptions.AlgorithmId.set -> void
+Levante.Keyshift.RouteOptions.KeyId.get -> string!
+Levante.Keyshift.RouteOptions.KeyId.set -> void
+Levante.Keyshift.RouteOptions.ProviderId.get -> string!
+Levante.Keyshift.RouteOptions.ProviderId.set -> void
+Levante.Keyshift.RouteOptions.RouteOptions() -> void
 Levante.Keyshift.SensitiveBuffer
 Levante.Keyshift.SensitiveBuffer.Dispose() -> void
 Levante.Keyshift.SensitiveBuffer.Length.get -> int
 Levante.Keyshift.SensitiveBuffer.Memory.get -> System.ReadOnlyMemory<byte>
 Levante.Keyshift.SensitiveBuffer.Span.get -> System.ReadOnlySpan<byte>
+Levante.Keyshift.TenantMode
+Levante.Keyshift.TenantMode.Any = 0 -> Levante.Keyshift.TenantMode
+Levante.Keyshift.TenantMode.KeyTemplate = 2 -> Levante.Keyshift.TenantMode
+Levante.Keyshift.TenantMode.List = 1 -> Levante.Keyshift.TenantMode
+Levante.Keyshift.TenantOptions
+Levante.Keyshift.TenantOptions.Allowed.get -> System.Collections.Generic.IList<System.Guid>!
+Levante.Keyshift.TenantOptions.Mode.get -> Levante.Keyshift.TenantMode
+Levante.Keyshift.TenantOptions.Mode.set -> void
+Levante.Keyshift.TenantOptions.TenantOptions() -> void
+Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions
+override Levante.Keyshift.MigrationResult.GetHashCode() -> int
 static Levante.Keyshift.EnvelopeFormat.IsEnvelope(System.ReadOnlySpan<byte> data) -> bool
+static Levante.Keyshift.MigrationResult.operator !=(Levante.Keyshift.MigrationResult left, Levante.Keyshift.MigrationResult right) -> bool
+static Levante.Keyshift.MigrationResult.operator ==(Levante.Keyshift.MigrationResult left, Levante.Keyshift.MigrationResult right) -> bool
+static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Levante.Keyshift.KeyshiftOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~override Levante.Keyshift.MigrationResult.Equals(object obj) -> bool
+~override Levante.Keyshift.MigrationResult.ToString() -> string

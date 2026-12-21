@@ -1,0 +1,143 @@
+using System.Diagnostics.Metrics;
+using Levante.Keyshift.Format;
+using Levante.Keyshift.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
+
+namespace Levante.Keyshift.Tests.Unit.Core.Policies;
+
+[Trait("Acceptance", "T14")]
+public sealed class PolicyReloadTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Should_Use_One_Snapshot_Per_Operation_When_Policy_Changes_Under_Load()
+    {
+        using var host = CreateHost(out var configuration, out _);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+
+        var workers = Enumerable.Range(0, 4).Select(_ => Task.Run(
+            async () =>
+            {
+                var providers = new HashSet<string>();
+                while (!stop.IsCancellationRequested)
+                {
+                    var envelope = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
+                    var layout = EnvelopeReader.Read(envelope);
+                    var pair = $"{Text(envelope[layout.ProviderId])}/{Text(envelope[layout.KeyId])}";
+                    providers.Add(pair);
+                    using var plaintext = await encryptor.DecryptAsync(envelope, TestKeyshift.Context, Ct);
+                }
+
+                return providers;
+            },
+            Ct)).ToArray();
+
+        for (var i = 0; i < 100; i++)
+        {
+            Switch(configuration, i % 2 == 0 ? ("kms-b", "key-b") : ("kms-a", "key-a"));
+            await Task.Delay(1, Ct);
+        }
+
+        await stop.CancelAsync();
+        var used = (await Task.WhenAll(workers)).SelectMany(static x => x).ToHashSet();
+
+        // Смешанный снимок дал бы сочетания kms-a/key-b или kms-b/key-a.
+        Assert.Subset(new HashSet<string> { "kms-a/key-a", "kms-b/key-b" }, used);
+        Assert.Equal(2, used.Count);
+    }
+
+    [Theory]
+    [InlineData("Policies:0:Write:ProviderId", "marker-unknown", "LKS5214")]
+    [InlineData("Policies:0:Tenants:Mode", "marker-unknown", "LKS5217")]
+    [InlineData("Policies:0:MaxPlaintextSize", "marker-unknown", "LKS5217")]
+    public async Task Should_Keep_Previous_Policy_And_Notify_Operator_When_Update_Is_Invalid(
+        string key, string value, string code)
+    {
+        using var host = CreateHost(out var configuration, out var logs);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        using var reloads = new MetricCollector<long>(
+            host.Services.GetRequiredService<IMeterFactory>(), KeyshiftDiagnostics.MeterName, "keyshift.policy.reloads");
+
+        configuration[key] = value;
+        configuration.Reload();
+
+        var envelope = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
+        Assert.Equal("kms-a", Text(envelope[EnvelopeReader.Read(envelope).ProviderId]));
+        Assert.Equal("rejected", Assert.Single(reloads.GetMeasurementSnapshot()).Tags["outcome"]);
+        var record = Assert.Single(logs.GetSnapshot(), static x => x.Level == LogLevel.Error);
+        Assert.Contains(code, record.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("marker", record.Message, StringComparison.Ordinal);
+
+        // Исправленная конфигурация применяется без перезапуска.
+        configuration["Policies:0:Tenants:Mode"] = "Any";
+        configuration["Policies:0:MaxPlaintextSize"] = "1000";
+        Switch(configuration, ("kms-b", "key-b"));
+        envelope = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
+        Assert.Equal("kms-b", Text(envelope[EnvelopeReader.Read(envelope).ProviderId]));
+        Assert.Equal("applied", reloads.LastMeasurement!.Tags["outcome"]);
+    }
+
+    [Fact]
+    public async Task Should_Fail_On_Start_When_Initial_Configuration_Is_Invalid()
+    {
+        using var host = CreateHost(out var configuration, out _);
+        configuration["Policies:0:Write:KeyId"] = "a/b";
+
+        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+
+        Assert.Contains("LKS5215", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Reject_Second_Registration_When_Keyshift_Is_Already_Added()
+    {
+        var services = new ServiceCollection().AddKeyshift(TestKeyshift.WriteToA);
+
+        Assert.Throws<InvalidOperationException>(() => services.AddKeyshift(TestKeyshift.WriteToA));
+    }
+
+    private static IHost CreateHost(out IConfigurationRoot configuration, out FakeLogCollector logs)
+    {
+        configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Providers:kms-a:Mode"] = "ReadWrite",
+            ["Policies:0:Purpose"] = TestKeyshift.Purpose,
+            ["Policies:0:Tenants:Mode"] = "Any",
+            ["Policies:0:MaxPlaintextSize"] = "1000",
+            ["Policies:0:Write:ProviderId"] = "kms-a",
+            ["Policies:0:Write:KeyId"] = "key-a",
+            ["Policies:0:Read:0:ProviderId"] = "kms-a",
+            ["Policies:0:Read:0:KeyId"] = "key-a",
+            ["Policies:0:Read:1:ProviderId"] = "kms-b",
+            ["Policies:0:Read:1:KeyId"] = "key-b",
+        }).Build();
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Production" });
+        builder.Services.AddFakeLogging();
+        builder.Services.AddMetrics();
+        builder.Services.AddKeyshift(configuration);
+        builder.Services.AddSingleton<IKeyWrappingProvider>(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
+        builder.Services.AddSingleton<IKeyWrappingProvider>(new KeyWrapPaddedProvider("kms-b").AddKey("key-b"));
+        var host = builder.Build();
+        logs = host.Services.GetFakeLogCollector();
+        return host;
+    }
+
+    private static void Switch(IConfigurationRoot configuration, (string ProviderId, string KeyId) route)
+    {
+        configuration["Policies:0:Write:ProviderId"] = route.ProviderId;
+        configuration["Policies:0:Write:KeyId"] = route.KeyId;
+        configuration.Reload();
+    }
+
+    private static string Text(ReadOnlySpan<byte> value) => System.Text.Encoding.ASCII.GetString(value);
+}

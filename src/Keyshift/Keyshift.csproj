@@ -2,6 +2,8 @@
   <PropertyGroup>
     <Description>Provider-independent envelope encryption and key migration for .NET. / Envelope encryption и миграция ключей, не зависящие от KMS.</Description>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <!-- RS0026: перегрузки EncryptAsync различаются обязательным параметром destination, неоднозначности нет. -->
+    <NoWarn>$(NoWarn);RS0026</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" />

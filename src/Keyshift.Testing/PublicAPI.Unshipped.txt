@@ -1,1 +1,30 @@
 #nullable enable
+Levante.Keyshift.Testing.ContractViolationException
+Levante.Keyshift.Testing.ContractViolationException.ContractViolationException(string! message, System.Exception? innerException = null) -> void
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.AddKey(string! keyId) -> Levante.Keyshift.Testing.InMemoryKeyWrappingProvider!
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.AddKey(string! keyId, System.ReadOnlySpan<byte> keyMaterial) -> Levante.Keyshift.Testing.InMemoryKeyWrappingProvider!
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.Capabilities.get -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.InMemoryKeyWrappingProvider(string! providerId) -> void
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.ProviderId.get -> string!
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.RewrapAsync(System.ReadOnlyMemory<byte> wrappedKey, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.RewrapResult>!
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.RotateKey(string! keyId) -> void
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.UnwrapAsync(System.ReadOnlyMemory<byte> wrappedKey, Levante.Keyshift.SecretKey! destination, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.WrapAsync(Levante.Keyshift.SecretKey! dataKey, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Levante.Keyshift.Testing.KeyWrapPaddedProvider
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.AddKey(string! keyId) -> Levante.Keyshift.Testing.KeyWrapPaddedProvider!
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.Capabilities.get -> Levante.Keyshift.ProviderCapabilities
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.KeyWrapPaddedProvider(string! providerId) -> void
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.ProviderId.get -> string!
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.UnwrapAsync(System.ReadOnlyMemory<byte> wrappedKey, Levante.Keyshift.SecretKey! destination, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrapPaddedProvider.WrapAsync(Levante.Keyshift.SecretKey! dataKey, Levante.Keyshift.WrapContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Levante.Keyshift.Testing.KeyWrappingProviderContract
+Levante.Keyshift.Testing.KeyWrappingProviderContract.KeyWrappingProviderContract(Levante.Keyshift.IKeyWrappingProvider! provider, string! keyId, string! unknownKeyId) -> void
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyCancellationAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyConcurrencyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyContextBindingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRewrapAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRoundTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyTamperedKeyIsRejectedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyUnknownKeyIsRejectedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

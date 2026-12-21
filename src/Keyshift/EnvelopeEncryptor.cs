@@ -1,0 +1,125 @@
+using System.Buffers;
+using System.Text;
+using Levante.Keyshift.Crypto;
+using Levante.Keyshift.Diagnostics;
+using Levante.Keyshift.Format;
+using Levante.Keyshift.Policies;
+
+namespace Levante.Keyshift;
+
+/// <inheritdoc cref="IEnvelopeEncryptor"/>
+internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftTelemetry telemetry) : IEnvelopeEncryptor
+{
+    private static readonly int MaxOverhead = EnvelopeWriter.GetSize(
+        EnvelopeFormat.MaxIdSize,
+        EnvelopeFormat.MaxIdSize,
+        EnvelopeFormat.MaxWrappedKeySize,
+        EnvelopeFormat.MaxPlaintextSize) - EnvelopeFormat.MaxPlaintextSize;
+
+    public async Task<byte[]> EncryptAsync(
+        ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default)
+    {
+        byte[]? envelope = null;
+        await EncryptCoreAsync(
+            plaintext, context, size => envelope = GC.AllocateUninitializedArray<byte>(size), cancellationToken)
+            .ConfigureAwait(false);
+        return envelope!;
+    }
+
+    public async Task<int> EncryptAsync(
+        ReadOnlyMemory<byte> plaintext,
+        EncryptionContext context,
+        IBufferWriter<byte> destination,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        var size = await EncryptCoreAsync(plaintext, context, destination.GetMemory, cancellationToken).ConfigureAwait(false);
+        destination.Advance(size);
+        return size;
+    }
+
+    public async Task<SensitiveBuffer> DecryptAsync(
+        ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default)
+    {
+        using var operation = telemetry.Start("decrypt");
+        try
+        {
+            var layout = EnvelopeReader.Read(envelope.Span);
+            var (route, isWriteRoute) = policies.Current.ResolveRead(context, envelope.Span, layout);
+            operation.SetRoute(route.Provider.ProviderId, isWriteRoute);
+
+            var associatedData = AssociatedData.Create(context, layout.AlgorithmId);
+            using var key = await ProviderCalls.UnwrapAsync(
+                route, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false);
+
+            var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length);
+            try
+            {
+                EnvelopeCipher.Open(key, associatedData, envelope.Span, layout, plaintext.WritableSpan);
+                return plaintext;
+            }
+            catch
+            {
+                plaintext.Dispose();
+                throw;
+            }
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+    }
+
+    public int GetMaxEnvelopeSize(int plaintextLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(plaintextLength);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(plaintextLength, EnvelopeFormat.MaxPlaintextSize);
+        return plaintextLength + MaxOverhead;
+    }
+
+    /// <summary>
+    /// Сначала выполняет wrap, поэтому точный размер контейнера известен до шифрования: буфер выделяется один раз, а
+    /// при отказе KMS шифрования не происходит.
+    /// </summary>
+    private async Task<int> EncryptCoreAsync(
+        ReadOnlyMemory<byte> plaintext,
+        EncryptionContext context,
+        Func<int, Memory<byte>> allocate,
+        CancellationToken cancellationToken)
+    {
+        using var operation = telemetry.Start("encrypt");
+        try
+        {
+            var route = policies.Current.ResolveWrite(context, plaintext.Length);
+            operation.SetRoute(route.Provider.ProviderId, isWriteRoute: true);
+
+            var associatedData = AssociatedData.Create(context, route.AlgorithmId);
+            using var key = SecretKey.Generate();
+            var wrapped = await ProviderCalls.WrapAsync(route, key, associatedData, cancellationToken).ConfigureAwait(false);
+
+            var size = EnvelopeWriter.GetSize(
+                route.Provider.ProviderId.Length, route.KeyId.Length, wrapped.Length, plaintext.Length);
+            var envelope = allocate(size).Span[..size];
+            var layout = WriteFrame(envelope, route, wrapped, plaintext.Length);
+            EnvelopeCipher.Seal(key, associatedData, plaintext.Span, envelope, layout);
+            return size;
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+    }
+
+    /// <summary>Записывает заголовки и маршрут контейнера.</summary>
+    internal static EnvelopeLayout WriteFrame(
+        Span<byte> envelope, ResolvedRoute route, ReadOnlySpan<byte> wrappedKey, int ciphertextLength)
+    {
+        Span<byte> ids = stackalloc byte[2 * EnvelopeFormat.MaxIdSize];
+        var provider = ids[..Encoding.ASCII.GetBytes(route.Provider.ProviderId, ids)];
+        var key = ids[provider.Length..];
+        key = key[..Encoding.ASCII.GetBytes(route.KeyId, key)];
+        return EnvelopeWriter.WriteFrame(envelope, provider, key, wrappedKey, ciphertextLength);
+    }
+}

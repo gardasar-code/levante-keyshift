@@ -1,0 +1,94 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
+namespace Levante.Keyshift.Tests.Unit.Core;
+
+public sealed class TelemetryTests
+{
+    private static readonly Guid MarkerTenant = Guid.Parse("deadbeef-dead-beef-dead-beefdeadbeef");
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Should_Record_Operation_Route_And_Outcome_When_Reading_By_Old_Route()
+    {
+        var factory = CreateFactory();
+        using var keyshift = new TestKeyshift(
+            static x => x.Policies.Add(TestKeyshift.CreatePolicy("kms-b", "kms-a")),
+            x => x.AddSingleton(factory));
+        using var writer = new TestKeyshift();
+        using var durations = new MetricCollector<double>(factory, KeyshiftDiagnostics.MeterName, "keyshift.operation.duration");
+
+        await keyshift.Encryptor.EncryptAsync(new byte[1], TestKeyshift.Context, Ct);
+        await Assert.ThrowsAnyAsync<KeyshiftException>(async () => await keyshift.Encryptor.DecryptAsync(
+            await writer.Encryptor.EncryptAsync(new byte[1], TestKeyshift.Context, Ct), TestKeyshift.Context, Ct));
+
+        Assert.Collection(
+            durations.GetMeasurementSnapshot(),
+            static x => Assert.Equal(("encrypt", "success", "kms-b", "write"), Tags(x)),
+            static x => Assert.Equal(("decrypt", "provider_rejected", "kms-a", "read"), Tags(x)));
+    }
+
+    [Fact]
+    [Trait("Acceptance", "T15")]
+    public async Task Should_Not_Leak_Markers_When_Operations_Succeed_Or_Fail()
+    {
+        var captured = new List<string>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = static x => x.Name == KeyshiftDiagnostics.ActivitySourceName,
+            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = x =>
+            {
+                lock (captured)
+                {
+                    captured.Add($"{x.DisplayName} {x.StatusDescription} {string.Join(' ', x.TagObjects)}");
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+        var factory = CreateFactory();
+        using var durations = new MetricCollector<double>(factory, KeyshiftDiagnostics.MeterName, "keyshift.operation.duration");
+        using var keyshift = new TestKeyshift(
+            static x =>
+            {
+                TestKeyshift.WriteToA(x);
+                x.Policies[0].Purpose = "marker-purpose";
+            },
+            x => x.AddSingleton(factory).AddFakeLogging());
+        var context = EncryptionContext.Create(MarkerTenant, "marker-purpose", "marker-resource");
+        var plaintext = "marker-plaintext"u8.ToArray();
+
+        var envelope = await keyshift.Encryptor.EncryptAsync(plaintext, context, Ct);
+        await keyshift.Migrator.MigrateAsync(envelope, context, Ct);
+        envelope[^1] ^= 1;
+        Exception?[] errors =
+        [
+            await Record.ExceptionAsync(() => keyshift.Encryptor.DecryptAsync(envelope, context, Ct)),
+            await Record.ExceptionAsync(() => keyshift.Encryptor.DecryptAsync(plaintext, context, Ct)),
+            await Record.ExceptionAsync(() => keyshift.Encryptor.EncryptAsync(
+                plaintext, EncryptionContext.Create(MarkerTenant, "marker-other", "marker-resource"), Ct)),
+        ];
+
+        Assert.All(errors, static x => Assert.IsType<KeyshiftException>(x, exactMatch: false));
+        captured.AddRange(errors.Select(static x => x!.ToString()));
+        captured.AddRange(durations.GetMeasurementSnapshot().Select(static x => string.Join(' ', x.Tags)));
+        Assert.True(captured.Count >= 13, $"Перехвачено {captured.Count} записей.");
+        Assert.All(captured, static x =>
+        {
+            Assert.DoesNotContain("marker", x, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("deadbeef", x, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(TestKeyshift.Key, x, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private static IMeterFactory CreateFactory() =>
+        new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>();
+
+    private static (object?, object?, object?, object?) Tags(CollectedMeasurement<double> x) =>
+        (x.Tags["operation"], x.Tags["outcome"], x.Tags["provider.id"], x.Tags["route"]);
+}

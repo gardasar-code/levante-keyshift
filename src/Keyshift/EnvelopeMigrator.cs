@@ -1,0 +1,93 @@
+using Levante.Keyshift.Crypto;
+using Levante.Keyshift.Diagnostics;
+using Levante.Keyshift.Format;
+using Levante.Keyshift.Policies;
+
+namespace Levante.Keyshift;
+
+/// <inheritdoc cref="IEnvelopeMigrator"/>
+internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTelemetry telemetry) : IEnvelopeMigrator
+{
+    public async Task<MigrationResult> MigrateAsync(
+        ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default)
+    {
+        using var operation = telemetry.Start("migrate");
+        try
+        {
+            var layout = EnvelopeReader.Read(envelope.Span);
+            var policy = policies.Current;
+            var (source, isWriteRoute) = policy.ResolveRead(context, envelope.Span, layout);
+            operation.SetRoute(source.Provider.ProviderId, isWriteRoute);
+
+            var associatedData = AssociatedData.Create(context, layout.AlgorithmId);
+            var wrapped = isWriteRoute
+                ? await RefreshAsync(source, envelope[layout.WrappedKey], associatedData, cancellationToken)
+                    .ConfigureAwait(false)
+                : await TransferAsync(
+                    source, policy.ResolveWrite(context), envelope, layout, associatedData, cancellationToken)
+                    .ConfigureAwait(false);
+
+            var result = wrapped is { } value
+                ? new MigrationResult(
+                    MigrationAction.Rewrapped,
+                    ReplaceWrappedKey(envelope.Span, layout, isWriteRoute ? source : policy.ResolveWrite(context), value.Span))
+                : new MigrationResult(MigrationAction.Unchanged, envelope);
+            telemetry.RecordMigration(result.Action);
+            return result;
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+    }
+
+    /// <summary>Маршрут уже целевой: при поддержке провайдера переводит обёртку на последнюю версию того же ключа.</summary>
+    private static async Task<ReadOnlyMemory<byte>?> RefreshAsync(
+        ResolvedRoute route, ReadOnlyMemory<byte> wrappedKey, AssociatedData associatedData, CancellationToken cancellationToken)
+    {
+        if (!route.Provider.Capabilities.HasFlag(ProviderCapabilities.Rewrap))
+        {
+            return null;
+        }
+
+        var result = await ProviderCalls.RewrapAsync(route, wrappedKey, associatedData, cancellationToken).ConfigureAwait(false);
+        return result.IsChanged ? result.WrappedKey : null;
+    }
+
+    /// <summary>
+    /// Другой ключ или KMS: раскрывает DEK у источника и оборачивает у цели. До этого проверяет данные целиком, чтобы
+    /// не перенести повреждённую запись.
+    /// </summary>
+    private static async Task<ReadOnlyMemory<byte>?> TransferAsync(
+        ResolvedRoute source,
+        ResolvedRoute target,
+        ReadOnlyMemory<byte> envelope,
+        EnvelopeLayout layout,
+        AssociatedData associatedData,
+        CancellationToken cancellationToken)
+    {
+        using var key = await ProviderCalls.UnwrapAsync(
+            source, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false);
+        using (var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length))
+        {
+            EnvelopeCipher.Open(key, associatedData, envelope.Span, layout, plaintext.WritableSpan);
+        }
+
+        return await ProviderCalls.WrapAsync(target, key, associatedData, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static byte[] ReplaceWrappedKey(
+        ReadOnlySpan<byte> source, EnvelopeLayout layout, ResolvedRoute target, ReadOnlySpan<byte> wrappedKey)
+    {
+        var ciphertext = source[layout.Ciphertext];
+        var result = GC.AllocateUninitializedArray<byte>(EnvelopeWriter.GetSize(
+            target.Provider.ProviderId.Length, target.KeyId.Length, wrappedKey.Length, ciphertext.Length));
+        var next = EnvelopeEncryptor.WriteFrame(result, target, wrappedKey, ciphertext.Length);
+        source[layout.Nonce].CopyTo(result.AsSpan(next.Nonce));
+        ciphertext.CopyTo(result.AsSpan(next.Ciphertext));
+        source[layout.Tag].CopyTo(result.AsSpan(next.Tag));
+        source[layout.Commitment].CopyTo(result.AsSpan(next.Commitment));
+        return result;
+    }
+}
