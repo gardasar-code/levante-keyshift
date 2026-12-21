@@ -1,0 +1,20 @@
+using Levante.Keyshift.Testing;
+
+namespace Levante.Keyshift.Tests.Aspire;
+
+public sealed class ProviderContractTests(StandFixture stand)
+{
+    [Theory]
+    [InlineData("vault", true)]
+    [InlineData("vault", false)]
+    [InlineData("openbao", true)]
+    [InlineData("openbao", false)]
+    public async Task Should_Satisfy_Contract_When_Server_Is_Real(string server, bool contextBinding)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var role = await TransitRole.CreateAsync(stand, server, ct, contextBinding, null, "encrypt", "decrypt", "rewrap");
+        await using var host = new KeyshiftHost(("kms", role.ConfigureForMigration));
+
+        await new KeyWrappingProviderContract(host.Provider, TransitRole.KeyId, "missing").VerifyAllAsync(ct);
+    }
+}

@@ -7,4 +7,7 @@
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(Company).Keyshift.Tests.Aspire" />
+  </ItemGroup>
 </Project>
