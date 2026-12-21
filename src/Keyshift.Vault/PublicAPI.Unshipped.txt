@@ -1,1 +1,43 @@
 #nullable enable
+const Levante.Keyshift.Vault.VaultTransitDiagnostics.MeterName = "Levante.Keyshift.Vault" -> string!
+Levante.Keyshift.Vault.VaultTransitDiagnostics
+Levante.Keyshift.Vault.VaultTransitKeyOptions
+Levante.Keyshift.Vault.VaultTransitKeyOptions.ContextBinding.get -> bool
+Levante.Keyshift.Vault.VaultTransitKeyOptions.ContextBinding.set -> void
+Levante.Keyshift.Vault.VaultTransitKeyOptions.KeyId.get -> string!
+Levante.Keyshift.Vault.VaultTransitKeyOptions.KeyId.set -> void
+Levante.Keyshift.Vault.VaultTransitKeyOptions.TransitKeyName.get -> string!
+Levante.Keyshift.Vault.VaultTransitKeyOptions.TransitKeyName.set -> void
+Levante.Keyshift.Vault.VaultTransitKeyOptions.VaultTransitKeyOptions() -> void
+Levante.Keyshift.Vault.VaultTransitOptions
+Levante.Keyshift.Vault.VaultTransitOptions.Address.get -> System.Uri?
+Levante.Keyshift.Vault.VaultTransitOptions.Address.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.AllowInsecureHttp.get -> bool
+Levante.Keyshift.Vault.VaultTransitOptions.AllowInsecureHttp.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.CaCertificateFile.get -> string?
+Levante.Keyshift.Vault.VaultTransitOptions.CaCertificateFile.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.EnableRewrap.get -> bool
+Levante.Keyshift.Vault.VaultTransitOptions.EnableRewrap.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.Keys.get -> System.Collections.Generic.IList<Levante.Keyshift.Vault.VaultTransitKeyOptions!>!
+Levante.Keyshift.Vault.VaultTransitOptions.MaxConcurrency.get -> int
+Levante.Keyshift.Vault.VaultTransitOptions.MaxConcurrency.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.MaxQueueLength.get -> int
+Levante.Keyshift.Vault.VaultTransitOptions.MaxQueueLength.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.MaxRetries.get -> int
+Levante.Keyshift.Vault.VaultTransitOptions.MaxRetries.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.Mount.get -> string!
+Levante.Keyshift.Vault.VaultTransitOptions.Mount.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.Namespace.get -> string?
+Levante.Keyshift.Vault.VaultTransitOptions.Namespace.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.OperationTimeout.get -> System.TimeSpan
+Levante.Keyshift.Vault.VaultTransitOptions.OperationTimeout.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.RetryBaseDelay.get -> System.TimeSpan
+Levante.Keyshift.Vault.VaultTransitOptions.RetryBaseDelay.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.TokenFile.get -> string!
+Levante.Keyshift.Vault.VaultTransitOptions.TokenFile.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.TokenRefreshInterval.get -> System.TimeSpan
+Levante.Keyshift.Vault.VaultTransitOptions.TokenRefreshInterval.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.VaultTransitOptions() -> void
+Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions
+static Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions.AddKeyshiftVaultTransit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! providerId, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions.AddKeyshiftVaultTransit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! providerId, System.Action<Levante.Keyshift.Vault.VaultTransitOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

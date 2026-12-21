@@ -1,0 +1,94 @@
+using Levante.Keyshift.Vault;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Levante.Keyshift.Tests.Unit.Vault;
+
+public sealed class VaultTransitOptionsValidatorTests
+{
+    public static TheoryData<string, Action<VaultTransitOptions>> InvalidOptions => new()
+    {
+        { "LKS5401", static x => x.Address = null },
+        { "LKS5401", static x => x.Address = new Uri("/relative", UriKind.Relative) },
+        { "LKS5401", static x => x.Address = new Uri("https://vault.example.invalid/path") },
+        { "LKS5401", static x => x.Address = new Uri("https://user:secret@vault.example.invalid") },
+        { "LKS5402", static x => x.Address = new Uri("http://vault.example.invalid") },
+        { "LKS5402", static x => (x.Address, x.AllowInsecureHttp) = (new Uri("ftp://vault.example.invalid"), true) },
+        { "LKS5403", static x => x.Mount = "transit/../sys" },
+        { "LKS5403", static x => x.Mount = "transit\n" },
+        { "LKS5404", static x => x.Namespace = "a\r\nX-Evil: 1" },
+        { "LKS5405", static x => x.TokenFile = " " },
+        { "LKS5406", static x => x.CaCertificateFile = "/nonexistent/ca.crt" },
+        { "LKS5407", static x => x.OperationTimeout = TimeSpan.Zero },
+        { "LKS5407", static x => x.RetryBaseDelay = TimeSpan.FromSeconds(-1) },
+        { "LKS5408", static x => x.MaxConcurrency = 0 },
+        { "LKS5408", static x => x.MaxRetries = 11 },
+        { "LKS5409", static x => x.Keys.Clear() },
+        { "LKS5410", static x => x.Keys[0].KeyId = "Bad_Id" },
+        { "LKS5411", static x => x.Keys[0].TransitKeyName = "a/b" },
+        { "LKS5411", static x => x.Keys[0].TransitKeyName = "a..b" },
+        { "LKS5411", static x => x.Keys[0].TransitKeyName = "a%2Fb" },
+        { "LKS5412", static x => x.Keys[0].KeyId = "k-{tenant}" },
+        { "LKS5413", static x => x.Keys.Add(new VaultTransitKeyOptions { KeyId = "key", TransitKeyName = "other" }) },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidOptions), DisableDiscoveryEnumeration = true)]
+    public void Should_Report_Error_When_Option_Is_Invalid(string code, Action<VaultTransitOptions> change)
+    {
+        var options = CreateValid();
+        change(options);
+
+        var errors = VaultTransitOptionsValidator.Validate(options);
+
+        Assert.Contains(errors, x => x.StartsWith(code, StringComparison.Ordinal));
+        Assert.DoesNotContain("secret", string.Join(' ', errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Accept_Options_When_They_Are_Valid()
+    {
+        var options = CreateValid();
+        options.Namespace = "admin/team/";
+        options.Mount = "kms/transit";
+        options.Keys.Add(new VaultTransitKeyOptions { KeyId = "k-{tenant}", TransitKeyName = "K_{tenant}.v1" });
+
+        Assert.Empty(VaultTransitOptionsValidator.Validate(options));
+    }
+
+    [Fact]
+    public void Should_Bind_All_Options_When_Configuration_Is_Used()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Address"] = "https://vault.example.invalid:8200",
+            ["TokenFile"] = "/run/secrets/token",
+            ["OperationTimeout"] = "00:00:03",
+            ["EnableRewrap"] = "true",
+            ["Keys:0:KeyId"] = "key",
+            ["Keys:0:TransitKeyName"] = "Key.v1",
+            ["Keys:0:ContextBinding"] = "false",
+        }).Build();
+        using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", configuration).BuildServiceProvider();
+
+        var provider = services.GetRequiredService<IKeyWrappingProvider>();
+
+        Assert.Equal(("vault", ProviderCapabilities.Rewrap), (provider.ProviderId, provider.Capabilities));
+    }
+
+    [Fact]
+    public void Should_Throw_On_Resolution_When_Options_Are_Invalid()
+    {
+        using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", static _ => { }).BuildServiceProvider();
+
+        Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
+    }
+
+    private static VaultTransitOptions CreateValid() => new()
+    {
+        Address = new Uri("https://vault.example.invalid:8200"),
+        TokenFile = "/run/secrets/token",
+        Keys = { new VaultTransitKeyOptions { KeyId = "key", TransitKeyName = "Key_1.v2" } },
+    };
+}

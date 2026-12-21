@@ -14,8 +14,9 @@ public sealed class SensitiveBuffer : IDisposable
 
     internal SensitiveBuffer(int length)
     {
-        // Закреплённый массив сборщик мусора не перемещает, поэтому не остаётся неочищенных копий.
-        _buffer = length == 0 ? [] : GC.AllocateUninitializedArray<byte>(length, pinned: true);
+        // Массив намеренно не закреплён: закреплённая куча освобождается только полной сборкой мусора, и частые чтения
+        // вызывали бы её постоянно. Копия, оставшаяся после перемещения, указана в ограничениях.
+        _buffer = length == 0 ? [] : GC.AllocateUninitializedArray<byte>(length);
     }
 
     /// <summary>Длина данных в байтах.</summary>
