@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# Эталон формата содержит намеренно опубликованные ключи. Вне тестов они запрещены.
+[allowlist]
+description = "Публичные ключи эталонных векторов"
+paths = ['''^tests/vectors/''', '''^docs/design/original/tests/''']

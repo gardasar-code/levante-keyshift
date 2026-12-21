@@ -41,6 +41,5 @@
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Testing" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Contract" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Aspire" />
-    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Benchmarks" />
   </ItemGroup>
 </Project>

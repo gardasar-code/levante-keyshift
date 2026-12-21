@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- BenchmarkDotNet находит проект по имени сборки, поэтому оно совпадает с именем csproj. -->
+    <AssemblyName>$(MSBuildProjectName)</AssemblyName>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
