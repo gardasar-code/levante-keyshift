@@ -2,7 +2,7 @@
 
 # ADR-007. Fail closed
 
-Status: proposed.
+Status: accepted.
 
 ## Decision
 

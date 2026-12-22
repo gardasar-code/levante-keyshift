@@ -4,14 +4,14 @@
 
 | ADR | Решение | Статус |
 |---|---|---|
-| [001](adr-001-application-envelope-encryption.ru.md) | Прикладное envelope encryption | Предложено |
-| [002](adr-002-minimal-provider-port.ru.md) | Минимальный порт провайдера | Предложено, уточнено в ADR-011 |
-| [003](adr-003-vault-transit-first.ru.md) | Первый адаптер — Vault Transit | Предложено |
-| [004](adr-004-versioned-protobuf.ru.md) | Версионированный Protobuf и независимый AAD | Предложено, уточнено в ADR-012 |
-| [005](adr-005-separate-rotation.ru.md) | Раздельная смена алгоритма, DEK и KEK | Предложено |
-| [006](adr-006-one-write-many-read.ru.md) | Один путь записи и несколько путей чтения | Предложено, уточнено в ADR-009 |
-| [007](adr-007-fail-closed.ru.md) | Отказ без результата | Предложено |
-| [008](adr-008-context-in-aad.ru.md) | Контекст связан с данными через AAD | Предложено |
+| [001](adr-001-application-envelope-encryption.ru.md) | Прикладное envelope encryption | Принято |
+| [002](adr-002-minimal-provider-port.ru.md) | Минимальный порт провайдера | Принято, уточнено в ADR-011 |
+| [003](adr-003-vault-transit-first.ru.md) | Первый адаптер — Vault Transit | Принято |
+| [004](adr-004-versioned-protobuf.ru.md) | Версионированный Protobuf и независимый AAD | Принято, уточнено в ADR-012 |
+| [005](adr-005-separate-rotation.ru.md) | Раздельная смена алгоритма, DEK и KEK | Принято |
+| [006](adr-006-one-write-many-read.ru.md) | Один путь записи и несколько путей чтения | Принято, уточнено в ADR-009 |
+| [007](adr-007-fail-closed.ru.md) | Отказ без результата | Принято |
+| [008](adr-008-context-in-aad.ru.md) | Контекст связан с данными через AAD | Принято |
 | [009](adr-009-policy-routing.ru.md) | Маршрутизация политик по purpose | Принято |
 | [010](adr-010-exceptions-only.ru.md) | Единая модель ошибок на исключениях | Принято |
 | [011](adr-011-buffers-and-key-ownership.ru.md) | Буферный API и владение DEK | Принято |
@@ -19,4 +19,4 @@
 | [013](adr-013-wrap-context-binding.ru.md) | Привязка обёртки к контексту | Принято |
 | [014](adr-014-package-layout.ru.md) | Состав пакетов | Принято |
 
-ADR 001–008 перенесены из [исходного комплекта](../../design/original/docs/adr.md), 009–014 приняты при ревью архитектуры.
+ADR 001–008 перенесены из [исходного комплекта](../../design/original/docs/adr.md) и приняты 22 декабря 2026 после сверки с кодом, 009–014 приняты при ревью архитектуры.

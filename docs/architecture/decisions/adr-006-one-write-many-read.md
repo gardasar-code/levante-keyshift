@@ -2,7 +2,7 @@
 
 # ADR-006. One write path and several read paths
 
-Status: proposed, refined in adr-009.
+Status: accepted, refined in adr-009.
 
 ## Decision
 

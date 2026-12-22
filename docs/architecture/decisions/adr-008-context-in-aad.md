@@ -2,7 +2,7 @@
 
 # ADR-008. Context bound to data through AAD
 
-Status: proposed.
+Status: accepted.
 
 ## Decision
 

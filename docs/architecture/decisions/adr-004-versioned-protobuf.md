@@ -2,7 +2,7 @@
 
 # ADR-004. Versioned Protobuf and independent AAD
 
-Status: proposed, refined in adr-012.
+Status: accepted, refined in adr-012.
 
 ## Decision
 
