@@ -2,7 +2,7 @@
 
 # ADR-002. Minimal provider port
 
-Status: proposed, refined in adr-011.
+Status: accepted, refined in adr-011.
 
 ## Decision
 

@@ -2,7 +2,7 @@
 
 # ADR-005. Separate algorithm, DEK and KEK changes
 
-Status: proposed.
+Status: accepted.
 
 ## Decision
 

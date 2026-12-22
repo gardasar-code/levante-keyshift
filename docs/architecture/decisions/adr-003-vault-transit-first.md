@@ -2,7 +2,7 @@
 
 # ADR-003. First adapter: Vault Transit
 
-Status: proposed.
+Status: accepted.
 
 ## Decision
 
