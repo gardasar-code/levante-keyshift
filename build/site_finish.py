@@ -3,6 +3,7 @@
 DocFX does not know that the site has two languages and that docs/ links to repository files outside the site. So:
 - links to such files point to GitHub;
 - Russian pages get the Russian menu, home link and labels;
+- every page gets its canonical address, documents also get a link to the other language and a description;
 - the landing pages are added to the sitemap;
 - a link to a missing page, file or anchor fails the build.
 
@@ -111,6 +112,34 @@ def translate(text: str) -> str:
     return text
 
 
+def describe(name: str, text: str) -> str:
+    """Decision records have no description in docfx.json: it is their first paragraph after the status."""
+    if 'name="description"' in text or not name.startswith("docs/") or name.endswith("toc.html"):
+        return text
+    article = text.partition("<article")[2]
+    paragraphs = (html.unescape(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<p>(.*?)</p>", article, re.S))
+    found = next((p for p in paragraphs if not re.match(r"Status:|Статус:|(Русский|English) \|", p)), None)
+    if not found:
+        raise SystemExit(f"{name}: no description, add it to site/docfx.json.")
+    description = " ".join(found.split())
+    if len(description) > 160:
+        description = description[:160].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
+    return text.replace("</title>", f'</title>\n      <meta name="description" content="{html.escape(description)}">', 1)
+
+
+def add_addresses(site: Path, name: str, text: str) -> str:
+    """Canonical address and language versions. The landing pages have them in the source, toc.html is a menu, not a page."""
+    if 'rel="canonical"' in text or name.endswith("toc.html"):
+        return text
+    links = [f'<link rel="canonical" href="{SITE_URL}{name}">']
+    english = name.replace(".ru.html", ".html")
+    russian = english.removesuffix(".html") + ".ru.html"
+    if (site / english).exists() and (site / russian).exists():
+        for language, page in (("en", english), ("ru", russian), ("x-default", english)):
+            links.append(f'<link rel="alternate" hreflang="{language}" href="{SITE_URL}{page}">')
+    return text.replace("</title>", "</title>" + "".join(f"\n      {link}" for link in links), 1)
+
+
 def add_landing_pages(sitemap: Path) -> None:
     text = sitemap.read_text(encoding="utf-8-sig")
     urls = "".join(f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n  </url>\n" for path in ("", "ru/"))
@@ -144,6 +173,7 @@ def main() -> None:
         text = link_to_github(site, name, source)
         if name.endswith(".ru.html"):
             text = translate(text)
+        text = add_addresses(site, name, describe(name, text))
         if text != source:
             path.write_text(text, encoding="utf-8")
         pages[name] = Page(text)
