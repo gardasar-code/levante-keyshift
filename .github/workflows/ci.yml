@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # MinVer вычисляет версию по тегам: нужна полная история.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
@@ -44,6 +46,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # MinVer вычисляет версию по тегам: нужна полная история.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
@@ -54,6 +58,8 @@ jobs:
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
       - name: Установка из локального feed (T17)
         run: dotnet test --project tests/Tests.Package -c Release --no-build
+      - name: SBOM
+        run: build/sbom.sh artifacts
       - uses: actions/upload-artifact@v7
         with:
           name: packages
@@ -67,6 +73,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # MinVer вычисляет версию по тегам: нужна полная история.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
