@@ -27,6 +27,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Samples:** the Aspire stand runs Vault and OpenBao with TLS from a temporary CA and a Vault Agent next to each
   server. The demo connects over `https` with `CaCertificateFile`, without `AllowInsecureHttp` (#1).
 
+### Fixed
+
+- **Vault:** a Transit response with invalid UTF-8 or a lone surrogate gives the usual `KeyProviderException` with
+  `ProviderRejected`. Before, the adapter let `InvalidOperationException` out, and part of the data key could stay on the
+  stack uncleared. Found by fuzzing (#6).
+
 ### Documentation
 
 - **Languages:** documentation is in English with a Russian copy next to it in `*.ru.md` files. The changelog is kept in
@@ -60,6 +66,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Tests
 
+- **Fuzzing:** AFL++ targets for the envelope and Transit responses, compared with the reference protobuf and JSON
+  parsers — [tests/Tests.Fuzzing](tests/Tests.Fuzzing/README.md) (#6).
 - **Integration:** all checks against real Vault and OpenBao run over TLS. Rejection is verified without a CA, with a
   foreign CA, with an expired certificate, with a certificate for another name, and with `https` to an HTTP port (#1).
 - **Integration:** the SDK works with a real Vault Agent token and keeps reading after an expired token is replaced (#1).

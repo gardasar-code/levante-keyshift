@@ -119,6 +119,11 @@ public sealed class TransitErrorTests
     public async Task Should_Reject_When_Plaintext_Is_Not_Base64(string plaintext) =>
         await AssertUnwrapRejectedAsync(context => FakeTransitServer.RespondAsync(context, "plaintext", plaintext));
 
+    [Fact]
+    public async Task Should_Reject_When_Plaintext_Is_Not_Canonical_Base64() =>
+        await AssertUnwrapRejectedAsync(context => FakeTransitServer.RespondAsync(
+            context, "plaintext", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh9="));
+
     [Theory]
     [InlineData(0)]
     [InlineData(16)]

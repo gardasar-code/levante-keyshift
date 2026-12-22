@@ -54,7 +54,7 @@ internal static class TransitJson
     {
         var reader = FindDataProperty(response, "ciphertext"u8);
         var value = new byte[reader.ValueSpan.Length];
-        var length = reader.CopyString(value);
+        var length = CopyValue(reader, value);
         var result = value.AsSpan(0, length);
         return IsWrappedKey(result) ? result.ToArray() : throw Invalid();
     }
@@ -81,9 +81,15 @@ internal static class TransitJson
             if (reader.ValueIsEscaped)
             {
                 Span<byte> unescaped = stackalloc byte[6 * encodedSize];
-                length = reader.CopyString(unescaped);
-                unescaped[..Math.Min(length, encodedSize)].CopyTo(encoded);
-                CryptographicOperations.ZeroMemory(unescaped);
+                try
+                {
+                    length = CopyValue(reader, unescaped);
+                    unescaped[..Math.Min(length, encodedSize)].CopyTo(encoded);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(unescaped);
+                }
             }
             else
             {
@@ -168,13 +174,27 @@ internal static class TransitJson
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
+            // InvalidOperationException: a property name with a lone surrogate.
             // The original exception is not attached: it may point to the response contents.
             throw Invalid();
         }
 
         throw Invalid();
+    }
+
+    /// <summary>Unescapes the string value. The reader does not check UTF-8 and surrogates until this point.</summary>
+    private static int CopyValue(Utf8JsonReader reader, Span<byte> destination)
+    {
+        try
+        {
+            return reader.CopyString(destination);
+        }
+        catch (InvalidOperationException)
+        {
+            throw Invalid();
+        }
     }
 
     private static KeyProviderException Invalid() =>
