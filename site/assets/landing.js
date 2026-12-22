@@ -63,7 +63,7 @@ function ring(canvas, options) {
   function draw() {
     if (!width) return;
     const ratio = Math.min(devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(width * ratio)) canvas.width = canvas.height = Math.round(width * ratio);
+    if (canvas.height !== Math.round(width * ratio)) canvas.width = canvas.height = Math.round(width * ratio);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, width, width);
     const half = width / 2;
