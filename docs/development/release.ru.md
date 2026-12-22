@@ -34,7 +34,7 @@
    git push origin v0.1.0-preview.1
    ```
 
-3. Workflow [`Выпуск`](../../.github/workflows/release.yml) проверяет и собирает пакеты, затем ждёт подтверждения в
+3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты, затем ждёт подтверждения в
    environment `nuget`. Владелец подтверждает публикацию на странице прогона.
 4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы и SBOM.
    Версия с суффиксом помечается как pre-release.

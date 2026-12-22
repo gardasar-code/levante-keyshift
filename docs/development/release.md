@@ -34,7 +34,7 @@ key versions do not depend on the package version.
    git push origin v0.1.0-preview.1
    ```
 
-3. The [`Выпуск`](../../.github/workflows/release.yml) (Release) workflow verifies and builds the packages, then waits
+3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages, then waits
    for approval in the `nuget` environment. The owner approves publication on the run page.
 4. After publication a GitHub Release is created: the text comes from the section of the English CHANGELOG; the assets are the
    packages, symbols and SBOM. A version with a suffix is marked as a pre-release.

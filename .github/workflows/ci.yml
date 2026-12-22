@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Права выдаются только на уровне job, по минимуму.
+# Permissions are granted only per job and kept to the minimum.
 permissions: {}
 
 concurrency:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   fast:
-    name: Быстрые тесты (${{ matrix.os }})
+    name: Fast tests (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -31,20 +31,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # MinVer вычисляет версию по тегам: нужна полная история.
+          # MinVer computes the version from tags: the full history is needed.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.Tests.slnf
       - run: dotnet build Levante.Keyshift.Tests.slnf -c Release --no-restore
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
 
   package:
-    name: Сборка, формат и пакеты
+    name: Build, format and packages
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -52,19 +52,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # MinVer вычисляет версию по тегам: нужна полная история.
+          # MinVer computes the version from tags: the full history is needed.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.slnx
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
-      - name: Установка из локального feed (T17)
+      - name: Install from a local feed (T17)
         run: dotnet test --project tests/Tests.Package -c Release --no-build
       - name: SBOM
         run: build/sbom.sh artifacts
@@ -75,7 +75,7 @@ jobs:
           retention-days: 7
 
   integration:
-    name: Интеграция с Vault и OpenBao
+    name: Integration with Vault and OpenBao
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -83,19 +83,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # MinVer вычисляет версию по тегам: нужна полная история.
+          # MinVer computes the version from tags: the full history is needed.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
       - run: dotnet build tests/Tests.Aspire -c Release
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
   secrets:
-    name: Поиск секретов
+    name: Secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -105,7 +105,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Образ закреплён по digest. Сканируется вся история: action считает диапазон от родителя первого коммита и на первом пуше не работает.
+      # The image is pinned by digest. The whole history is scanned: the action computes the range from the parent of the
+      # first commit and does not work on the first push.
       - name: gitleaks
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055

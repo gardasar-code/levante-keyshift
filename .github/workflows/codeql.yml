@@ -6,11 +6,11 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # Еженедельно: новые запросы CodeQL находят проблемы и в неизменённом коде.
+    # Weekly: new CodeQL queries find problems in unchanged code too.
     - cron: "17 3 * * 1"
   workflow_dispatch:
 
-# Права выдаются только на уровне job, по минимуму.
+# Permissions are granted only per job and kept to the minimum.
 permissions: {}
 
 concurrency:
@@ -23,7 +23,7 @@ env:
 
 jobs:
   analyze:
-    name: Анализ C#
+    name: C# analysis
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # MinVer вычисляет версию по тегам: нужна полная история.
+          # MinVer computes the version from tags: the full history is needed.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -43,8 +43,8 @@ jobs:
           languages: csharp
           build-mode: manual
           queries: security-extended
-      # Анализируется код пакетов: примеры и тесты в анализ не входят.
-      - name: Сборка пакетов
+      # Only the package code is analyzed: samples and tests are left out.
+      - name: Build the packages
         run: for project in src/*/*.csproj; do dotnet build "$project" -c Release || exit 1; done
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:

@@ -22,6 +22,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Changed
 
+- **Messages:** exception and log messages, metric descriptions and XML docs are in English. `LKS####` codes and metric
+  names are unchanged (#22).
 - **Samples:** the Aspire stand runs Vault and OpenBao with TLS from a temporary CA and a Vault Agent next to each
   server. The demo connects over `https` with `CaCertificateFile`, without `AllowInsecureHttp` (#1).
 
@@ -46,6 +48,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### CI and infrastructure
 
+- **Languages:** workflows, CI check names and build scripts are in English (#22).
 - **Supply chain:** actions are pinned by SHA, the gitleaks image by digest, permissions are granted only per job.
   Dependabot proposes grouped NuGet and actions updates weekly, CodeQL checks the package code on PRs and weekly (#3).
 - **Release:** the `release.yml` workflow runs on a tag: gates (tag on `main`, CHANGELOG section, empty
