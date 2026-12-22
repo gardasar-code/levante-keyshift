@@ -30,4 +30,9 @@ public interface IKeyWrappingProvider
     Task UnwrapAsync(ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken = default);
     Task<RewrapResult> RewrapAsync(ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken = default);
 }
+
+public interface IKeyRouteValidator
+{
+    bool CanServe(string keyId);
+}
 ```

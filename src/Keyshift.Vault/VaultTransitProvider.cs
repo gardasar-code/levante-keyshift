@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 namespace Levante.Keyshift.Vault;
 
 /// <summary>Key provider on HashiCorp Vault or OpenBao Transit.</summary>
-internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
+internal sealed class VaultTransitProvider : IKeyWrappingProvider, IKeyRouteValidator, IDisposable
 {
     private readonly TransitKeyMap _keys;
     private readonly VaultTelemetry _telemetry;
@@ -31,6 +31,8 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
     public string ProviderId { get; }
 
     public ProviderCapabilities Capabilities { get; }
+
+    public bool CanServe(string keyId) => _keys.Contains(keyId);
 
     public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default)
     {

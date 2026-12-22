@@ -19,5 +19,6 @@
 | [013](adr-013-wrap-context-binding.md) | Binding the wrapped key to the context | Accepted |
 | [014](adr-014-package-layout.md) | Package layout | Accepted |
 | [015](adr-015-token-in-memory.md) | The Vault token stays a string | Accepted |
+| [016](adr-016-local-route-check.md) | Local check of policy routes | Accepted |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.

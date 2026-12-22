@@ -22,6 +22,10 @@ In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replac
 
 > **Do not change the write route until the old one has been added to `Read`.** Otherwise existing records will no longer be readable.
 
+A route whose `KeyId` is not in `Keys` of the Transit adapter is a policy error (`LKS5219`), both in `Write` and in `Read`.
+For a template it is enough that at least one tenant has a key. The KMS is not called, so the check does not prove that the
+key exists on the server or that the token has access to it.
+
 ## Transit adapter
 
 Read once at startup. Only the contents of the token file can change at runtime.

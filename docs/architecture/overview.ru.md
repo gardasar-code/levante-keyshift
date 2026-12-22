@@ -45,3 +45,6 @@ Application
 Реализуйте `IKeyWrappingProvider`, зарегистрируйте его как singleton и запустите в тестах
 `KeyWrappingProviderContract.VerifyAllAsync`. Ядро не доверяет адаптеру: проверяет размеры ответов и переводит
 непредвиденные исключения в `KeyProviderException`.
+
+Если адаптер знает свои ключи без обращения к сети, реализуйте и `IKeyRouteValidator`: тогда политика с неизвестным ключом
+будет отклонена до замены рабочей (ADR-016).
