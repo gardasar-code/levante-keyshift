@@ -18,19 +18,23 @@
 
 ## Границы доверия
 
-```text
-        user input                           configuration, token file, CA file
-            |                                               |
-            v                                               v
-+-- B1 -----------------------  application process  ------------ B4 --+
-|   application code  ->  Keyshift core  -- B2 -->  provider adapter   |
-+-----------|-----------------------------------------------|----------+
-            | B3                                            | B5
-            v                                               v
-   storage and backups                          network -> KMS (Vault / OpenBao)
-
-   B6: source code -> GitHub Actions -> nuget.org -> application
+```mermaid
+flowchart TB
+    user["User input"]
+    files["Configuration, token file,<br/>CA file"]
+    subgraph process["Application process"]
+        direction LR
+        code["Application<br/>code"] -->|B1| core["Keyshift<br/>core"] -->|B2| adapter["Provider<br/>adapter"]
+    end
+    storage[("Storage and backups")]
+    kms["KMS over the network<br/>Vault / OpenBao"]
+    user --> process
+    files -->|B4| process
+    process -->|"B3<br/>application records"| storage
+    process -->|"B5<br/>adapter requests"| kms
 ```
+
+B6 — путь поставки пакетов: исходный код → GitHub Actions → nuget.org → приложение.
 
 | Граница | Кто с другой стороны | Доверие |
 |---|---|---|
