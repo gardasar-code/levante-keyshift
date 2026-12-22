@@ -18,5 +18,6 @@
 | [012](adr-012-wire-prefix-and-commitment.ru.md) | Префикс формата и key commitment | Принято |
 | [013](adr-013-wrap-context-binding.ru.md) | Привязка обёртки к контексту | Принято |
 | [014](adr-014-package-layout.ru.md) | Состав пакетов | Принято |
+| [015](adr-015-token-in-memory.ru.md) | Токен Vault остаётся строкой | Принято |
 
 ADR 001–008 перенесены из [исходного комплекта](../../design/original/docs/adr.md) и приняты 22 декабря 2026 после сверки с кодом, 009–014 приняты при ревью архитектуры.

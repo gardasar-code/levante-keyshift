@@ -48,7 +48,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Documentation
 
-- **Decisions:** ADRs 001–008 are accepted (#6).
+- **Decisions:** ADRs 001–008 are accepted (#6). ADR-015 explains why the Vault token stays a string (#8).
 - **Security:** [threat model](docs/architecture/threat-model.md) by STRIDE with residual risks, and
   [materials for an auditor](docs/development/audit.md) (#6).
 - **Languages:** documentation is in English with a Russian copy next to it in `*.ru.md` files. The changelog is kept in
