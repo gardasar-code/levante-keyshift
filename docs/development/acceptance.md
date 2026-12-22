@@ -1,52 +1,54 @@
-# Приёмка
+[Русский](acceptance.ru.md) | **English**
 
-Прогон 22 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 и 11.0.1), Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
+# Acceptance
 
-| Набор | Команда | Docker | Результат |
+Run on 22 December 2026: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 and 11.0.1), Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
+
+| Suite | Command | Docker | Result |
 |---|---|---|---|
-| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 240 из 240 на `net10.0` и `net11.0` |
-| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 37 из 37 |
-| Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
+| Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 240 of 240 on `net10.0` and `net11.0` |
+| Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 37 of 37 |
+| Packages | `dotnet test --project tests/Tests.Package -c Release` | No | 8 of 8 |
 
-Перед проверкой пакетов нужен `dotnet pack`. Один пункт можно запустить так: `-- --filter-trait "Acceptance=T10"`.
+The package tests require `dotnet pack` first. To run a single item: `-- --filter-trait "Acceptance=T10"`.
 
-| ID | Проверено | Где |
+| ID | Verified | Where |
 |---|---|---|
-| T01 | Оба контейнера эталона, UUID в сетевом порядке, `ñ` | `VectorTests` |
-| T02 | 0, 1 байт, 16 MiB; на байт больше — отказ до KMS | `EnvelopeEncryptorTests` |
-| T03 | Две записи одного объекта имеют разные ключи | `EnvelopeEncryptorTests` |
-| T04 | Подмена контекста и каждого защищённого поля | `EnvelopeEncryptorTests`, `EnvelopeMigratorTests` |
-| T05 | Некорректный protobuf: нет вызова KMS и лишней памяти | `EnvelopeReaderTests`, `EnvelopeEncryptorTests` |
-| T06 | Чужие провайдер, ключ и пара, разделители пути: отказ до HTTP | `EnvelopeEncryptorTests`, `VaultTransitProviderTests` |
-| T07 | Обёртка из другой записи не выдаёт данные | `EnvelopeEncryptorTests` |
-| T08 | Отмена, 3xx, 400, 403, 404, 429, 5xx, тайм-аут, испорченные ответы | `TransitErrorTests` на HTTP-сервере в процессе |
-| T09 | Замена токена, два провайдера параллельно, токен от Vault Agent | `TokenFileTests`; `AccessTests`, `AgentTests` на реальных серверах |
-| T10 | Ротация ключа, данные те же побайтно | `EnvelopeMigratorTests`, `VaultTransitProviderTests`; `MigrationTests` на реальных серверах |
-| T11 | Одинаковые имена ключей, чтение без исходного KMS | `EnvelopeMigratorTests`; `MigrationTests` в обе стороны |
-| T12 | Откат записи и повторная миграция | `EnvelopeMigratorTests` |
-| T13 | Конфликт CAS: чужое изменение сохраняется | `EnvelopeMigratorTests`, хранилище в памяти |
-| T14 | Смена политики под нагрузкой, отказ невалидной | `PolicyReloadTests` |
-| T15 | Нет маркеров в журналах, метриках, спанах, исключениях; буферы обнулены | `TelemetryTests`, `LeakTests`, `SensitiveBufferTests`, `SecretKeyTests` |
-| T16 | Роль приложения не управляет ключами, без `encrypt` запись не проходит | `AccessTests` на реальных серверах |
-| T17 | Установка из локального feed на `net10.0` и `net11.0`, чтение в новом процессе | `CleanInstallTests` |
-| T18 | Сбой до сохранения: прежняя запись цела | `EnvelopeMigratorTests` |
+| T01 | Both reference containers, UUID in network byte order, `ñ` | `VectorTests` |
+| T02 | 0 bytes, 1 byte, 16 MiB; one byte more is rejected before KMS | `EnvelopeEncryptorTests` |
+| T03 | Two writes of the same object get different keys | `EnvelopeEncryptorTests` |
+| T04 | Tampering with the context and with each protected field | `EnvelopeEncryptorTests`, `EnvelopeMigratorTests` |
+| T05 | Malformed protobuf: no KMS call and no excess memory | `EnvelopeReaderTests`, `EnvelopeEncryptorTests` |
+| T06 | Foreign provider, key and pair, path separators: rejected before HTTP | `EnvelopeEncryptorTests`, `VaultTransitProviderTests` |
+| T07 | A wrapped key from another record does not reveal data | `EnvelopeEncryptorTests` |
+| T08 | Cancellation, 3xx, 400, 403, 404, 429, 5xx, timeout, corrupted responses | `TransitErrorTests` on an in-process HTTP server |
+| T09 | Token replacement, two providers in parallel, token from Vault Agent | `TokenFileTests`; `AccessTests`, `AgentTests` on real servers |
+| T10 | Key rotation, data byte-for-byte identical | `EnvelopeMigratorTests`, `VaultTransitProviderTests`; `MigrationTests` on real servers |
+| T11 | Identical key names, reading without the source KMS | `EnvelopeMigratorTests`; `MigrationTests` in both directions |
+| T12 | Record rollback and repeated migration | `EnvelopeMigratorTests` |
+| T13 | CAS conflict: the concurrent change is preserved | `EnvelopeMigratorTests`, in-memory store |
+| T14 | Policy change under load, invalid policy rejected | `PolicyReloadTests` |
+| T15 | No markers in logs, metrics, spans, exceptions; buffers zeroed | `TelemetryTests`, `LeakTests`, `SensitiveBufferTests`, `SecretKeyTests` |
+| T16 | The application role cannot manage keys; without `encrypt` a write fails | `AccessTests` on real servers |
+| T17 | Install from a local feed on `net10.0` and `net11.0`, read in a new process | `CleanInstallTests` |
+| T18 | Failure before save: the previous record stays intact | `EnvelopeMigratorTests` |
 
-## Сверх T01–T18
+## Beyond T01–T18
 
-На реальных серверах все проверки идут по TLS с CA, созданным на время прогона.
+On real servers all checks run over TLS with a CA created for the duration of the run.
 
-| Проверено | Где |
+| Verified | Where |
 |---|---|
-| Соединение с сертификатом от настроенного CA; отказ без CA, с чужим CA, с просроченным сертификатом, с сертификатом на другое имя, при `https` на HTTP-порт | `TlsTests` на реальных серверах; `TlsTests` в `Tests.Unit.Vault` на сервере в процессе |
-| Vault Agent входит по AppRole, заменяет истёкший токен, SDK продолжает читать | `AgentTests` |
-| `X-Vault-Namespace`: ключ в namespace, отказ без namespace, вложенный namespace | `NamespaceTests` на OpenBao |
+| Connection with a certificate from the configured CA; rejection without the CA, with a foreign CA, with an expired certificate, with a certificate for another name, with `https` to an HTTP port | `TlsTests` on real servers; `TlsTests` in `Tests.Unit.Vault` on an in-process server |
+| Vault Agent logs in with AppRole, replaces the expired token, the SDK keeps reading | `AgentTests` |
+| `X-Vault-Namespace`: key in a namespace, rejection without a namespace, nested namespace | `NamespaceTests` on OpenBao |
 
-## Границы проверки
+## Limits of verification
 
-- В T11 «выключенный KMS» — это недоступный адрес. Контейнер исходного сервера не останавливался.
-- В T13 и T18 хранилище имитируется. С настоящей базой данных миграция не проверялась.
-- Реальные серверы работали в режиме разработки: хранение в памяти, без аудита. TLS включён, проверка отзыва
-  сертификатов не проверялась, клиентские сертификаты (mTLS) SDK не поддерживает.
-- Namespaces проверены на OpenBao. В Vault Enterprise SDK не проверялся.
-- Очистка копий, которые создают сборщик мусора, HTTP и TLS, не проверяется.
-- Независимого аудита безопасности не было.
+- In T11 the "KMS turned off" is an unreachable address. The source server container was not stopped.
+- In T13 and T18 the store is simulated. Migration was not tested against a real database.
+- The real servers ran in development mode: in-memory storage, no audit. TLS is on; certificate revocation checking
+  was not tested; the SDK does not support client certificates (mTLS).
+- Namespaces were tested on OpenBao. The SDK was not tested against Vault Enterprise.
+- Clearing of copies made by the garbage collector, HTTP and TLS is not verified.
+- There has been no independent security audit.

@@ -1,12 +1,13 @@
 Closes #
 
-## Что сделано
+## What was done
 
-## Проверка
+## Checks
 
-- [ ] `dotnet build Levante.Keyshift.slnx -c Release` без предупреждений, `dotnet format --verify-no-changes`
-- [ ] Быстрые тесты; при изменении адаптера или стенда — интеграция `tests/Tests.Aspire`
-- [ ] На каждое новое поведение — отдельный тест `Should_X_When_Y`
-- [ ] Пункт в `CHANGELOG.md`, раздел «Не выпущено»
-- [ ] Изменение публичного API отражено в `PublicAPI.Unshipped.txt` и согласовано
-- [ ] Формат конверта и AAD не менялись (иначе — новая версия формата и ADR)
+- [ ] `dotnet build Levante.Keyshift.slnx -c Release` with no warnings, `dotnet format --verify-no-changes`
+- [ ] Fast tests; for adapter or stand changes also the `tests/Tests.Aspire` integration tests
+- [ ] A separate `Should_X_When_Y` test for every new behavior
+- [ ] Entry in `CHANGELOG.md` and `CHANGELOG.ru.md`, "Unreleased" section
+- [ ] Documentation changed in both `*.md` and `*.ru.md`
+- [ ] Public API change recorded in `PublicAPI.Unshipped.txt` and agreed
+- [ ] Envelope format and AAD unchanged (otherwise a new format version and an ADR)

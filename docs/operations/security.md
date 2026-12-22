@@ -1,36 +1,38 @@
-# Безопасность и ограничения
+[Русский](security.ru.md) | **English**
 
-Независимого аудита не было. Готовность к production не заявляется.
+# Security and limitations
 
-## От чего защищает
+There has been no independent audit. Production readiness is not claimed.
 
-| Угроза | Защита |
+## What it protects against
+
+| Threat | Protection |
 |---|---|
-| Кража хранилища или резервной копии | Данные без доступа к KMS не читаются |
-| Изменение записи | AES-256-GCM и `key_commitment` |
-| Перенос записи другому арендатору или объекту | Контекст входит в AAD, а с `ContextBinding` и в обёртку |
-| Запись с подставленным адресом или ключом | Маршрут сверяется с политикой, адрес берётся только из настроек |
-| Вредоносный или огромный контейнер | Строгий разбор, размеры проверяются до выделения памяти |
-| Утечка через журналы | В исключениях, метриках и спанах нет секретов, контекста и имён ключей |
+| Theft of storage or a backup | Data cannot be read without access to the KMS |
+| Modification of a record | AES-256-GCM and `key_commitment` |
+| Moving a record to another tenant or resource | The context is part of the AAD, and with `ContextBinding` also of the wrapping |
+| A record with a substituted address or key | The route is checked against the policy; the address is taken only from configuration |
+| Malicious or huge container | Strict parsing; sizes are checked before memory is allocated |
+| Leakage through logs | Exceptions, metrics and spans contain no secrets, context or key names |
 
-## От чего не защищает
+## What it does not protect against
 
-- Скомпрометированный процесс приложения: он может расшифровать всё, что разрешено его токену.
-- Откат записи к прежней версии: старый контейнер того же объекта остаётся корректным. Храните ревизию отдельно.
-- Скрытие размера: длина шифротекста равна длине данных. Маршрут и имя логического ключа в контейнере открыты.
-- Выбор контекста: SDK не проверяет, что пользователь вправе его указать.
+- A compromised application process: it can decrypt everything its token allows.
+- Rolling a record back to a previous version: an old container of the same resource remains valid. Store the revision separately.
+- Hiding the size: the ciphertext length equals the data length. The route and the logical key name in the container are in the clear.
+- Choice of context: the SDK does not check that the user is entitled to specify it.
 
-## Память
+## Memory
 
-Ключи данных и расшифрованные буферы обнуляются при освобождении. Это снижает риск, но не гарантия: сборщик мусора может
-переместить буфер данных и оставить копию, HTTP и TLS держат собственные буферы, токен хранится строкой. Снимки памяти и
-swap защищайте средствами ОС.
+Data keys and decrypted buffers are zeroed when released. This reduces the risk but is not a guarantee: the garbage collector may
+move a data buffer and leave a copy, HTTP and TLS hold their own buffers, the token is stored as a string. Protect memory dumps and
+swap with OS facilities.
 
-## Пределы
+## Limits
 
-- Ключ данных одноразовый, поэтому повтор пары «ключ и nonce» между записями исключён.
-- V1 поддерживает только AES-256-GCM и целые объекты до 16 MiB. Потокового режима нет.
-- Постквантовых алгоритмов нет. Номер алгоритма и версия формата позволяют добавить их, не ломая старые записи. Симметричная
-  схема AES-256 с Transit открытых ключей не использует, но TLS до KMS их использует.
-- `CaCertificateFile` отключает проверку отзыва сертификатов.
-- SBOM и подпись пакетов пока не сделаны.
+- The data key is single-use, so reuse of a "key and nonce" pair across records is ruled out.
+- V1 supports only AES-256-GCM and whole objects up to 16 MiB. There is no streaming mode.
+- There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The symmetric
+  AES-256 scheme with Transit does not use public keys, but TLS to the KMS does.
+- `CaCertificateFile` disables certificate revocation checking.
+- SBOM and package signing are not done yet.

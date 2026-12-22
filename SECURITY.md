@@ -1,16 +1,15 @@
-# Безопасность
+[Русский](SECURITY.ru.md) | **English**
 
-Проект находится в стадии preview, независимый аудит **не проводился**. Не используйте его для защиты
-production-данных без собственной проверки.
+# Security
 
-## Как сообщить об уязвимости
+The project is in preview, and **no** independent audit has been performed. Do not use it to protect production data
+without your own review.
 
-Не создавайте публичный issue. Откройте приватное сообщение: вкладка **Security → Report a vulnerability**
-репозитория на GitHub. Приложите версию пакета, шаги воспроизведения и оценку последствий. Не присылайте
-настоящие ключи, токены и персональные данные.
+## How to report a vulnerability
 
-Поддерживается только последняя выпущенная версия. Модель угроз и ограничения описаны в
+Do not open a public issue. Send a private report: the **Security → Report a vulnerability** tab of the repository on
+GitHub. Include the package version, steps to reproduce and an assessment of the impact. Do not send real keys, tokens
+or personal data.
+
+Only the latest released version is supported. The threat model and limits are described in
 [docs/operations/security.md](docs/operations/security.md).
-
-*English: please report vulnerabilities privately via GitHub "Report a vulnerability". No independent audit
-has been performed yet.*

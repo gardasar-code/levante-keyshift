@@ -1,11 +1,13 @@
-# ADR-001. Прикладное envelope encryption
+[Русский](adr-001-application-envelope-encryption.ru.md) | **English**
 
-Статус: предложено.
+# ADR-001. Application-level envelope encryption
 
-## Решение
+Status: proposed.
 
-Данные шифруются в процессе приложения, в KMS передаётся только DEK. Так сокращается объём доверенных данных и нагрузка на KMS.
+## Decision
 
-## Последствия и условие пересмотра
+Data is encrypted inside the application process; only the DEK is sent to the KMS. This reduces the amount of trusted data and the load on the KMS.
 
-Один вызов KMS на операцию. Пересмотреть, если открытый DEK в памяти приложения запрещён или нарушается SLO.
+## Consequences and revisit condition
+
+One KMS call per operation. Revisit if a plaintext DEK in application memory is forbidden or if the SLO is violated.

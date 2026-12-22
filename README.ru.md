@@ -1,0 +1,85 @@
+**Русский** | [English](README.md)
+
+# Levante.Keyshift
+
+SDK для .NET 10 и .NET 11: envelope encryption, при котором алгоритм и KMS меняются настройкой, а не переписыванием
+бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
+
+> **Preview.** Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.
+
+## Что даёт
+
+- Каждая запись шифруется своим ключом AES-256-GCM, а этот ключ хранится в записи обёрнутым в KMS.
+- Маршрут к ключу выбирает политика по назначению данных. Приложение не знает ни KMS, ни имени ключа.
+- Смена KMS или ротация ключа заменяет только обёртку: сами данные не перешифровываются.
+- Данные связаны с арендатором, назначением и объектом. Чужой контекст запись не прочитает.
+- Запись с неразрешённым маршрутом отклоняется до обращения к сети.
+
+## Быстрый старт
+
+Пакеты пока не опубликованы в NuGet: соберите их командой `dotnet pack Levante.Keyshift.slnx -c Release -o artifacts`.
+Как выпускаются версии — [docs/development/release.ru.md](docs/development/release.ru.md).
+
+```csharp
+builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
+builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
+```
+
+```json
+{
+  "Keyshift": {
+    "Policies": [
+      { "Purpose": "profile.email", "Write": { "ProviderId": "vault-a", "KeyId": "profile-key" } }
+    ]
+  },
+  "Vault": {
+    "Address": "https://vault.example.invalid:8200",
+    "TokenFile": "/vault/secrets/token",
+    "Keys": [ { "KeyId": "profile-key", "TransitKeyName": "profile" } ]
+  }
+}
+```
+
+```csharp
+var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
+byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+
+using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
+Use(plaintext.Span);
+```
+
+Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.
+
+## Посмотреть в работе
+
+Нужны Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault и OpenBao с TLS от
+временного CA, Vault Agent и демо, которое записывает данные через Vault, переключает маршрут на OpenBao и переносит
+запись:
+
+```bash
+dotnet run --project samples/Samples.AppHost
+```
+
+## Платформы
+
+Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
+.NET 10, 11.0.x для .NET 11. В .NET 11 часть из них (`Options`, `DependencyInjection.Abstractions`,
+`Logging.Abstractions`) входит в саму платформу, поэтому для `net11.0` пакеты их не тянут.
+
+## Пакеты
+
+| Пакет | Назначение |
+|---|---|
+| `Levante.Keyshift` | Шифрование, миграция, политики |
+| `Levante.Keyshift.Vault` | Адаптер Transit |
+| `Levante.Keyshift.Abstractions` | Контракты для собственных адаптеров |
+| `Levante.Keyshift.Testing` | KMS в памяти и контрактные проверки адаптера. Только для тестов |
+
+## Документация
+
+- [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
+- [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md)
+- [Настройка Vault](docs/operations/vault.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md)
+- [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)
+
+Лицензия: [Apache-2.0](LICENSE).

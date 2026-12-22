@@ -1,15 +1,17 @@
-# ADR-009. Маршрутизация политик по purpose
+[Русский](adr-009-policy-routing.ru.md) | **English**
 
-Статус: принято.
+# ADR-009. Policy routing by purpose
 
-## Решение
+Status: accepted.
 
-Глобальный `ActivePolicy` не выражает разные ключи для разных данных и противоречит ADR-006. Политика описывает `purpose`: один маршрут `Write` и список `Read`.
+## Decision
 
-Арендаторы задаются режимом: `Any`, `List` или `KeyTemplate` (маркер `{tenant}` в `KeyId` заменяется 32 шестнадцатеричными цифрами TenantId). Маршрут из контейнера сравнивается с готовой тройкой целиком: декартово произведение списков невозможно.
+A global `ActivePolicy` cannot express different keys for different data and contradicts ADR-006. A policy describes a `purpose`: one `Write` route and a list of `Read` routes.
 
-Снимок политики неизменяем и заменяется атомарно. `IOptionsMonitor` не подходит: при невалидном обновлении он бросает исключение вместо сохранения прошлого значения. Собственный держатель оставляет старый снимок, пишет ошибку в журнал и увеличивает `keyshift.policy.reloads` с `outcome=rejected`.
+Tenants are set by a mode: `Any`, `List` or `KeyTemplate` (the `{tenant}` marker in `KeyId` is replaced with the 32 hexadecimal digits of the TenantId). The route from the container is compared against a prebuilt triple as a whole: a Cartesian product of lists is impossible.
 
-## Последствия и условие пересмотра
+The policy snapshot is immutable and is replaced atomically. `IOptionsMonitor` does not fit: on an invalid update it throws an exception instead of keeping the previous value. Our own holder keeps the old snapshot, writes the error to the log and increments `keyshift.policy.reloads` with `outcome=rejected`.
 
-Пересмотреть, если понадобится маршрутизация по другим признакам, кроме purpose и tenant.
+## Consequences and revisit condition
+
+Revisit if routing by attributes other than purpose and tenant becomes necessary.

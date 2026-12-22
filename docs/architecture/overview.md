@@ -1,4 +1,6 @@
-# Устройство
+[Русский](overview.ru.md) | **English**
+
+# Architecture
 
 ```text
 Application
@@ -16,30 +18,30 @@ Application
      Transit (Vault / OpenBao)
 ```
 
-Ядро и адаптеры зависят только от `Levante.Keyshift.Abstractions` и друг о друге не знают.
+The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do not know about each other.
 
-## Запись
+## Write
 
-1. Политика по `Purpose` проверяет арендатора и размер, затем даёт единственный маршрут записи.
-2. Создаётся ключ данных. KMS возвращает его обёртку.
-3. Данные шифруются AES-256-GCM. AAD содержит версию, алгоритм и контекст.
-4. Маршрут, обёртка, шифротекст и `key_commitment` записываются в контейнер.
+1. The policy for the `Purpose` checks the tenant and the size, then yields the single write route.
+2. A data key is created. The KMS returns its wrapped form.
+3. The data is encrypted with AES-256-GCM. The AAD contains the version, the algorithm and the context.
+4. The route, the wrapped key, the ciphertext and `key_commitment` are written to the container.
 
-## Чтение
+## Read
 
-1. Контейнер строго разбирается, маршрут сверяется с политикой. До этого момента сети нет.
-2. KMS раскрывает ключ данных.
-3. Проверяются `key_commitment` и тег. Только после этого данные получает вызывающий код.
+1. The container is parsed strictly and the route is checked against the policy. No network calls happen before this point.
+2. The KMS unwraps the data key.
+3. `key_commitment` and the tag are verified. Only after that does the calling code receive the data.
 
-Каждая операция делает один вызов KMS и работает с одним снимком политики. Ключи данных не кешируются.
+Each operation makes one KMS call and works with one policy snapshot. Data keys are not cached.
 
-## Смена политики
+## Policy change
 
-Изменение конфигурации собирает новый снимок целиком и подменяет ссылку. Если в нём есть ошибка, действует прежний
-снимок, а в журнал и метрику `keyshift.policy.reloads` попадает отказ.
+A configuration change builds a complete new snapshot and swaps the reference. If the new snapshot contains an error,
+the previous snapshot stays in effect, and the rejection is recorded in the log and in the `keyshift.policy.reloads` metric.
 
-## Свой адаптер
+## Your own adapter
 
-Реализуйте `IKeyWrappingProvider`, зарегистрируйте его как singleton и запустите в тестах
-`KeyWrappingProviderContract.VerifyAllAsync`. Ядро не доверяет адаптеру: проверяет размеры ответов и переводит
-непредвиденные исключения в `KeyProviderException`.
+Implement `IKeyWrappingProvider`, register it as a singleton, and run
+`KeyWrappingProviderContract.VerifyAllAsync` in your tests. The core does not trust the adapter: it checks response sizes and turns
+unexpected exceptions into `KeyProviderException`.

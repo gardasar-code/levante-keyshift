@@ -1,15 +1,17 @@
-# ADR-013. Привязка обёртки к контексту
+[Русский](adr-013-wrap-context-binding.ru.md) | **English**
 
-Статус: принято.
+# ADR-013. Binding the wrapped key to the context
 
-## Решение
+Status: accepted.
 
-Адаптер Vault передаёт в Transit `associated_data` = SHA-256 канонического AAD. Неверный контекст отвергает уже KMS.
+## Decision
 
-Проверено 21 декабря 2026 года на HashiCorp Vault 2.2.2 и OpenBao 2.7.4: `encrypt` и `decrypt` проверяют `associated_data`, но **`rewrap` этот параметр не учитывает** и отвечает `400`. Поэтому для ключа с привязкой адаптер выполняет ротацию как `decrypt` + `encrypt`, и роли миграции нужны оба права. Для ключа без привязки используется серверный `rewrap`, при котором DEK не покидает KMS.
+The Vault adapter passes `associated_data` = SHA-256 of the canonical AAD to Transit. A wrong context is rejected by the KMS itself.
 
-Признак привязки задаётся на логический ключ и не хранится в контейнере. Изменить его для существующего `KeyId` нельзя: нужен новый `KeyId` и миграция.
+Verified on 21 December 2026 on HashiCorp Vault 2.2.2 and OpenBao 2.7.4: `encrypt` and `decrypt` check `associated_data`, but **`rewrap` ignores this parameter** and responds with `400`. Therefore, for a bound key the adapter performs rotation as `decrypt` + `encrypt`, and the migration role needs both permissions. For an unbound key the server-side `rewrap` is used, in which the DEK does not leave the KMS.
 
-## Последствия и условие пересмотра
+The binding flag is set per logical key and is not stored in the container. It cannot be changed for an existing `KeyId`: a new `KeyId` and a migration are required.
 
-Пересмотреть, когда серверы начнут поддерживать `associated_data` в `rewrap`.
+## Consequences and revisit condition
+
+Revisit when the servers start supporting `associated_data` in `rewrap`.

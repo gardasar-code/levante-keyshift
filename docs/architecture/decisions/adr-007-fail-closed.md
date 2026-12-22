@@ -1,11 +1,13 @@
-# ADR-007. Отказ без результата
+[Русский](adr-007-fail-closed.ru.md) | **English**
 
-Статус: предложено.
+# ADR-007. Fail closed
 
-## Решение
+Status: proposed.
 
-При любой ошибке защиты операция завершается без данных и без автоматического выбора другого алгоритма или KMS.
+## Decision
 
-## Последствия и условие пересмотра
+On any protection error the operation ends without data and without automatically choosing another algorithm or KMS.
 
-Во время отказа KMS часть сервиса недоступна. Нужны ограничение нагрузки и план восстановления.
+## Consequences and revisit condition
+
+During a KMS outage part of the service is unavailable. Load limiting and a recovery plan are needed.

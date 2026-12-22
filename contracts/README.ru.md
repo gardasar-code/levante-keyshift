@@ -1,0 +1,33 @@
+**Русский** | [English](README.md)
+
+# Контракты
+
+- [envelope.proto](envelope.proto) — схема тела контейнера Wire v1.
+- Публичный API каждого пакета зафиксирован в файлах `PublicAPI.Shipped.txt` и `PublicAPI.Unshipped.txt`
+  рядом с проектом. Анализатор `PublicApiAnalyzers` не даёт изменить его незаметно.
+
+Опорная форма API:
+
+```csharp
+public interface IEnvelopeEncryptor
+{
+    Task<byte[]> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default);
+    Task<int> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, IBufferWriter<byte> destination, CancellationToken cancellationToken = default);
+    Task<SensitiveBuffer> DecryptAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
+    int GetMaxEnvelopeSize(int plaintextLength);
+}
+
+public interface IEnvelopeMigrator
+{
+    Task<MigrationResult> MigrateAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
+}
+
+public interface IKeyWrappingProvider
+{
+    string ProviderId { get; }
+    ProviderCapabilities Capabilities { get; }
+    Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default);
+    Task UnwrapAsync(ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken = default);
+    Task<RewrapResult> RewrapAsync(ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken = default);
+}
+```

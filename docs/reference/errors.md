@@ -1,34 +1,36 @@
-# Ошибки
+[Русский](errors.ru.md) | **English**
 
-Сообщение начинается с кода `LKS####`. Значений контекста, имён ключей, токенов и ответов KMS в нём нет.
+# Errors
 
-## Отказы операций: `KeyshiftException.Code`
+The message starts with an `LKS####` code. It contains no context values, key names, tokens or KMS responses.
 
-| Код | Значение | Повторять | Что проверить |
+## Operation failures: `KeyshiftException.Code`
+
+| Code | Value | Retry | What to check |
 |---|---|---|---|
-| 1001 | `InvalidEnvelope` | Нет | Байты записи повреждены или это не контейнер |
-| 1002 | `UnsupportedFormat` | Нет | Запись создана более новой версией SDK |
-| 1003 | `AuthenticationFailed` | Нет | Данные изменены или передан другой контекст |
-| 2001 | `PolicyViolation` | Нет | Политика, арендатор, размер, список `Read` |
-| 3001 | `KeyUnavailable` | Нет | Права токена, имя ключа, список `Keys` |
-| 3002 | `ProviderUnavailable` | Да | KMS, сеть, TLS, файл токена |
-| 3003 | `ProviderTimeout` | Да | Нагрузка KMS, `OperationTimeout` |
-| 3004 | `ProviderRejected` | Нет | Отозванная версия ключа, чужая обёртка, `ContextBinding` |
-| 4001 | `Overloaded` | Да | `MaxConcurrency`, `MaxQueueLength`, нагрузка |
+| 1001 | `InvalidEnvelope` | No | The record bytes are corrupted or this is not a container |
+| 1002 | `UnsupportedFormat` | No | The record was created by a newer SDK version |
+| 1003 | `AuthenticationFailed` | No | The data was modified or a different context was passed |
+| 2001 | `PolicyViolation` | No | Policy, tenant, size, `Read` list |
+| 3001 | `KeyUnavailable` | No | Token permissions, key name, `Keys` list |
+| 3002 | `ProviderUnavailable` | Yes | KMS, network, TLS, token file |
+| 3003 | `ProviderTimeout` | Yes | KMS load, `OperationTimeout` |
+| 3004 | `ProviderRejected` | No | Revoked key version, foreign wrapping, `ContextBinding` |
+| 4001 | `Overloaded` | Yes | `MaxConcurrency`, `MaxQueueLength`, load |
 
-Решайте о повторе по `IsTransient`: адаптер уже повторил запрос сам, поэтому добавляйте только редкие повторы на уровне
-задачи. Отмена вызывающим кодом приходит как `OperationCanceledException`.
+Decide whether to retry based on `IsTransient`: the adapter has already retried the request itself, so add only infrequent
+retries at the job level. Cancellation by the calling code arrives as `OperationCanceledException`.
 
-Transit отвечает `400` и на подмену, и на чужой контекст, и на отозванную версию ключа. SDK эти случаи не различает.
+Transit responds with `400` to tampering, to a foreign context and to a revoked key version alike. The SDK does not distinguish these cases.
 
-## Ошибки использования и настройки
+## Usage and configuration errors
 
-| Коды | Тип | Где |
+| Codes | Type | Where |
 |---|---|---|
-| 5001–5004 | `ArgumentException` | Контекст |
-| 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
-| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
-| 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
-| 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
-| 5401–5413 | `OptionsValidationException` | Адаптер Transit |
-| 5414–5415 | `NotSupportedException`, `ArgumentException` | Вызов адаптера Transit |
+| 5001–5004 | `ArgumentException` | Context |
+| 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
+| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
+| 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
+| 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
+| 5401–5413 | `OptionsValidationException` | Transit adapter |
+| 5414–5415 | `NotSupportedException`, `ArgumentException` | Transit adapter call |

@@ -1,4 +1,6 @@
-# Телеметрия
+[Русский](telemetry.ru.md) | **English**
+
+# Telemetry
 
 ```csharp
 builder.Services.AddOpenTelemetry()
@@ -6,22 +8,22 @@ builder.Services.AddOpenTelemetry()
     .WithTracing(x => x.AddSource(KeyshiftDiagnostics.ActivitySourceName));
 ```
 
-SDK использует `System.Diagnostics` и от OpenTelemetry не зависит.
+The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 
-| Метрика | Тип | Атрибуты |
+| Metric | Type | Attributes |
 |---|---|---|
-| `keyshift.operation.duration` | Гистограмма, с | `operation`, `outcome`, `provider.id`, `route` |
-| `keyshift.migrations` | Счётчик | `action`: `unchanged`, `rewrapped`, `reencrypted` |
-| `keyshift.policy.reloads` | Счётчик | `outcome`: `applied`, `rejected` |
-| `keyshift.vault.request.duration` | Гистограмма, с | `provider.id`, `operation`, `status` |
-| `keyshift.vault.retries` | Счётчик | `provider.id`, `operation` |
-| `keyshift.vault.overloads` | Счётчик | `provider.id` |
+| `keyshift.operation.duration` | Histogram, s | `operation`, `outcome`, `provider.id`, `route` |
+| `keyshift.migrations` | Counter | `action`: `unchanged`, `rewrapped`, `reencrypted` |
+| `keyshift.policy.reloads` | Counter | `outcome`: `applied`, `rejected` |
+| `keyshift.vault.request.duration` | Histogram, s | `provider.id`, `operation`, `status` |
+| `keyshift.vault.retries` | Counter | `provider.id`, `operation` |
+| `keyshift.vault.overloads` | Counter | `provider.id` |
 
-`route` равен `write`, если запись уже на текущем маршруте, и `read`, если ещё нет. По нему видно, сколько чтений остаётся на
-старом KMS.
+`route` is `write` if the record is already on the current route, and `read` if it is not yet. It shows how many reads still
+go to the old KMS.
 
-Операция создаёт спан `keyshift.{operation}` с теми же атрибутами. Арендатор, назначение, объект и имена ключей в телеметрию
-не попадают. HTTP-спаны адаптера отключены намеренно: в адресе запроса есть имя ключа.
+An operation creates a `keyshift.{operation}` span with the same attributes. Tenant, purpose, resource and key names do not
+get into telemetry. The adapter's HTTP spans are disabled on purpose: the request URL contains the key name.
 
-Стоит настроить оповещения: `keyshift.policy.reloads{outcome="rejected"}`, рост `outcome="authentication_failed"`,
-любое значение `keyshift.vault.overloads`.
+Alerts worth setting up: `keyshift.policy.reloads{outcome="rejected"}`, growth of `outcome="authentication_failed"`,
+any value of `keyshift.vault.overloads`.

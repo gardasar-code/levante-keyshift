@@ -1,54 +1,62 @@
-# Участие в разработке
+[Русский](CONTRIBUTING.ru.md) | **English**
 
-Нужны .NET SDK 11 и runtime .NET 10 (тесты идут на обоих TFM), а для интеграционных тестов Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/).
+# Contributing
+
+You need the .NET 11 SDK and the .NET 10 runtime (tests run on both TFMs), and for integration tests Docker and the
+[Aspire CLI](https://aspire.dev/get-started/install-cli/).
 
 ```bash
 dotnet restore Levante.Keyshift.slnx
 dotnet build Levante.Keyshift.slnx -c Release
-dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # быстрые, без Docker
-dotnet test --project tests/Tests.Aspire -c Release             # Vault и OpenBao в контейнерах
+dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # fast, no Docker
+dotnet test --project tests/Tests.Aspire -c Release             # Vault and OpenBao in containers
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
-build/sbom.sh artifacts                                         # SBOM CycloneDX для пакетов
-dotnet test --project tests/Tests.Package -c Release            # установка из artifacts
+build/sbom.sh artifacts                                         # CycloneDX SBOM for the packages
+dotnet test --project tests/Tests.Package -c Release            # install from artifacts
 ```
 
-## Правила
+## Rules
 
-- Идентификаторы английские, документация, комментарии, сообщения исключений и коммиты русские.
-- Предупреждения — ошибки. Перед коммитом выполните `dotnet format Levante.Keyshift.slnx`.
-- Версии зависимостей задаются только в `Directory.Packages.props`. Версию самих пакетов вычисляет MinVer по
-  тегу, в файлах её нет. Выпуск — [docs/development/release.md](docs/development/release.md).
-- Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
-- Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
-- Новый провайдер обязан проходить `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`.
-- Пакеты и их тесты собираются под `net10.0` и `net11.0`. Один TFM (`net10.0`) только у примеров, стенда Aspire,
-  бенчмарков и тестов пакетов: последние сами проверяют установку на обоих TFM. Код без `#if` по платформе: API
-  обоих TFM одинаков и описан одними `PublicAPI.*.txt`.
-- Тесты: xUnit v3, имена `Should_X_When_Y`, отдельный проект на каждый пакет и вид тестов.
-- Ключи и токены в тестах создаются на время прогона. Исключение — публичные ключи `tests/vectors`.
+- Identifiers are in English. Documentation is in English with a Russian copy next to it in a `*.ru.md` file; a change
+  goes into both files. Code comments, exception messages and commits are in Russian for now.
+- Warnings are errors. Run `dotnet format Levante.Keyshift.slnx` before committing.
+- Dependency versions are set only in `Directory.Packages.props`. The version of the packages themselves is computed
+  by MinVer from the tag and is not stored in files. Releasing: [docs/development/release.md](docs/development/release.md).
+- A public API change is recorded in `PublicAPI.Unshipped.txt`.
+- Changing Wire v1 or the AAD is forbidden: it needs a new format version and an ADR.
+- A new provider must pass `KeyWrappingProviderContract` from `Levante.Keyshift.Testing`.
+- Packages and their tests target `net10.0` and `net11.0`. A single TFM (`net10.0`) is used only by the samples, the
+  Aspire stand, the benchmarks and the package tests; the latter check installation on both TFMs themselves. No `#if`
+  by platform in the code: the API is the same on both TFMs and described by the same `PublicAPI.*.txt`.
+- Tests: xUnit v3, names `Should_X_When_Y`, a separate project per package and kind of test.
+- Keys and tokens in tests are created for the duration of the run. The exception is the public keys in `tests/vectors`.
 
-## Ветки и PR
+## Branches and pull requests
 
-- Задача — GitHub issue. Ветка от `main`: `feature/<номер issue>-<коротко>`, например `feature/4-release`.
-- В `main` изменения попадают только через PR. Нужны все шесть проверок CI, ветка должна быть актуальной относительно
-  `main`, обсуждения в PR — закрыты. Прямой push, force-push и удаление `main` запрещены всем, включая администратора.
-- Слияние только rebase: коммиты PR встают в `main` как есть, история линейная. Поэтому каждый коммит — законченный
-  шаг с заголовком `тип: что сделано` (`feat`, `fix`, `test`, `docs`, `build`, `ci`), без тела. Ветка после слияния
-  удаляется.
-- PR связывается с задачей строкой `Closes #N` в описании.
-- Теги `v*` создаёт только администратор, перемещать и удалять их нельзя. Публикация в nuget.org требует его
-  подтверждения в environment `nuget` ([docs/development/release.md](docs/development/release.md)).
+- A task is a GitHub issue. Branch from `main`: `feature/<issue number>-<short>`, for example `feature/4-release`.
+- Changes reach `main` only through a PR. All six CI checks must pass, the branch must be up to date with `main`, and
+  PR conversations must be resolved. Direct push, force push and deleting `main` are forbidden for everyone, the
+  administrator included.
+- Rebase merge only: PR commits land on `main` as they are, the history is linear. So every commit is a complete step
+  with a subject `type: what was done` (`feat`, `fix`, `test`, `docs`, `build`, `ci`) and no body. The branch is
+  deleted after the merge.
+- A PR is linked to its issue with `Closes #N` in the description.
+- `v*` tags are created only by the administrator and cannot be moved or deleted. Publishing to nuget.org requires
+  their approval in the `nuget` environment ([docs/development/release.md](docs/development/release.md)).
 
-## Журнал изменений
+## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) ведётся по релизам.
+[`CHANGELOG.md`](CHANGELOG.md) (English) and [`CHANGELOG.ru.md`](CHANGELOG.ru.md) are kept per release. Every entry
+goes into both files.
 
-- Автор PR добавляет пункт в раздел «Не выпущено» в том же PR. При выпуске раздел закрывается версией и датой:
-  `## [0.1.0-preview.1] - 2026-12-31`.
-- Пункт описывает результат для пользователя пакета или эксплуатации, а не список файлов:
-  `**Область:** что изменилось (#номер issue)`.
-- Подразделы: Добавлено, Изменено, Исправлено, Производительность, Безопасность, Документация, Сборка,
-  CI и инфраструктура, Тесты. Пустые не выводятся.
-- Ломающее изменение публичного API, формата, метрик или поведения помечается **«Ломающее:»** в начале пункта и
-  описывает, что сделать потребителю.
-- Справочные документы описывают только текущее состояние. «Раньше…, теперь…» и номера задач пишутся здесь.
+- The PR author adds an entry to the "Unreleased" section in the same PR. On release the section is closed with the
+  version and date in both files: `## [0.1.0-preview.1] - 2026-12-31`. The GitHub Release text is taken from the
+  English file.
+- An entry describes the result for a package user or operator, not a list of files:
+  `**Area:** what changed (#issue number)`.
+- Subsections: Added, Changed, Fixed, Performance, Security, Documentation, Build, CI and infrastructure, Tests (in the
+  Russian file: Добавлено, Изменено, Исправлено, Производительность, Безопасность, Документация, Сборка,
+  CI и инфраструктура, Тесты). Empty ones are omitted.
+- A breaking change to the public API, format, metrics or behavior is marked **"Breaking:"** at the start of the entry
+  and says what a consumer has to do.
+- Reference documents describe only the current state. "Previously…, now…" and issue numbers belong here.
