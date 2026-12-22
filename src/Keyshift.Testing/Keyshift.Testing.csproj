@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Preview: in-memory KMS fakes and adapter contract tests for Levante.Keyshift. Not for production.</Description>
+    <Description>Preview: in-memory KMS and contract tests for Levante.Keyshift adapters. For tests only, not for production.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" />

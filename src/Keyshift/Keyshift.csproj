@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Provider-independent envelope encryption and key migration for .NET.</Description>
+    <Description>Envelope encryption for .NET with AES-256-GCM. Switch the KMS or rotate the key through configuration, without re-encrypting the data. Works with HashiCorp Vault and OpenBao through Levante.Keyshift.Vault.</Description>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     <!-- RS0026: EncryptAsync overloads differ by the required destination parameter; there is no ambiguity. -->
     <NoWarn>$(NoWarn);RS0026</NoWarn>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>HashiCorp Vault and OpenBao Transit adapter for Levante.Keyshift.</Description>
+    <Description>HashiCorp Vault Transit and OpenBao adapter for Levante.Keyshift, envelope encryption for .NET: wraps data keys in the KMS, with TLS, token files, retries and load limits.</Description>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
   <ItemGroup>
