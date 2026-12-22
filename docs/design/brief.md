@@ -9,7 +9,8 @@ Agreed on: 21 December 2026. Where it differs from the [original design set](ori
 Identifiers are in English. XML documentation, comments, documentation, exception messages and commits
 are in Russian. Every exception message contains an `LKS####` code. The README has a short English section.
 
-> Changed in #20: documentation is in English with a Russian copy in `*.ru.md`. The rest of this paragraph still holds.
+> Changed in #20 and #22: documentation is in English with a Russian copy in `*.ru.md`; XML documentation, comments,
+> exception messages and commits are in English. The `LKS####` code in every exception message stays.
 
 ## Error model
 

@@ -18,7 +18,8 @@ dotnet test --project tests/Tests.Package -c Release            # install from a
 ## Rules
 
 - Identifiers are in English. Documentation is in English with a Russian copy next to it in a `*.ru.md` file; a change
-  goes into both files. Code comments, exception messages and commits are in Russian for now.
+  goes into both files. Code comments, XML docs, exception and log messages, CI and
+  commits are in English.
 - Warnings are errors. Run `dotnet format Levante.Keyshift.slnx` before committing.
 - Dependency versions are set only in `Directory.Packages.props`. The version of the packages themselves is computed
   by MinVer from the tag and is not stored in files. Releasing: [docs/development/release.md](docs/development/release.md).

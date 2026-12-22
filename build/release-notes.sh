@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Печатает раздел английского CHANGELOG.md указанной версии без заголовка: текст GitHub Release.
-# Использование: build/release-notes.sh <версия без v>
+# Prints the section of the given version from the English CHANGELOG.md without its heading: the GitHub Release text.
+# Usage: build/release-notes.sh <version without v>
 set -euo pipefail
 
-version="${1:?укажите версию, например 0.1.0-preview.1}"
+version="${1:?specify a version, for example 0.1.0-preview.1}"
 awk -v heading="## [$version]" '
   index($0, heading) == 1 { found = 1; next }
   found && /^## \[/ { exit }

@@ -1,13 +1,13 @@
-name: Выпуск
+name: Release
 
-# Тег vX.Y.Z или vX.Y.Z-preview.N на коммите main выпускает пакеты в nuget.org.
-# Ручной запуск — пробный выпуск: те же проверки, сборка и SBOM без аттестации, публикации и GitHub Release.
+# A vX.Y.Z or vX.Y.Z-preview.N tag on a main commit releases the packages to nuget.org.
+# A manual run is a dry run: the same checks, build and SBOM without attestation, publishing and a GitHub Release.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
-# Права выдаются только на уровне job, по минимуму.
+# Permissions are granted only per job and kept to the minimum.
 permissions: {}
 
 concurrency:
@@ -21,7 +21,7 @@ env:
 
 jobs:
   gates:
-    name: Гейты выпуска
+    name: Release gates
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -31,15 +31,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Тег, CHANGELOG и PublicAPI
+      - name: Tag, CHANGELOG and PublicAPI
         if: env.IS_TAG == 'true'
         run: build/release-check.sh "$GITHUB_REF_NAME" origin/main
-      - name: Пробный выпуск
+      - name: Dry run
         if: env.IS_TAG != 'true'
-        run: echo "Пробный выпуск с $GITHUB_REF_NAME, проверки тега пропущены."
+        run: echo "Dry run from $GITHUB_REF_NAME, tag checks are skipped."
 
   build:
-    name: Сборка, тесты, пакеты и SBOM
+    name: Build, tests, packages and SBOM
     needs: gates
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -55,26 +55,26 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.slnx
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
-      - name: Версия пакетов совпадает с тегом
+      - name: Package version matches the tag
         if: env.IS_TAG == 'true'
         run: |
           version="${GITHUB_REF_NAME#v}"
           for project in src/*/*.csproj; do
             id="$(dotnet msbuild "$project" -getProperty:PackageId)"
-            test -f "artifacts/$id.$version.nupkg" || { echo "::error::Нет artifacts/$id.$version.nupkg"; ls artifacts; exit 1; }
+            test -f "artifacts/$id.$version.nupkg" || { echo "::error::Missing artifacts/$id.$version.nupkg"; ls artifacts; exit 1; }
           done
-      - name: Установка из локального feed (T17)
+      - name: Install from a local feed (T17)
         run: dotnet test --project tests/Tests.Package -c Release --no-build
       - name: SBOM
         run: build/sbom.sh artifacts
-      - name: Аттестация происхождения
+      - name: Provenance attestation
         if: env.IS_TAG == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -88,7 +88,7 @@ jobs:
           retention-days: 30
 
   integration:
-    name: Интеграция с Vault и OpenBao
+    name: Integration with Vault and OpenBao
     needs: gates
     runs-on: ubuntu-latest
     permissions:
@@ -102,18 +102,18 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
       - run: dotnet build tests/Tests.Aspire -c Release
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
   publish:
-    name: Публикация в nuget.org
+    name: Publish to nuget.org
     needs: [build, integration]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Публикация ждёт подтверждения владельца в environment nuget.
+    # Publishing waits for owner approval in the nuget environment.
     environment:
       name: nuget
       url: https://www.nuget.org/profiles/${{ vars.NUGET_USER }}
@@ -128,14 +128,14 @@ jobs:
         with:
           name: release-packages
           path: artifacts
-      # Trusted Publishing: OIDC-токен прогона меняется на ключ nuget.org, который живёт около часа.
-      - name: Вход в nuget.org
+      # Trusted Publishing: the run's OIDC token is exchanged for a nuget.org key that lives for about an hour.
+      - name: Log in to nuget.org
         id: nuget
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ vars.NUGET_USER }}
-      # .snupkg публикуются автоматически вместе с одноимёнными .nupkg.
-      - name: Публикация
+      # .snupkg files are published automatically with the .nupkg files of the same name.
+      - name: Publish
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: >-
@@ -159,7 +159,7 @@ jobs:
         with:
           name: release-packages
           path: artifacts
-      - name: Создание выпуска
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -1,16 +1,16 @@
-# Сборка и пакеты
+# Build and packages
 bin/
 obj/
 artifacts/
 *.nupkg
 *.snupkg
 
-# Тесты и бенчмарки
+# Tests and benchmarks
 TestResults/
 BenchmarkDotNet.Artifacts/
 *.received.*
 
-# IDE и ОС
+# IDE and OS
 .idea/
 .vs/
 .vscode/
@@ -18,7 +18,7 @@ BenchmarkDotNet.Artifacts/
 *.DotSettings.user
 .DS_Store
 
-# Локальное состояние и секреты
+# Local state and secrets
 .aspire/
 .run/
 .env
@@ -29,7 +29,7 @@ BenchmarkDotNet.Artifacts/
 *.token
 appsettings.*.local.json
 
-# Инструменты
+# Tools
 __pycache__/
 .venv/
 .claude/worktrees/
