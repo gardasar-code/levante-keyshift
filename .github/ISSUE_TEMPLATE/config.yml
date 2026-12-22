@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Уязвимость
+    url: https://github.com/gardasar-code/levante-keyshift/security/advisories/new
+    about: Сообщите приватно. Не создавайте публичный issue об уязвимости.
+  - name: Вопрос
+    url: https://github.com/gardasar-code/levante-keyshift/discussions
+    about: Вопросы об использовании и идеи — в Discussions.
