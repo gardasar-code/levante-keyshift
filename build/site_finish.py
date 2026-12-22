@@ -4,6 +4,7 @@ DocFX does not know that the site has two languages and that docs/ links to repo
 - links to such files point to GitHub;
 - Russian pages get the Russian menu, home link and labels;
 - every page gets its canonical address, documents also get a link to the other language and a description;
+- links to styles and landing page scripts carry a content hash, so that a cached old file never meets a new page;
 - the landing pages are added to the sitemap;
 - a link to a missing page, file or anchor fails the build.
 
@@ -12,6 +13,7 @@ Usage: python3 build/site_finish.py <site directory>
 
 from __future__ import annotations
 
+import hashlib
 import html
 import posixpath
 import re
@@ -140,6 +142,17 @@ def add_addresses(site: Path, name: str, text: str) -> str:
     return text.replace("</title>", "</title>" + "".join(f"\n      {link}" for link in links), 1)
 
 
+def add_versions(site: Path, page: str, text: str) -> str:
+    """The template's own scripts import each other without a hash, so they stay as they are."""
+    def replace(match: re.Match[str]) -> str:
+        target = site / resolve(page, match[2])
+        if not is_local(match[2]) or not target.is_file():
+            return match[0]
+        return f'{match[1]}"{match[2]}?v={hashlib.sha256(target.read_bytes()).hexdigest()[:10]}"'
+
+    return re.sub(r'((?:href|src)=)"([^"?#]+\.css|[^"?#]*assets/[^"?#]+\.js)"', replace, text)
+
+
 def add_landing_pages(sitemap: Path) -> None:
     text = sitemap.read_text(encoding="utf-8-sig")
     urls = "".join(f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n  </url>\n" for path in ("", "ru/"))
@@ -173,7 +186,7 @@ def main() -> None:
         text = link_to_github(site, name, source)
         if name.endswith(".ru.html"):
             text = translate(text)
-        text = add_addresses(site, name, describe(name, text))
+        text = add_versions(site, name, add_addresses(site, name, describe(name, text)))
         if text != source:
             path.write_text(text, encoding="utf-8")
         pages[name] = Page(text)
