@@ -33,6 +33,48 @@ path "transit/decrypt/profile" { capabilities = ["update"] }
 ## Токен
 
 SDK не выполняет вход. Vault Agent пишет токен в файл, SDK читает его и подхватывает замену без перезапуска. Файл должен быть
-доступен только пользователю приложения. Заменяйте его атомарно, через переименование.
+доступен только пользователю приложения. Заменяйте его атомарно, через переименование: file sink Agent делает именно так.
+
+Пример Agent с AppRole. Так же настроен стенд Aspire, на нём проверены HashiCorp Vault и OpenBao:
+
+```hcl
+vault {
+  address = "https://vault.example.invalid:8200"
+  ca_cert = "/etc/vault-agent/ca.crt"
+}
+
+auto_auth {
+  method "approle" {
+    config = {
+      role_id_file_path   = "/etc/vault-agent/role-id"
+      secret_id_file_path = "/etc/vault-agent/secret-id"
+    }
+  }
+
+  sink "file" {
+    config = {
+      path = "/vault/secrets/token"
+      mode = 0640
+    }
+  }
+}
+```
+
+Когда срок токена истекает, Agent входит заново и записывает новый токен. SDK проверяет файл раз в
+`TokenRefreshInterval`, а после ответа 403 перечитывает его сразу, поэтому операция, попавшая на смену токена, не
+теряется.
+
+## TLS
+
+Адрес задаётся только с `https`. Собственный CA указывается в `CaCertificateFile`: тогда доверие строится только
+на нём, системное хранилище не используется. Соединение отклоняется до отправки токена, если сертификат выдан другим
+CA, просрочен или выдан на другое имя. Проверка отзыва сертификатов при `CaCertificateFile` выключена.
+
+## Namespaces
+
+`Namespace` передаётся в заголовке `X-Vault-Namespace`. Вложенный namespace указывается полным путём, например
+`team-a/payments`; завершающий `/` допустим. Ключ и токен должны принадлежать этому namespace: без заголовка ключ из
+namespace недоступен (`KeyUnavailable`). Проверено на OpenBao. В HashiCorp Vault namespaces есть только в Enterprise,
+там SDK не проверялся.
 
 У каждого зарегистрированного провайдера свои HTTP-соединения, токен и доверие TLS.

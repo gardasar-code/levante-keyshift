@@ -65,7 +65,7 @@ public sealed class MigrationTests(StandFixture stand)
             ("kms-a", options =>
             {
                 a.Configure(options);
-                options.Address = new Uri("http://127.0.0.1:1");
+                options.Address = new Uri("https://127.0.0.1:1");
             }
         ));
         Assert.Equal(Plaintext, await reader.ReadAsync(migrated.Envelope, Ct));

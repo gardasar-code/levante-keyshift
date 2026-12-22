@@ -8,10 +8,17 @@ internal sealed class TransitAdmin : IDisposable
 {
     private readonly HttpClient _http;
 
-    public TransitAdmin(Uri address, string rootToken)
+    /// <param name="address">HTTP-адрес сервера стенда.</param>
+    /// <param name="rootToken">Корневой токен.</param>
+    /// <param name="namespace">Namespace, в котором выполняются операции. По умолчанию корневой.</param>
+    public TransitAdmin(Uri address, string rootToken, string? @namespace = null)
     {
         _http = new HttpClient { BaseAddress = address };
         _http.DefaultRequestHeaders.Add("X-Vault-Token", rootToken);
+        if (@namespace is not null)
+        {
+            _http.DefaultRequestHeaders.Add("X-Vault-Namespace", @namespace);
+        }
     }
 
     /// <summary>Политика только с указанными операциями над одним ключом.</summary>
@@ -63,7 +70,50 @@ internal sealed class TransitAdmin : IDisposable
     public Task RevokeTokenAsync(string token, CancellationToken cancellationToken) =>
         PostAsync("auth/token/revoke", new { token }, cancellationToken);
 
+    /// <summary>Создаёт namespace внутри текущего. Есть в OpenBao и Vault Enterprise.</summary>
+    public Task CreateNamespaceAsync(string name, CancellationToken cancellationToken) =>
+        PostAsync($"sys/namespaces/{name}", new { }, cancellationToken);
+
+    /// <summary>
+    /// Включает AppRole и создаёт роль, чьи токены нельзя продлить дальше <paramref name="ttl"/>.
+    /// </summary>
+    /// <returns>Идентификатор роли и секрет для входа.</returns>
+    public async Task<(string RoleId, string SecretId)> CreateAppRoleAsync(
+        string role, string policy, TimeSpan ttl, CancellationToken cancellationToken)
+    {
+        var seconds = $"{(int)ttl.TotalSeconds}s";
+        await PostAsync("sys/auth/approle", new { type = "approle" }, cancellationToken);
+        await PostAsync(
+            $"auth/approle/role/{role}",
+            new { token_policies = new[] { policy }, token_no_default_policy = true, token_ttl = seconds, token_max_ttl = seconds },
+            cancellationToken);
+        var roleId = await GetAsync($"auth/approle/role/{role}/role-id", cancellationToken);
+        var secretId = await PostAsync($"auth/approle/role/{role}/secret-id", new { }, cancellationToken);
+        return (
+            roleId.GetProperty("data").GetProperty("role_id").GetString()!,
+            secretId.GetProperty("data").GetProperty("secret_id").GetString()!);
+    }
+
+    /// <summary>Проверяет, принимает ли сервер токен.</summary>
+    public async Task<bool> IsTokenValidAsync(string token, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("v1/auth/token/lookup-self", UriKind.Relative));
+        request.Headers.Add("X-Vault-Token", token);
+
+        // Заголовок корневого токена не должен подменить проверяемый, поэтому запрос идёт мимо общих заголовков.
+        using var http = new HttpClient { BaseAddress = _http.BaseAddress };
+        using var response = await http.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     public void Dispose() => _http.Dispose();
+
+    private async Task<JsonElement> GetAsync(string path, CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync(new Uri($"v1/{path}", UriKind.Relative), cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+    }
 
     private async Task<JsonElement> PostAsync<T>(string path, T body, CancellationToken cancellationToken)
     {

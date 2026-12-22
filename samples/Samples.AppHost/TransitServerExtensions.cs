@@ -1,9 +1,15 @@
+using System.Globalization;
+
 namespace Levante.Keyshift.Samples.AppHost;
 
 internal static class TransitServerExtensions
 {
+    /// <summary>Каталог файлов стенда внутри контейнеров.</summary>
+    private const string ContainerDirectory = "/keyshift";
+
     /// <summary>
-    /// Поднимает сервер со случайным корневым токеном и готовит Transit: ключ, политику и файл токена приложения.
+    /// Поднимает сервер со случайным корневым токеном и готовит Transit: ключ, политику, файл токена приложения и
+    /// AppRole для Agent.
     /// </summary>
     public static IResourceBuilder<TransitServerResource> AddTransitServer(
         this IDistributedApplicationBuilder builder,
@@ -11,29 +17,88 @@ internal static class TransitServerExtensions
         string image,
         string tag,
         string environmentPrefix,
-        string runtimeDirectory)
+        string runtimeDirectory,
+        StandTls tls)
     {
         var rootToken = builder.AddParameter(
             $"{name}-root-token", new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true);
+        var valid = tls.IssueValid(name);
+        var expired = tls.IssueExpired(name);
+        var otherName = tls.IssueForOtherName();
         return builder.AddResource(new TransitServerResource(name, rootToken.Resource, runtimeDirectory))
             .WithImage(image, tag)
             .WithImageRegistry("docker.io")
             .WithContainerRuntimeArgs("--cap-add=IPC_LOCK")
+            .WithArgs("server", "-dev", $"-config={ContainerDirectory}/listeners.hcl")
+            .WithContainerFiles(
+                ContainerDirectory,
+                [
+                    Item("listeners.hcl", CreateListenersConfig()),
+                    .. Pair("valid", valid),
+                    .. Pair("expired", expired),
+                    .. Pair("other-name", otherName),
+                ])
             .WithHttpEndpoint(targetPort: 8200, name: TransitServerResource.EndpointName)
+            .WithHttpsEndpoint(targetPort: TransitServerResource.HttpsPort, name: TransitServerResource.HttpsEndpointName)
+            .WithHttpsEndpoint(targetPort: TransitServerResource.ExpiredPort, name: TransitServerResource.ExpiredEndpointName)
+            .WithHttpsEndpoint(
+                targetPort: TransitServerResource.OtherNamePort, name: TransitServerResource.OtherNameEndpointName)
             .WithEnvironment($"{environmentPrefix}_DEV_ROOT_TOKEN_ID", rootToken)
             .WithEnvironment($"{environmentPrefix}_DEV_LISTEN_ADDRESS", "0.0.0.0:8200")
-            .WithHttpHealthCheck("/v1/sys/health")
+            .WithHttpHealthCheck("/v1/sys/health", endpointName: TransitServerResource.EndpointName)
             .OnResourceReady(static (resource, _, ct) => BootstrapAsync(resource, ct));
     }
 
-    /// <summary>Передаёт проекту адрес и файл токена. Сам токен в переменные окружения не попадает.</summary>
+    /// <summary>
+    /// Поднимает Agent рядом с сервером. Agent подключается к серверу по TLS и кладёт токен в каталог на хосте.
+    /// </summary>
+    public static IResourceBuilder<TransitAgentResource> AddTransitAgent(
+        this IDistributedApplicationBuilder builder,
+        IResourceBuilder<TransitServerResource> server,
+        string image,
+        string tag,
+        string runtimeDirectory,
+        StandTls tls)
+    {
+        // Agent в контейнере работает под своим пользователем, поэтому каталог открыт на запись всем. Это допустимо
+        // только во временном каталоге стенда: в рабочем развёртывании каталог доступен лишь приложению и Agent.
+        var sinkDirectory = Path.Combine(runtimeDirectory, $"{server.Resource.Name}-agent");
+        Directory.CreateDirectory(sinkDirectory);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(sinkDirectory, (UnixFileMode)0b111_111_111);
+        }
+
+        var agent = new TransitAgentResource($"{server.Resource.Name}-agent", server.Resource, sinkDirectory);
+        return builder.AddResource(agent)
+            .WithImage(image, tag)
+            .WithImageRegistry("docker.io")
+            .WithArgs("agent", $"-config={ContainerDirectory}/agent.hcl")
+            .WithBindMount(sinkDirectory, "/sink")
+            .WithContainerFiles(ContainerDirectory, (_, _) =>
+            {
+                // Учётные данные появляются после подготовки сервера, а файлы создаются уже после ожидания.
+                var (roleId, secretId) = server.Resource.AgentCredentials
+                    ?? throw new InvalidOperationException("Сервер стенда не выдал учётные данные AppRole.");
+                return Task.FromResult<IEnumerable<ContainerFileSystemItem>>(
+                [
+                    Item("agent.hcl", CreateAgentConfig(server.Resource.Name)),
+                    Item("ca.crt", tls.CaCertificatePem),
+                    Item("role-id", roleId),
+                    Item("secret-id", secretId),
+                ]);
+            })
+            .WaitFor(server);
+    }
+
+    /// <summary>Передаёт проекту адрес HTTPS, CA и файл токена. Сам токен в переменные окружения не попадает.</summary>
     public static IResourceBuilder<T> WithTransit<T>(
-        this IResourceBuilder<T> builder, string providerId, IResourceBuilder<TransitServerResource> server)
+        this IResourceBuilder<T> builder, string providerId, IResourceBuilder<TransitServerResource> server, StandTls tls)
         where T : IResourceWithEnvironment, IResourceWithWaitSupport =>
         builder
-            .WithEnvironment($"Providers__{providerId}__Address", server.Resource.Endpoint)
+            .WithEnvironment($"Providers__{providerId}__Address", server.Resource.HttpsEndpoint)
+            .WithEnvironment($"Providers__{providerId}__CaCertificateFile", tls.CaCertificateFile)
             .WithEnvironment($"Providers__{providerId}__TokenFile", server.Resource.AppTokenFile)
-            .WithEnvironment($"Providers__{providerId}__AllowInsecureHttp", "true")
             .WaitFor(server);
 
     private static async Task BootstrapAsync(TransitServerResource resource, CancellationToken cancellationToken)
@@ -44,10 +109,61 @@ internal static class TransitServerExtensions
         await admin.EnableTransitAsync(cancellationToken);
         await admin.CreateKeyAsync(TransitServerResource.KeyName, cancellationToken);
         await admin.WritePolicyAsync(
-            "keyshift-app",
+            TransitServerResource.AppPolicy,
             TransitAdmin.CreatePolicy(TransitServerResource.KeyName, "encrypt", "decrypt"),
             cancellationToken);
         await TransitAdmin.WriteTokenFileAsync(
-            resource.AppTokenFile, await admin.CreateTokenAsync("keyshift-app", cancellationToken), cancellationToken);
+            resource.AppTokenFile,
+            await admin.CreateTokenAsync(TransitServerResource.AppPolicy, cancellationToken),
+            cancellationToken);
+        resource.AgentCredentials = await admin.CreateAppRoleAsync(
+            TransitServerResource.AgentRole,
+            TransitServerResource.AppPolicy,
+            TransitServerResource.AgentTokenTtl,
+            cancellationToken);
     }
+
+    private static string CreateListenersConfig() => string.Join('\n', new[]
+    {
+        (TransitServerResource.HttpsPort, "valid"),
+        (TransitServerResource.ExpiredPort, "expired"),
+        (TransitServerResource.OtherNamePort, "other-name"),
+    }.Select(static x => string.Create(CultureInfo.InvariantCulture, $$"""
+        listener "tcp" {
+          address       = "0.0.0.0:{{x.Item1}}"
+          tls_cert_file = "{{ContainerDirectory}}/{{x.Item2}}.crt"
+          tls_key_file  = "{{ContainerDirectory}}/{{x.Item2}}.key"
+        }
+        """)));
+
+    private static string CreateAgentConfig(string server) => string.Create(CultureInfo.InvariantCulture, $$"""
+        vault {
+          address = "https://{{server}}:{{TransitServerResource.HttpsPort}}"
+          ca_cert = "{{ContainerDirectory}}/ca.crt"
+        }
+
+        auto_auth {
+          method "approle" {
+            config = {
+              role_id_file_path                   = "{{ContainerDirectory}}/role-id"
+              secret_id_file_path                 = "{{ContainerDirectory}}/secret-id"
+              remove_secret_id_file_after_reading = false
+            }
+          }
+
+          sink "file" {
+            config = {
+              path = "/sink/app.token"
+              mode = 0644
+            }
+          }
+        }
+        """);
+
+    private static ContainerFile[] Pair(string name, PemPair pair) =>
+        [Item($"{name}.crt", pair.Certificate), Item($"{name}.key", pair.PrivateKey)];
+
+    /// <summary>Файлы читает пользователь сервера в контейнере, поэтому они открыты на чтение. Хост их не видит.</summary>
+    private static ContainerFile Item(string name, string contents) =>
+        new() { Name = name, Contents = contents, Mode = (UnixFileMode)0b100_100_100 };
 }
