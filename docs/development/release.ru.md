@@ -66,7 +66,7 @@ nuget.org принимает пакеты по Trusted Publishing: `NuGet/login`
 около часа. Долгоживущих API-ключей в секретах нет.
 
 В GitHub уже настроено: environment `nuget` с обязательным подтверждением владельца и деплоем только с тегов `v*`,
-правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.ru.md#ветки-и-pr)).
+переменная `NUGET_USER` с именем профиля nuget.org, правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.ru.md#ветки-и-pr)).
 
 Осталось настроить владельцу:
 
@@ -74,5 +74,3 @@ nuget.org принимает пакеты по Trusted Publishing: `NuGet/login`
    `levante-keyshift`, workflow `release.yml`, environment `nuget`.
 2. На nuget.org: резерв префикса `Levante.Keyshift` (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
    нашими.
-3. В GitHub: **Settings → Secrets and variables → Actions → Variables**, переменная `NUGET_USER` — имя профиля
-   nuget.org.

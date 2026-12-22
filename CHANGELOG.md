@@ -10,6 +10,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.1.0-preview.1] - 2026-12-22
+
 ### Added
 
 - **Platforms:** the packages target `net10.0` and `net11.0`. For `net11.0` the `Microsoft.Extensions.*` dependencies
