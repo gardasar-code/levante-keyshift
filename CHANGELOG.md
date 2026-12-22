@@ -10,6 +10,13 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking, policy routes:** a route with a key that the provider does not have is now a policy error, `LKS5219`. On reload
+  the previous policy stays, at startup the host stops. Before upgrading, check `Read` too: remove a stale route or return
+  its key to `Keys`. The KMS is not called. Your own adapter can take part through the new `IKeyRouteValidator` interface
+  (#49, ADR-016).
+
 ### Documentation
 
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in

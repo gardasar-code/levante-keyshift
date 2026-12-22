@@ -6,7 +6,10 @@ namespace Levante.Keyshift.Tests.Unit.Core.Policies;
 public sealed class PolicySnapshotTests
 {
     private static readonly IKeyWrappingProvider[] Providers =
-        [new InMemoryKeyWrappingProvider("kms-a"), new KeyWrapPaddedProvider("kms-b")];
+    [
+        new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key).AddKey($"profile-{TestKeyshift.Tenant:N}"),
+        new KeyWrapPaddedProvider("kms-b"),
+    ];
 
     public static TheoryData<string, Action<KeyshiftOptions>> InvalidOptions => new()
     {
@@ -148,6 +151,44 @@ public sealed class PolicySnapshotTests
 
         Assert.DoesNotContain(TestKeyshift.Key, route.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("key", new WrapContext("key").ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Name_Route_But_Not_Key_When_Provider_Does_Not_Have_The_Key()
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        options.Policies[0].Write!.KeyId = "marker-write";
+        options.Policies[0].Read.Add(new RouteOptions { ProviderId = "kms-a", KeyId = "marker-read" });
+
+        Assert.Null(PolicySnapshot.TryCreate(options, [new InMemoryKeyWrappingProvider("kms-a").AddKey("other")], out var errors));
+
+        Assert.Equal(2, errors.Count);
+        Assert.StartsWith("LKS5219: Policies[0].Write.KeyId", errors[0], StringComparison.Ordinal);
+        Assert.StartsWith("LKS5219: Policies[0].Read[0].KeyId", errors[1], StringComparison.Ordinal);
+        Assert.DoesNotContain(errors, static x => x.Contains("marker", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Should_Not_Ask_Provider_About_The_Key_When_Route_Is_Already_Invalid()
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        options.Policies[0].Write!.KeyId = "a/b";
+
+        Assert.Null(PolicySnapshot.TryCreate(options, Providers, out var errors));
+
+        Assert.StartsWith("LKS5215", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Accept_Unknown_Key_When_Provider_Does_Not_Check_Routes()
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        options.Policies[0].Write!.KeyId = "unknown";
+
+        Assert.NotNull(PolicySnapshot.TryCreate(options, [new KeyWrapPaddedProvider("kms-a")], out _));
     }
 
     private static PolicySnapshot Create(Action<PolicyOptions> change)

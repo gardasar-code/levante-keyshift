@@ -12,6 +12,8 @@ Levante.Keyshift.EnvelopeAuthenticationException
 Levante.Keyshift.EnvelopeAuthenticationException.EnvelopeAuthenticationException(string! message) -> void
 Levante.Keyshift.EnvelopeFormatException
 Levante.Keyshift.EnvelopeFormatException.EnvelopeFormatException(Levante.Keyshift.KeyshiftErrorCode code, string! message) -> void
+Levante.Keyshift.IKeyRouteValidator
+Levante.Keyshift.IKeyRouteValidator.CanServe(string! keyId) -> bool
 Levante.Keyshift.IKeyWrappingProvider
 Levante.Keyshift.IKeyWrappingProvider.Capabilities.get -> Levante.Keyshift.ProviderCapabilities
 Levante.Keyshift.IKeyWrappingProvider.ProviderId.get -> string!

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
@@ -10,13 +11,17 @@ namespace Levante.Keyshift.Testing;
 /// Not for production.
 /// </summary>
 /// <param name="providerId">Provider name.</param>
-public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider
+public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider, IKeyRouteValidator
 {
+    private const string TenantMarker = "{tenant}";
+    private const int TenantLength = 32;
     private const int KeySize = 32;
     private const int VersionSize = sizeof(int);
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private const int WrappedSize = VersionSize + NonceSize + SecretKey.Size + TagSize;
+
+    private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdef");
 
     private readonly ConcurrentDictionary<string, byte[][]> _keys = new(StringComparer.Ordinal);
 
@@ -55,6 +60,18 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
             keyId,
             static _ => throw new KeyNotFoundException("LKS5303: the key does not exist."),
             static (_, versions) => [.. versions, RandomNumberGenerator.GetBytes(KeySize)]);
+
+    /// <inheritdoc/>
+    public bool CanServe(string keyId)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        return keyId.Split(TenantMarker) is [var prefix, var suffix]
+            ? _keys.Keys.Any(x => x.Length == prefix.Length + TenantLength + suffix.Length
+                && x.StartsWith(prefix, StringComparison.Ordinal)
+                && x.EndsWith(suffix, StringComparison.Ordinal)
+                && !x.AsSpan(prefix.Length, TenantLength).ContainsAnyExcept(HexDigits))
+            : _keys.ContainsKey(keyId);
+    }
 
     /// <inheritdoc/>
     public Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default)

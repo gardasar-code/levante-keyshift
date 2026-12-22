@@ -56,6 +56,42 @@ public sealed class VaultTransitProviderTests
     }
 
     [Theory]
+    [InlineData("profile-key", true)]
+    [InlineData("unknown", false)]
+    [InlineData("profile_key.v1", false)]
+    [InlineData("p-00112233445566778899aabbccddeeff", true)]
+    [InlineData("p-00112233445566778899AABBCCDDEEFF", false)]
+    [InlineData("p-{tenant}", true)]
+    [InlineData("q-{tenant}", false)]
+    [InlineData("p-{tenant}-x", false)]
+    [InlineData("one-{tenant}-key", true)]
+    [InlineData("one-{tenant}", false)]
+    [InlineData("two-{tenant}-key", false)]
+    [InlineData("s-a{tenant}", true)]
+    [InlineData("s-{tenant}b", true)]
+    [InlineData("s-{tenant}z", false)]
+    [InlineData("s-z{tenant}", false)]
+    public async Task Should_Answer_Without_Request_When_Asked_About_Route(string keyId, bool expected)
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, static x =>
+        {
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "p-{tenant}", TransitKeyName = "p_{tenant}" });
+            x.Keys.Add(new VaultTransitKeyOptions
+            {
+                // One tenant of a policy template is described separately.
+                KeyId = "one-00112233445566778899aabbccddeeff-key",
+                TransitKeyName = "one",
+            });
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "two-00112233445566778899aabbccddeegg-key", TransitKeyName = "two" });
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "s-{tenant}a", TransitKeyName = "s_{tenant}" });
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "s-b{tenant}", TransitKeyName = "s_b_{tenant}" });
+        });
+
+        Assert.Equal(expected, Assert.IsType<IKeyRouteValidator>(fixture.Provider, exactMatch: false).CanServe(keyId));
+        Assert.Empty(fixture.Server.Requests);
+    }
+
+    [Theory]
     [Trait("Acceptance", "T10")]
     [InlineData(true, new[] { "encrypt", "decrypt", "encrypt", "decrypt", "encrypt" })]
     [InlineData(false, new[] { "encrypt", "rewrap", "rewrap" })]
