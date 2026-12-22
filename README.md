@@ -79,7 +79,7 @@ for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `Dependency
 
 - [Architecture](docs/architecture/overview.md) and [decisions](docs/architecture/decisions/README.md)
 - [Configuration](docs/reference/configuration.md), [errors](docs/reference/errors.md), [telemetry](docs/reference/telemetry.md), [format](docs/reference/format.md)
-- [Vault setup](docs/operations/vault.md), [migration](docs/operations/migration.md), [security and limits](docs/operations/security.md)
+- [Vault setup](docs/operations/vault.md), [migration](docs/operations/migration.md), [security and limits](docs/operations/security.md), [threat model](docs/architecture/threat-model.md)
 - [Acceptance](docs/development/acceptance.md), [performance](docs/development/performance.md), [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md)
 
 Every document has a Russian version next to it (`*.ru.md`).

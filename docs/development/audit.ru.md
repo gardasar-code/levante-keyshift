@@ -1,0 +1,75 @@
+**Русский** | [English](audit.md)
+
+# Материалы для независимого аудита
+
+Куда смотреть, что должно выполняться всегда и в чём мы сомневаемся сами. Угрозы и остаточные риски — в
+[модели угроз](../architecture/threat-model.ru.md).
+
+## Объём
+
+| Часть | Путь | Почему важна |
+|---|---|---|
+| Формат | `src/Keyshift/Format`, [format.ru.md](../reference/format.ru.md), `contracts/envelope.proto` | Разбирает недоверенные байты |
+| Криптография | `src/Keyshift/Crypto`, `src/Keyshift.Abstractions/SecretKey.cs` | AES-256-GCM, commitment, AAD |
+| Политики | `src/Keyshift/Policies` | Решают, какой ключ разрешён |
+| Операции | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Порядок проверок |
+| Адаптер Vault | `src/Keyshift.Vault` | TLS, токен, разбор ответов KMS |
+| Выпуск | `.github/workflows/release.yml`, `build/` | Происхождение пакетов |
+
+Вне объёма: `samples/`, `docs/design/original/`, серверная часть Vault и OpenBao. `Levante.Keyshift.Testing` не
+предназначен для production.
+
+## Инварианты
+
+Нарушение любого из них — уязвимость.
+
+| № | Инвариант | Код | Тесты |
+|---|---|---|---|
+| 1 | DEK случаен и используется только для одних данных | `SecretKey.Generate`, `EnvelopeEncryptor` | `EnvelopeEncryptorTests` |
+| 2 | Данные выдаются только после проверки commitment и тега | `EnvelopeCipher.Open` | `EnvelopeEncryptorTests`, `VectorTests` |
+| 3 | KMS не вызывается до проверки формата и политики | `EnvelopeEncryptor`, `EnvelopeMigrator` | `EnvelopeEncryptorTests` |
+| 4 | Провайдер, ключ и адрес из контейнера не используются напрямую, а только сверяются с политикой | `PolicySnapshot.ResolveRead`, `TransitKeyMap` | `EnvelopeEncryptorTests`, `VaultTransitProviderTests` |
+| 5 | Два разных контекста никогда не дают одинаковый AAD | `AssociatedData.Create` | `VectorTests` |
+| 6 | Всё, что приняло наше чтение, `Google.Protobuf` читает так же | `EnvelopeReader` | `EnvelopeFuzzTests`, `tests/Tests.Fuzzing` |
+| 7 | Операция от начала до конца работает с одним снимком политики | `PolicySnapshotHolder` | `PolicyReloadTests` |
+| 8 | Токен уходит только по проверенному соединению, если не включён `AllowInsecureHttp` | `TransitClient` | `TlsTests` |
+| 9 | В сообщениях, метриках и спанах нет секретов, контекста и имён ключей | Весь `src/` | `TelemetryTests`, `LeakTests` |
+| 10 | Миграция на другой ключ не меняет данные, nonce, тег и commitment | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
+
+Вызывающий код не должен менять переданные буферы, пока операция не завершилась.
+
+## Что просим проверить в первую очередь
+
+1. **Один ключ для двух целей.** DEK напрямую используется и для AES-GCM, и для HMAC-SHA256, без вывода ключей. Ключ
+   одноразовый, обоснование — в [ADR-012](../architecture/decisions/adr-012-wire-prefix-and-commitment.ru.md). Достаточно ли этого?
+2. **Что покрывает commitment.** Он покрывает DEK и контекст, но не nonce и шифротекст: их защищает тег.
+3. **Маршрут вне AAD.** Провайдер и имя ключа не аутентифицированы, чтобы менять KMS без перешифрования. Защита — сверка
+   с политикой.
+4. **Ротация ключа с привязкой.** Transit не поддерживает `associated_data` в `rewrap`, поэтому DEK ненадолго попадает в
+   память процесса миграции ([ADR-013](../architecture/decisions/adr-013-wrap-context-binding.ru.md)).
+5. **Очистка памяти** в .NET: что остаётся у сборщика мусора, в буферах `HttpClient` и TLS.
+
+## Что уже проверено
+
+| Проверка | Результат |
+|---|---|
+| Фаззинг, 10 минут | 25 миллионов входов без падений. Один дефект найден и исправлен раньше (#6) |
+| Мутационные тесты формата, криптографии и политик | 95 %, остальное не меняет поведение или касается значений по умолчанию |
+| Claude Security, автоматический скан `src/` ИИ-агентами, 22 декабря 2026 | Одна находка низкого уровня, исправлена (#7) |
+| CodeQL `security-extended` | На каждом PR |
+| Настоящие Vault и OpenBao | [Результаты приёмки](acceptance.ru.md) |
+
+Независимым аудитом это не является. Не проверены: OCSP, Vault Enterprise, клиентские сертификаты, атаки по времени,
+миграция на настоящей базе.
+
+## Как запустить
+
+```bash
+dotnet test --solution Levante.Keyshift.Tests.slnf -c Release
+```
+
+Для интеграционных тестов нужен Docker, команды — в [acceptance.ru.md](acceptance.ru.md). Фаззинг описан в
+[tests/Tests.Fuzzing](../../tests/Tests.Fuzzing/README.ru.md), тестовые векторы — в
+[tests/vectors](../../tests/vectors/README.md).
+
+О находках сообщайте приватно, как описано в [SECURITY.ru.md](../../SECURITY.ru.md).
