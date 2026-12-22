@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Levante.Keyshift — envelope encryption для .NET</title>
-<meta name="description" content="SDK для envelope encryption в .NET: смена KMS настройкой, без перешифрования данных. Адаптеры для HashiCorp Vault Transit и OpenBao.">
+<meta name="description" content="Keyshift шифрует данные в .NET-сервисах: у каждой записи свой ключ AES-256-GCM, завёрнутый в HashiCorp Vault или OpenBao. Ротация и смена KMS без перешифрования.">
 <link rel="canonical" href="https://dargan.org/levante-keyshift/ru/">
 <link rel="alternate" hreflang="en" href="https://dargan.org/levante-keyshift/">
 <link rel="alternate" hreflang="ru" href="https://dargan.org/levante-keyshift/ru/">
 <link rel="alternate" hreflang="x-default" href="https://dargan.org/levante-keyshift/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Меняйте KMS, не перешифровывая данные">
-<meta property="og:description" content="SDK для envelope encryption в .NET: смена KMS настройкой, без перешифрования данных. Адаптеры для HashiCorp Vault Transit и OpenBao.">
+<meta property="og:title" content="Каждой записи свой ключ">
+<meta property="og:description" content="Keyshift шифрует данные в .NET-сервисах: у каждой записи свой ключ AES-256-GCM, завёрнутый в HashiCorp Vault или OpenBao. Ротация и смена KMS без перешифрования.">
 <meta property="og:url" content="https://dargan.org/levante-keyshift/ru/">
 <meta property="og:image" content="https://dargan.org/levante-keyshift/assets/og-ru.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,24 +22,30 @@
 </head>
 <body>
 <div class="page" lang="ru">
-<header class="wrap nav"><a class="brand" href="#top">Keyshift</a><a href="../docs/architecture/overview.ru.html">Документация</a><a href="#quantum">Кванты</a><a href="#start">Быстрый старт</a><a href="#limits">Ограничения</a><a href="https://github.com/gardasar-code/levante-keyshift">GitHub</a><a href="../" hreflang="en" lang="en">English</a></header>
-<main class="wrap hero" id="top">
-<div>
-<h1>Меняйте KMS, не&nbsp;перешифровывая данные</h1>
-<p class="lede soft">Keyshift — SDK для envelope encryption в .NET&nbsp;10 и .NET&nbsp;11. Маршрут к ключу задаётся в настройках, поэтому переезд с Vault на OpenBao не затрагивает бизнес-код.</p>
-<div class="actions"><a class="pill full" href="#start">Начать</a><a class="pill" href="https://github.com/gardasar-code/levante-keyshift">Код на GitHub</a></div>
-<p class="preview soft"><b style="font-weight: 500; color: #15162e">Предварительная версия.</b> Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.</p>
-</div>
-<div class="demo" data-kms="a">
-<div class="stage"><div class="glow a"></div><div class="glow b"></div><canvas data-ring="hero" aria-hidden="true"></canvas>
-<div class="core"><p>Ваша запись</p><dl><div><dt>nonce</dt><dd>9f 1c 4e 07 …</dd></div><div><dt>ciphertext</dt><dd>c4 5a e1 90 …</dd></div><div><dt>tag</dt><dd>6b 02 d9 ae …</dd></div><div><dt>key_commitment</dt><dd>e7 38 0f c5 …</dd></div></dl></div></div>
-<div class="wrapping">
-<div class="choice" role="group" aria-label="Где обёрнут ключ"><button type="button" value="a" aria-pressed="true">vault-a</button><button type="button" value="b" aria-pressed="false">openbao-b</button></div>
-<dl><div><dt>provider_id</dt><dd data-a="vault-a" data-b="openbao-b">vault-a</dd></div><div><dt>key_id</dt><dd data-a="profile-key" data-b="profile-key-b">profile-key</dd></div><div><dt>wrapped_dek</dt><dd data-a="vault:v1:8SDd3WHDOjf7…" data-b="vault:v1:Kq0xT2mZr9Lw…">vault:v1:8SDd3WHDOjf7…</dd></div></dl>
-<p class="soft" aria-live="polite" data-a="Кольцо — это обёртка, запись внутри. Переключите KMS." data-b="Кольцо перевилось. Запись внутри та же, байт в байт.">Кольцо — это обёртка, запись внутри. Переключите KMS.</p>
-</div></div>
+<header class="wrap nav"><a class="brand" href="#top">Keyshift</a><a href="../docs/architecture/overview.ru.html">Документация</a><a href="#keys">Ключи</a><a href="#layers">Два слоя</a><a href="#quantum">Кванты</a><a href="#start">Быстрый старт</a><a href="https://github.com/gardasar-code/levante-keyshift">GitHub</a><a href="../" hreflang="en" lang="en">English</a></header>
+<main id="top">
+<div class="wrap top"><h1>Каждой записи свой&nbsp;ключ</h1><div><p class="soft">Keyshift шифрует данные прямо в вашем .NET-сервисе. Для каждой записи он создаёт одноразовый ключ, заворачивает его в KMS и хранит вместе с шифротекстом.</p><div class="actions"><a class="pill full" href="#start">Начать</a><a class="pill" href="https://github.com/gardasar-code/levante-keyshift">Код на GitHub</a></div></div></div>
+<div class="wrap" data-part="hero"><div class="bar"><div class="choice" role="group" aria-label="Направление"><button type="button" value="write" aria-pressed="true">Запись</button><button type="button" value="read" aria-pressed="false">Чтение</button></div><div class="legend"><span style="--c:#15162e">открытые данные</span><span style="--c:#8a3ffc">ключ данных</span><span style="--c:#2436e8">обёртка ключом KMS</span></div></div>
+<div class="scene machine"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="kms"><b>KMS</b><small>Главный ключ отсюда не выходит</small></div><div class="b" data-b="app"><b>Ваш код</b><small>видит открытые данные</small><code></code></div><div data-b="core"><canvas aria-hidden="true"></canvas><div class="in"><b>Keyshift</b><small>AES-256-GCM</small></div></div><div class="b" data-b="store"><b>Хранилище</b><small>видит только шифротекст</small><code></code><code></code><code></code><code></code></div></div>
+<p class="soft preview"><strong>Предварительная версия.</strong> Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.</p></div>
 </main>
-<section id="quantum" class="wrap">
+<section class="wrap gap" id="keys" data-part="life"><h2>Где живёт ключ и как долго</h2><p class="sub">Ведите линию по времени. Яркие полосы показывают, что существует в этот момент и где именно.</p>
+<div class="life"><div class="lanes"><div class="lane"><span>Память сервиса</span><i style="--c:#15162e;--l:0%;--w:27%" data-s="0,27">Данные открыты</i><i style="--c:#8a3ffc;--l:8%;--w:22%;--t:56px" data-s="8,30">Ключ данных</i><i style="--c:#8a3ffc;--l:70%;--w:14%;--t:56px" data-s="70,84">Ключ<s> данных</s></i><i style="--c:#15162e;--l:80%;--w:20%" data-s="80,101"><s>Данные </s>открыты</i></div>
+<div class="lane"><span>KMS</span><i style="--c:#2436e8;--l:0%;--w:100%" data-s="0,101">Главный ключ, всегда только здесь</i><i style="--c:#8a3ffc;--l:14%;--w:7%;--t:56px" data-s="14,21"></i><em style="--l:21%">заворачивает ключ данных</em><i style="--c:#8a3ffc;--l:65%;--w:7%;--t:56px" data-s="65,72"></i><em style="--l:72%">разворачивает<s> ключ данных</s></em></div>
+<div class="lane"><span>Хранилище</span><i style="--c:#4455e8;--l:30%;--w:70%" data-s="30,101">Шифротекст: данные закрыты</i><i style="--c:#7558e0;--l:30%;--w:70%;--t:56px" data-s="30,101">Ключ данных в обёртке</i></div>
+<input type="range" min="0" max="100" step="0.5" value="10" aria-label="Момент времени"><div class="head"><u></u></div></div></div>
+<div class="moment"><h3></h3><p class="soft"></p></div></section>
+<section class="wrap gap" data-part="services"><h2>Сервис называет данные, а&nbsp;не&nbsp;ключ</h2><p class="sub">К ключу ведёт политика. Политики задаёт ваша команда в настройках приложения. Нажмите на сервис, чтобы увидеть только его путь.</p>
+<div class="scene route3"><canvas class="flow" aria-hidden="true"></canvas><div><button type="button" class="b" data-b="s0" aria-pressed="false"><b>Профили</b><small>Keyshift внутри</small></button><button type="button" class="b" data-b="s1" aria-pressed="false"><b>Платежи</b><small>Keyshift внутри</small></button><button type="button" class="b" data-b="s2" aria-pressed="false"><b>Отчёты</b><small>без прав на ключ платежей</small></button></div>
+<div><div class="b" data-b="p0"><code>profile.email</code><small>политика из ваших настроек</small></div><div class="b" data-b="p1"><code>payment.card</code><small>политика из ваших настроек</small></div></div><div><div class="b" data-b="k0"><code>profile-key</code><small>ключ в KMS</small></div><div class="b" data-b="k1"><code>payment-key</code><small>ключ в KMS</small></div></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap gap" data-part="recode"><h2>Перекодируйте ровно столько, сколько нужно</h2><p class="sub">Кольцо снаружи: обёртка ключа. Точка внутри: сами данные. Сравните, что меняется.</p>
+<div class="bar"><div class="choice" role="group" aria-label="Способ"><button type="button" value="wrap" aria-pressed="true">Сменить обёртку</button><button type="button" value="full" aria-pressed="false">Перешифровать данные</button></div></div>
+<div class="scene shop"><canvas class="flow" aria-hidden="true"></canvas><div data-b="grid"><div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="b" data-b="job"><b>Фоновое задание</b><code></code></div><div class="b" data-b="kms"><b>KMS</b><small>ключ v1 и ключ v2</small></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap gap" id="layers" data-part="layers"><h2>Второй слой на случай взлома первого</h2><p class="sub">Готовую запись можно зашифровать ещё раз: по другой политике и ключом другого KMS. От кражи одного ключа это спасает. От взлома самого шифра спасёт только второй алгоритм.</p>
+<div class="bar"><div><p class="ask">Что случилось</p><div class="choice" role="group" aria-label="Что случилось"><button type="button" value="none" aria-pressed="true">Ничего</button><button type="button" value="a" aria-pressed="false">Украли ключ A</button><button type="button" value="ab" aria-pressed="false">Украли оба ключа</button><button type="button" value="aes" aria-pressed="false">Взломали шифр AES</button></div></div><div><p class="ask">Из чего слои</p><div class="choice" role="group" aria-label="Из чего слои"><button type="button" value="keys" aria-pressed="true">Два ключа, уже можно</button><button type="button" value="algs" aria-pressed="false">Два алгоритма, в планах</button></div></div></div>
+<div class="scene two"><canvas class="flow" aria-hidden="true"></canvas><div class="keys"><div class="b" data-b="ka"><b>KMS A</b><code></code></div><div class="b" data-b="kb"><b>KMS B</b><code></code></div></div><div class="shell" data-b="shell"><canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas><div class="core"><span></span></div></div><div class="b" data-b="thief"><b>Взломщик</b><small> </small></div></div>
+<ol class="state"><li><b>Внешний слой</b><span></span></li><li><b>Внутренний слой</b><span></span></li><li><b>Данные</b><span></span></li></ol><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap" id="quantum" data-part="pq">
 <div class="world"><div class="halo"></div><canvas data-ring="world" aria-hidden="true"></canvas><h2>Что квантовый компьютер меняет для ваших данных</h2></div>
 <p class="answer soft">Квантовый компьютер угрожает прежде всего криптографии с открытым ключом. Keyshift защищает записи и их ключи симметричным AES-256. NIST не ожидает, что при постквантовом переходе от симметричных стандартов придётся отказаться. <a href="https://doi.org/10.6028/NIST.IR.8547">Источник: NIST IR 8547, октябрь 2026</a></p>
 <div class="three">
@@ -47,18 +53,15 @@
 <div><canvas data-ring="key" aria-hidden="true"></canvas><p class="soft">Ключ данных</p><h3>AES-256 в Vault Transit</h3><p class="soft">Симметричная обёртка ключом <span class="mono" style="font-size: 16px; white-space: nowrap">aes256-gcm96</span>.</p><p class="verdict">Замена не ожидается</p></div>
 <div class="open"><canvas data-ring="tls" aria-hidden="true"></canvas><p class="soft">Соединение с KMS</p><h3>TLS</h3><p class="soft">Использует открытые ключи. Здесь проходит ключ данных, поэтому записанный трафик могут вскрыть позже. Гибридный обмен ключами поможет, если его поддерживают платформа и KMS.</p><p class="verdict">Включите гибридный обмен ключами</p></div>
 </div>
-<div class="pair agile"><p><strong>Постквантовых алгоритмов в Keyshift сейчас нет.</strong> V1 поддерживает только AES-256-GCM.</p><p class="soft">В каждой записи есть версия формата и номер алгоритма. Будущая версия сможет добавить новый алгоритм, а старые записи останутся читаемыми.</p></div>
-</section>
-<section class="wrap gap">
-<h2>Как запись запечатывается и открывается</h2>
-<div class="pair flow">
-<div><p class="soft" style="margin-bottom: 26px">Один вызов KMS на каждую запись и каждое чтение. Ключ данных не кешируется.</p>
-<div class="choice" role="group" aria-label="Как запись запечатывается и открывается"><button type="button" value="write" aria-pressed="true">Запись</button><button type="button" value="read" aria-pressed="false">Чтение</button></div>
-<ol class="steps" data-mode="write"><li><button type="button" aria-pressed="false"><i></i><span>Политика по назначению данных проверяет арендатора и размер, затем даёт единственный маршрут записи.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Создаётся ключ данных. KMS возвращает его обёртку.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Данные шифруются. Вместе с ними заверяются версия, алгоритм и контекст.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Маршрут, обёртка, шифротекст и key commitment записываются в контейнер.</span></button></li></ol>
-<ol class="steps" data-mode="read"><li><button type="button" aria-pressed="false"><i></i><span>Контейнер строго разбирается, маршрут сверяется с политикой. До этого момента обращений к сети нет.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>KMS раскрывает ключ данных.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Проверяются key commitment и тег. Только после этого ваш код получает данные.</span></button></li></ol></div>
-<div class="stage"><div class="glow a"></div><canvas data-ring="flow" aria-hidden="true"></canvas><div class="core"><span>anna@example.com</span></div></div>
-</div>
-</section>
+<h2 class="mid">Защитите соединение с KMS</h2><p class="sub">Ключ данных проходит по соединению с KMS. Переключите TLS и посмотрите, что достанется тому, кто записывает трафик.</p>
+<div class="bar"><div class="choice" role="group" aria-label="Соединение с KMS"><button type="button" value="old" aria-pressed="true">Обычный TLS</button><button type="button" value="hyb" aria-pressed="false">Гибридный TLS</button></div></div>
+<div class="scene pq"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="store"><b>Хранилище</b><small>записи под AES-256-GCM</small></div><div class="b" data-b="svc"><b>Сервис с Keyshift</b><small>открывает соединение</small></div><div class="b" data-b="kms"><b>KMS</b><small>обёртка под AES-256</small></div><div class="b" data-b="tap"><b>Записывает трафик</b><small>сегодня, чтобы вскрыть потом</small></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div>
+<div class="road"><div style="--c:#2436e8"><h3>Можно сделать сейчас</h3><ul><li><b>Включить гибридный обмен X25519MLKEM768</b>если его поддерживают и платформа, и KMS: например, Linux с OpenSSL 3.5</li><li><b>Написать свой адаптер с ML-KEM</b>формат принимает обёртку до 16 КиБ, шифротекст ML-KEM в неё помещается</li></ul></div><div style="--c:#a9adc9"><h3>Чего в Keyshift пока нет</h3><ul><li><b>Постквантовых алгоритмов и второго шифра</b>номер алгоритма в каждой записи уже есть, поэтому старые записи останутся читаемыми</li><li><b>Обязательного гибридного TLS</b>сейчас режим зависит от платформы, Keyshift его не проверяет</li></ul></div></div></section>
+<section class="wrap gap swap" data-part="swap"><div><h2>А ещё можно сменить поставщика ключей</h2><p class="sub">Маршрут задан в настройках. Код и шифротекст остаются прежними.</p><div class="bar"><div class="choice" role="group" aria-label="Поставщик"><button type="button" value="a" aria-pressed="true">vault-a</button><button type="button" value="b" aria-pressed="false">openbao-b</button></div></div><pre>"Purpose": "profile.email",
+"Write": {
+  "ProviderId": <em>"vault-a"</em>,
+  "KeyId": "profile-key"
+}</pre><p><a href="../docs/operations/migration.ru.html">Как перенести старые записи</a></p></div><div class="scene"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="k"><b>Keyshift</b><small>тот же код</small></div><div class="b" data-b="a"><b>vault-a</b><small>HashiCorp Vault</small></div><div class="b" data-b="b"><b>openbao-b</b><small>OpenBao</small></div></div></section>
 <section class="wrap gap quick" id="start">
 <h2 style="margin-bottom: 32px">Быстрый старт</h2>
 <div class="choice" role="group" aria-label="Быстрый старт"><button type="button" aria-pressed="true">Установка</button><button type="button" aria-pressed="false">Подключение</button><button type="button" aria-pressed="false">Настройка</button><button type="button" aria-pressed="false">Работа</button></div>

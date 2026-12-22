@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Levante.Keyshift — envelope encryption for .NET</title>
-<meta name="description" content="Envelope encryption SDK for .NET: switch the KMS through configuration, without re-encrypting the data. Adapters for HashiCorp Vault Transit and OpenBao.">
+<meta name="description" content="Keyshift encrypts data in .NET services: every record gets its own AES-256-GCM key, wrapped by HashiCorp Vault or OpenBao. Rotate keys and switch KMS without re-encryption.">
 <link rel="canonical" href="https://dargan.org/levante-keyshift/">
 <link rel="alternate" hreflang="en" href="https://dargan.org/levante-keyshift/">
 <link rel="alternate" hreflang="ru" href="https://dargan.org/levante-keyshift/ru/">
 <link rel="alternate" hreflang="x-default" href="https://dargan.org/levante-keyshift/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Switch your KMS without re-encrypting the data">
-<meta property="og:description" content="Envelope encryption SDK for .NET: switch the KMS through configuration, without re-encrypting the data. Adapters for HashiCorp Vault Transit and OpenBao.">
+<meta property="og:title" content="Every record gets its own key">
+<meta property="og:description" content="Keyshift encrypts data in .NET services: every record gets its own AES-256-GCM key, wrapped by HashiCorp Vault or OpenBao. Rotate keys and switch KMS without re-encryption.">
 <meta property="og:url" content="https://dargan.org/levante-keyshift/">
 <meta property="og:image" content="https://dargan.org/levante-keyshift/assets/og-en.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,24 +22,30 @@
 </head>
 <body>
 <div class="page" lang="en">
-<header class="wrap nav"><a class="brand" href="#top">Keyshift</a><a href="docs/architecture/overview.html">Documentation</a><a href="#quantum">Quantum</a><a href="#start">Quick start</a><a href="#limits">Limits</a><a href="https://github.com/gardasar-code/levante-keyshift">GitHub</a><a href="ru/" hreflang="ru" lang="ru">Русский</a></header>
-<main class="wrap hero" id="top">
-<div>
-<h1>Switch your KMS without <span style="white-space: nowrap">re-encrypting</span> the&nbsp;data</h1>
-<p class="lede soft">Keyshift is an envelope encryption SDK for .NET&nbsp;10 and .NET&nbsp;11. The route to the key lives in configuration, so moving from Vault to OpenBao does not touch business code.</p>
-<div class="actions"><a class="pill full" href="#start">Get started</a><a class="pill" href="https://github.com/gardasar-code/levante-keyshift">Source on GitHub</a></div>
-<p class="preview soft"><b style="font-weight: 500; color: #15162e">Preview release.</b> No independent audit has been done. Do not protect production data with it without your own review.</p>
-</div>
-<div class="demo" data-kms="a">
-<div class="stage"><div class="glow a"></div><div class="glow b"></div><canvas data-ring="hero" aria-hidden="true"></canvas>
-<div class="core"><p>Your record</p><dl><div><dt>nonce</dt><dd>9f 1c 4e 07 …</dd></div><div><dt>ciphertext</dt><dd>c4 5a e1 90 …</dd></div><div><dt>tag</dt><dd>6b 02 d9 ae …</dd></div><div><dt>key_commitment</dt><dd>e7 38 0f c5 …</dd></div></dl></div></div>
-<div class="wrapping">
-<div class="choice" role="group" aria-label="Where the key is wrapped"><button type="button" value="a" aria-pressed="true">vault-a</button><button type="button" value="b" aria-pressed="false">openbao-b</button></div>
-<dl><div><dt>provider_id</dt><dd data-a="vault-a" data-b="openbao-b">vault-a</dd></div><div><dt>key_id</dt><dd data-a="profile-key" data-b="profile-key-b">profile-key</dd></div><div><dt>wrapped_dek</dt><dd data-a="vault:v1:8SDd3WHDOjf7…" data-b="vault:v1:Kq0xT2mZr9Lw…">vault:v1:8SDd3WHDOjf7…</dd></div></dl>
-<p class="soft" aria-live="polite" data-a="The ring is the wrapping, the record is inside. Switch the KMS." data-b="The ring was rewound. The record inside is the same byte for byte.">The ring is the wrapping, the record is inside. Switch the KMS.</p>
-</div></div>
+<header class="wrap nav"><a class="brand" href="#top">Keyshift</a><a href="docs/architecture/overview.html">Documentation</a><a href="#keys">Keys</a><a href="#layers">Two layers</a><a href="#quantum">Quantum</a><a href="#start">Quick start</a><a href="https://github.com/gardasar-code/levante-keyshift">GitHub</a><a href="ru/" hreflang="ru" lang="ru">Русский</a></header>
+<main id="top">
+<div class="wrap top"><h1>Every record gets its&nbsp;own&nbsp;key</h1><div><p class="soft">Keyshift encrypts data right inside your .NET service. For every record it creates a single-use key, wraps it in the KMS and stores it next to the ciphertext.</p><div class="actions"><a class="pill full" href="#start">Get started</a><a class="pill" href="https://github.com/gardasar-code/levante-keyshift">Source on GitHub</a></div></div></div>
+<div class="wrap" data-part="hero"><div class="bar"><div class="choice" role="group" aria-label="Direction"><button type="button" value="write" aria-pressed="true">Write</button><button type="button" value="read" aria-pressed="false">Read</button></div><div class="legend"><span style="--c:#15162e">plaintext</span><span style="--c:#8a3ffc">data key</span><span style="--c:#2436e8">wrapped by the KMS key</span></div></div>
+<div class="scene machine"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="kms"><b>KMS</b><small>The main key never leaves</small></div><div class="b" data-b="app"><b>Your code</b><small>sees plaintext</small><code></code></div><div data-b="core"><canvas aria-hidden="true"></canvas><div class="in"><b>Keyshift</b><small>AES-256-GCM</small></div></div><div class="b" data-b="store"><b>Storage</b><small>sees only ciphertext</small><code></code><code></code><code></code><code></code></div></div>
+<p class="soft preview"><strong>Preview release.</strong> No independent audit has been done. Do not protect production data with it without your own review.</p></div>
 </main>
-<section id="quantum" class="wrap">
+<section class="wrap gap" id="keys" data-part="life"><h2>Where a key lives, and for how long</h2><p class="sub">Drag the line through time. Bright bars show what exists at that moment, and where.</p>
+<div class="life"><div class="lanes"><div class="lane"><span>Service memory</span><i style="--c:#15162e;--l:0%;--w:27%" data-s="0,27">Plaintext</i><i style="--c:#8a3ffc;--l:8%;--w:22%;--t:56px" data-s="8,30">Data key</i><i style="--c:#8a3ffc;--l:70%;--w:14%;--t:56px" data-s="70,84"><s>Data </s>key</i><i style="--c:#15162e;--l:80%;--w:20%" data-s="80,101">Plaintext</i></div>
+<div class="lane"><span>KMS</span><i style="--c:#2436e8;--l:0%;--w:100%" data-s="0,101">The main key, always only here</i><i style="--c:#8a3ffc;--l:14%;--w:7%;--t:56px" data-s="14,21"></i><em style="--l:21%">wraps the data key</em><i style="--c:#8a3ffc;--l:65%;--w:7%;--t:56px" data-s="65,72"></i><em style="--l:72%">unwraps<s> the data key</s></em></div>
+<div class="lane"><span>Storage</span><i style="--c:#4455e8;--l:30%;--w:70%" data-s="30,101">Ciphertext: the data is sealed</i><i style="--c:#7558e0;--l:30%;--w:70%;--t:56px" data-s="30,101">The data key, wrapped</i></div>
+<input type="range" min="0" max="100" step="0.5" value="10" aria-label="Moment in time"><div class="head"><u></u></div></div></div>
+<div class="moment"><h3></h3><p class="soft"></p></div></section>
+<section class="wrap gap" data-part="services"><h2>A service names the data, not the key</h2><p class="sub">A policy leads to the key. Your team writes the policies in the application configuration. Select a service to see only its path.</p>
+<div class="scene route3"><canvas class="flow" aria-hidden="true"></canvas><div><button type="button" class="b" data-b="s0" aria-pressed="false"><b>Profiles</b><small>Keyshift inside</small></button><button type="button" class="b" data-b="s1" aria-pressed="false"><b>Payments</b><small>Keyshift inside</small></button><button type="button" class="b" data-b="s2" aria-pressed="false"><b>Reports</b><small>no access to the payment key</small></button></div>
+<div><div class="b" data-b="p0"><code>profile.email</code><small>policy from your configuration</small></div><div class="b" data-b="p1"><code>payment.card</code><small>policy from your configuration</small></div></div><div><div class="b" data-b="k0"><code>profile-key</code><small>key in the KMS</small></div><div class="b" data-b="k1"><code>payment-key</code><small>key in the KMS</small></div></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap gap" data-part="recode"><h2>Re-encode exactly as much as you need</h2><p class="sub">The ring is the key wrapping, the dot is the data itself. Compare what changes.</p>
+<div class="bar"><div class="choice" role="group" aria-label="Method"><button type="button" value="wrap" aria-pressed="true">Rewrap the key</button><button type="button" value="full" aria-pressed="false">Re-encrypt the data</button></div></div>
+<div class="scene shop"><canvas class="flow" aria-hidden="true"></canvas><div data-b="grid"><div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="b" data-b="job"><b>Background job</b><code></code></div><div class="b" data-b="kms"><b>KMS</b><small>key v1 and key v2</small></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap gap" id="layers" data-part="layers"><h2>A second layer in case the first one falls</h2><p class="sub">A sealed record can be encrypted once more, under another policy and with a key from another KMS. That survives the theft of one key. Only a second algorithm survives a broken cipher.</p>
+<div class="bar"><div><p class="ask">What happened</p><div class="choice" role="group" aria-label="What happened"><button type="button" value="none" aria-pressed="true">Nothing</button><button type="button" value="a" aria-pressed="false">Key A stolen</button><button type="button" value="ab" aria-pressed="false">Both keys stolen</button><button type="button" value="aes" aria-pressed="false">AES itself broken</button></div></div><div><p class="ask">What the layers are</p><div class="choice" role="group" aria-label="What the layers are"><button type="button" value="keys" aria-pressed="true">Two keys, works today</button><button type="button" value="algs" aria-pressed="false">Two algorithms, planned</button></div></div></div>
+<div class="scene two"><canvas class="flow" aria-hidden="true"></canvas><div class="keys"><div class="b" data-b="ka"><b>KMS A</b><code></code></div><div class="b" data-b="kb"><b>KMS B</b><code></code></div></div><div class="shell" data-b="shell"><canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas><div class="core"><span></span></div></div><div class="b" data-b="thief"><b>Attacker</b><small> </small></div></div>
+<ol class="state"><li><b>Outer layer</b><span></span></li><li><b>Inner layer</b><span></span></li><li><b>Data</b><span></span></li></ol><div class="say" aria-live="polite"><b></b><p class="soft"></p></div></section>
+<section class="wrap" id="quantum" data-part="pq">
 <div class="world"><div class="halo"></div><canvas data-ring="world" aria-hidden="true"></canvas><h2>What a quantum computer changes for your data</h2></div>
 <p class="answer soft">A quantum computer threatens public-key cryptography first. Keyshift protects records and their keys with symmetric AES-256, and NIST does not expect to need to move away from symmetric standards in the post-quantum migration. <a href="https://doi.org/10.6028/NIST.IR.8547">Source: NIST IR 8547, October 2026</a></p>
 <div class="three">
@@ -47,18 +53,15 @@
 <div><canvas data-ring="key" aria-hidden="true"></canvas><p class="soft">The data key</p><h3>AES-256 in Vault Transit</h3><p class="soft">Symmetric wrapping with an <span class="mono" style="font-size: 16px; white-space: nowrap">aes256-gcm96</span> key.</p><p class="verdict">No migration expected</p></div>
 <div class="open"><canvas data-ring="tls" aria-hidden="true"></canvas><p class="soft">The connection to the KMS</p><h3>TLS</h3><p class="soft">Uses public keys. The data key travels here, so recorded traffic could be opened later. Turn on hybrid key exchange where your platform and KMS support it.</p><p class="verdict">Enable hybrid key exchange</p></div>
 </div>
-<div class="pair agile"><p><strong>There are no post-quantum algorithms in Keyshift today.</strong> V1 supports AES-256-GCM only.</p><p class="soft">Every record stores a format version and an algorithm number. A future version can add an algorithm while old records stay readable.</p></div>
-</section>
-<section class="wrap gap">
-<h2>See a record sealed and opened</h2>
-<div class="pair flow">
-<div><p class="soft" style="margin-bottom: 26px">One KMS call for each write and each read. The data key is never cached.</p>
-<div class="choice" role="group" aria-label="See a record sealed and opened"><button type="button" value="write" aria-pressed="true">Write</button><button type="button" value="read" aria-pressed="false">Read</button></div>
-<ol class="steps" data-mode="write"><li><button type="button" aria-pressed="false"><i></i><span>The policy for the data purpose checks the tenant and the size, then yields the single write route.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>A data key is created. The KMS returns its wrapped form.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>The data is encrypted. The version, the algorithm and the context are authenticated with it.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>The route, the wrapped key, the ciphertext and the key commitment go into the container.</span></button></li></ol>
-<ol class="steps" data-mode="read"><li><button type="button" aria-pressed="false"><i></i><span>The container is parsed strictly and the route is checked against the policy. No network calls before this point.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>The KMS unwraps the data key.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>The key commitment and the tag are verified. Only then does your code receive the data.</span></button></li></ol></div>
-<div class="stage"><div class="glow a"></div><canvas data-ring="flow" aria-hidden="true"></canvas><div class="core"><span>anna@example.com</span></div></div>
-</div>
-</section>
+<h2 class="mid">Protect the connection to the KMS</h2><p class="sub">The data key travels over the connection to the KMS. Switch TLS and see what someone recording the traffic gets.</p>
+<div class="bar"><div class="choice" role="group" aria-label="Connection to the KMS"><button type="button" value="old" aria-pressed="true">Ordinary TLS</button><button type="button" value="hyb" aria-pressed="false">Hybrid TLS</button></div></div>
+<div class="scene pq"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="store"><b>Storage</b><small>records under AES-256-GCM</small></div><div class="b" data-b="svc"><b>Service with Keyshift</b><small>opens the connection</small></div><div class="b" data-b="kms"><b>KMS</b><small>wrapping under AES-256</small></div><div class="b" data-b="tap"><b>Records the traffic</b><small>today, to open it later</small></div></div><div class="say" aria-live="polite"><b></b><p class="soft"></p></div>
+<div class="road"><div style="--c:#2436e8"><h3>You can do now</h3><ul><li><b>Turn on X25519MLKEM768 hybrid exchange</b>where both your platform and KMS support it, for example Linux with OpenSSL 3.5</li><li><b>Write your own adapter with ML-KEM</b>the format accepts wrapped keys up to 16 KiB, enough for an ML-KEM ciphertext</li></ul></div><div style="--c:#a9adc9"><h3>Not in Keyshift yet</h3><ul><li><b>Post-quantum algorithms and a second cipher</b>every record already stores an algorithm number, so old records will stay readable</li><li><b>Mandatory hybrid TLS</b>today the platform decides, and Keyshift does not check it</li></ul></div></div></section>
+<section class="wrap gap swap" data-part="swap"><div><h2>You can also switch the key provider</h2><p class="sub">The route lives in configuration. The code and the ciphertext stay the same.</p><div class="bar"><div class="choice" role="group" aria-label="Provider"><button type="button" value="a" aria-pressed="true">vault-a</button><button type="button" value="b" aria-pressed="false">openbao-b</button></div></div><pre>"Purpose": "profile.email",
+"Write": {
+  "ProviderId": <em>"vault-a"</em>,
+  "KeyId": "profile-key"
+}</pre><p><a href="docs/operations/migration.html">How to move existing records</a></p></div><div class="scene"><canvas class="flow" aria-hidden="true"></canvas><div class="b" data-b="k"><b>Keyshift</b><small>the same code</small></div><div class="b" data-b="a"><b>vault-a</b><small>HashiCorp Vault</small></div><div class="b" data-b="b"><b>openbao-b</b><small>OpenBao</small></div></div></section>
 <section class="wrap gap quick" id="start">
 <h2 style="margin-bottom: 32px">Quick start</h2>
 <div class="choice" role="group" aria-label="Quick start"><button type="button" aria-pressed="true">Install</button><button type="button" aria-pressed="false">Register</button><button type="button" aria-pressed="false">Configure</button><button type="button" aria-pressed="false">Use</button></div>
