@@ -29,9 +29,30 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 
-  <!-- Все пакеты выпускаются одной версией: ядро и Testing используют internal-члены Abstractions. -->
+  <!--
+    Все пакеты выпускаются одной версией: ядро и Testing используют internal-члены Abstractions.
+    Версия выводится из git-тега (MinVer), а не хранится в файлах:
+      • тег v0.1.0 на HEAD                 → 0.1.0                  (выпуск)
+      • тег v0.1.0-preview.1 на HEAD       → 0.1.0-preview.1        (preview)
+      • 5 коммитов после v0.1.0            → 0.1.1-alpha.0.5        (промежуточная сборка)
+      • 3 коммита после v0.1.0-preview.1   → 0.1.0-preview.1.3      (preview и высота)
+      • тегов ещё нет                      → 0.1.0-alpha.0.<высота> (MinVerMinimumMajorMinor)
+
+    Идентификатор по умолчанию alpha.0 не меняется: части prerelease сравниваются посимвольно, поэтому
+    alpha < preview < rc, и промежуточная сборка не окажется старше preview.
+    Для MinVer нужна полная история с тегами: в CI checkout с fetch-depth: 0.
+  -->
   <PropertyGroup>
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix Condition="'$(VersionSuffix)' == ''">preview.1</VersionSuffix>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
   </PropertyGroup>
+
+  <!-- SHA коммита в InformationalVersion: build metadata не влияет на сравнение версий и не попадает в имя пакета. -->
+  <PropertyGroup Condition="'$(GITHUB_SHA)' != ''">
+    <MinVerBuildMetadata>$(GITHUB_SHA.Substring(0, 7))</MinVerBuildMetadata>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
 </Project>
