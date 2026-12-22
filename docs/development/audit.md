@@ -60,8 +60,8 @@ The caller must not change the passed buffers until the operation completes.
 | CodeQL `security-extended` | On every PR |
 | Real Vault and OpenBao | [Acceptance results](acceptance.md) |
 
-None of this is an independent audit. Not checked: OCSP, Vault Enterprise, client certificates, timing attacks,
-migration on a real database.
+None of this is an independent audit. Not checked: OCSP, Vault Enterprise, client certificates, timing attacks.
+Migration was tested on PostgreSQL only.
 
 ## How to run
 

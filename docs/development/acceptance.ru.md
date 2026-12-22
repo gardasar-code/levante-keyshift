@@ -7,7 +7,7 @@
 | Набор | Команда | Docker | Результат |
 |---|---|---|---|
 | Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 281 на `net10.0` и `net11.0`: 280 прошли, 1 пропущен на macOS (чтение CRL) |
-| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 39 из 39 |
+| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 53 из 53 |
 | Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
 | Мутации | `dotnet stryker` в `tests/Tests.Unit.Core` | Нет | 95 % для формата, криптографии и политик, порог 90 % |
 
@@ -25,14 +25,14 @@
 | T08 | Отмена, 3xx, 400, 403, 404, 429, 5xx, тайм-аут, испорченные ответы | `TransitErrorTests` на HTTP-сервере в процессе |
 | T09 | Замена токена, два провайдера параллельно, токен от Vault Agent | `TokenFileTests`; `AccessTests`, `AgentTests` на реальных серверах |
 | T10 | Ротация ключа, данные те же побайтно | `EnvelopeMigratorTests`, `VaultTransitProviderTests`; `MigrationTests` на реальных серверах |
-| T11 | Одинаковые имена ключей, чтение без исходного KMS | `EnvelopeMigratorTests`; `MigrationTests` в обе стороны |
+| T11 | Одинаковые имена ключей, чтение без исходного KMS | `EnvelopeMigratorTests`; `MigrationTests` в обе стороны; `StoppedSourceTests` с остановкой исходного контейнера на полпути |
 | T12 | Откат записи и повторная миграция | `EnvelopeMigratorTests` |
-| T13 | Конфликт CAS: чужое изменение сохраняется | `EnvelopeMigratorTests`, хранилище в памяти |
+| T13 | Конфликт CAS: чужое изменение сохраняется | `EnvelopeMigratorTests`; `DatabaseMigrationTests` на транзакциях PostgreSQL |
 | T14 | Смена политики под нагрузкой, отказ невалидной | `PolicyReloadTests` |
 | T15 | Нет маркеров в журналах, метриках, спанах, исключениях; буферы обнулены | `TelemetryTests`, `LeakTests`, `SensitiveBufferTests`, `SecretKeyTests` |
 | T16 | Роль приложения не управляет ключами, без `encrypt` запись не проходит | `AccessTests` на реальных серверах |
 | T17 | Установка из локального feed на `net10.0` и `net11.0`, чтение в новом процессе | `CleanInstallTests` |
-| T18 | Сбой до сохранения: прежняя запись цела | `EnvelopeMigratorTests` |
+| T18 | Сбой до сохранения: прежняя запись цела | `EnvelopeMigratorTests`; `DatabaseMigrationTests` с обрывом сеанса до фиксации |
 
 ## Сверх T01–T18
 
@@ -46,8 +46,7 @@
 
 ## Границы проверки
 
-- В T11 «выключенный KMS» — это недоступный адрес. Контейнер исходного сервера не останавливался.
-- В T13 и T18 хранилище имитируется. С настоящей базой данных миграция не проверялась.
+- Миграция проверена только на PostgreSQL 18 и на небольших таблицах. Другие базы и долгие прогоны не проверялись.
 - Реальные серверы работали в режиме разработки: хранение в памяти, без аудита. TLS включён. CA стенда не
   публикует CRL и OCSP, поэтому отзыв по CRL проверен только на поддельном сервере, а OCSP не проверен. Клиентские сертификаты (mTLS) SDK не поддерживает.
 - Namespaces проверены на OpenBao. В Vault Enterprise SDK не проверялся.

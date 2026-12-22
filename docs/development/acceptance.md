@@ -7,7 +7,7 @@ Run on 22 December 2026: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 
 | Suite | Command | Docker | Result |
 |---|---|---|---|
 | Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 281 on `net10.0` and `net11.0`: 280 passed, 1 skipped on macOS (reading a CRL) |
-| Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 39 of 39 |
+| Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 53 of 53 |
 | Packages | `dotnet test --project tests/Tests.Package -c Release` | No | 8 of 8 |
 | Mutations | `dotnet stryker` in `tests/Tests.Unit.Core` | No | 95% for the format, cryptography and policies, threshold 90% |
 
@@ -25,14 +25,14 @@ The package tests require `dotnet pack` first. To run a single item: `-- --filte
 | T08 | Cancellation, 3xx, 400, 403, 404, 429, 5xx, timeout, corrupted responses | `TransitErrorTests` on an in-process HTTP server |
 | T09 | Token replacement, two providers in parallel, token from Vault Agent | `TokenFileTests`; `AccessTests`, `AgentTests` on real servers |
 | T10 | Key rotation, data byte-for-byte identical | `EnvelopeMigratorTests`, `VaultTransitProviderTests`; `MigrationTests` on real servers |
-| T11 | Identical key names, reading without the source KMS | `EnvelopeMigratorTests`; `MigrationTests` in both directions |
+| T11 | Identical key names, reading without the source KMS | `EnvelopeMigratorTests`; `MigrationTests` in both directions; `StoppedSourceTests` with the source container stopped halfway |
 | T12 | Record rollback and repeated migration | `EnvelopeMigratorTests` |
-| T13 | CAS conflict: the concurrent change is preserved | `EnvelopeMigratorTests`, in-memory store |
+| T13 | CAS conflict: the concurrent change is preserved | `EnvelopeMigratorTests`; `DatabaseMigrationTests` on PostgreSQL transactions |
 | T14 | Policy change under load, invalid policy rejected | `PolicyReloadTests` |
 | T15 | No markers in logs, metrics, spans, exceptions; buffers zeroed | `TelemetryTests`, `LeakTests`, `SensitiveBufferTests`, `SecretKeyTests` |
 | T16 | The application role cannot manage keys; without `encrypt` a write fails | `AccessTests` on real servers |
 | T17 | Install from a local feed on `net10.0` and `net11.0`, read in a new process | `CleanInstallTests` |
-| T18 | Failure before save: the previous record stays intact | `EnvelopeMigratorTests` |
+| T18 | Failure before save: the previous record stays intact | `EnvelopeMigratorTests`; `DatabaseMigrationTests` with the session killed before commit |
 
 ## Beyond T01–T18
 
@@ -46,8 +46,7 @@ On real servers all checks run over TLS with a CA created for the duration of th
 
 ## Limits of verification
 
-- In T11 the "KMS turned off" is an unreachable address. The source server container was not stopped.
-- In T13 and T18 the store is simulated. Migration was not tested against a real database.
+- Migration was tested on PostgreSQL 18 only, on small tables. Other databases and long runs were not tested.
 - The real servers ran in development mode: in-memory storage, no audit. TLS is on; the stand CA publishes
   neither CRL nor OCSP, so revocation by CRL is tested only on a fake server, and OCSP is not tested. The SDK does not
   support client certificates (mTLS).

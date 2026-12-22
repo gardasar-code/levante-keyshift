@@ -59,7 +59,7 @@ internal sealed class TransitRole : IDisposable
     public void Configure(VaultTransitOptions options)
     {
         options.Address = _stand.GetAddress(Server);
-        options.CaCertificateFile = _stand.CaCertificateFile;
+        options.CaCertificateFile = _stand.GetCaCertificateFile(Server);
         options.CertificateRevocationMode = X509RevocationMode.NoCheck;
         options.TokenFile = TokenFile;
         options.TokenRefreshInterval = TimeSpan.FromHours(1);
