@@ -1,11 +1,13 @@
-# ADR-002. Минимальный порт провайдера
+[Русский](adr-002-minimal-provider-port.ru.md) | **English**
 
-Статус: предложено, уточнено в adr-011.
+# ADR-002. Minimal provider port
 
-## Решение
+Status: proposed, refined in adr-011.
 
-Порт KMS состоит из `Wrap` и `Unwrap`. Остальное объявляется возможностями.
+## Decision
 
-## Последствия и условие пересмотра
+The KMS port consists of `Wrap` and `Unwrap`. Everything else is declared as capabilities.
 
-Новым адаптерам нужны общие контрактные тесты: пакет `Levante.Keyshift.Testing`.
+## Consequences and revisit condition
+
+New adapters need shared contract tests: the `Levante.Keyshift.Testing` package.

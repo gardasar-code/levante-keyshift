@@ -1,11 +1,13 @@
-# ADR-006. Один путь записи и несколько путей чтения
+[Русский](adr-006-one-write-many-read.ru.md) | **English**
 
-Статус: предложено, уточнено в adr-009.
+# ADR-006. One write path and several read paths
 
-## Решение
+Status: proposed, refined in adr-009.
 
-У контекста один активный маршрут записи и явный список маршрутов чтения.
+## Decision
 
-## Последствия и условие пересмотра
+A context has one active write route and an explicit list of read routes.
 
-Сначала обновляются все читатели. Откат требует сохранения обоих KMS.
+## Consequences and revisit condition
+
+All readers are updated first. A rollback requires keeping both KMSs.

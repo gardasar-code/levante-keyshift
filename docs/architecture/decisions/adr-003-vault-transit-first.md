@@ -1,11 +1,13 @@
-# ADR-003. Первый адаптер — Vault Transit
+[Русский](adr-003-vault-transit-first.ru.md) | **English**
 
-Статус: предложено.
+# ADR-003. First adapter: Vault Transit
 
-## Решение
+Status: proposed.
 
-Согласованный HTTP API Transit подходит нескольким серверам. Проверяются HashiCorp Vault и OpenBao.
+## Decision
 
-## Последствия и условие пересмотра
+The common Transit HTTP API fits several servers. HashiCorp Vault and OpenBao are tested.
 
-Зависимость от SLA, токенов и поведения конкретной реализации.
+## Consequences and revisit condition
+
+Dependency on the SLA, tokens and behavior of a specific implementation.

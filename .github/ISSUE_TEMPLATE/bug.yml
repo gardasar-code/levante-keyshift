@@ -1,39 +1,39 @@
-name: Ошибка
-description: SDK ведёт себя не так, как описано в документации.
+name: Bug
+description: The SDK does not behave as the documentation says.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Не прикладывайте настоящие ключи, токены, конверты с реальными данными и персональные данные.
-        Об уязвимости сообщите приватно: вкладка **Security → Report a vulnerability**.
+        Do not attach real keys, tokens, envelopes with real data or personal data.
+        Report a vulnerability privately: **Security → Report a vulnerability** tab.
   - type: input
     id: version
     attributes:
-      label: Версия пакетов
+      label: Package version
       placeholder: 0.1.0-preview.1
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: Окружение
-      description: .NET, ОС, KMS и его версия.
+      label: Environment
+      description: .NET, OS, KMS and its version.
       placeholder: .NET 10.0.16, Ubuntu 24.04, HashiCorp Vault 2.2.2
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Как воспроизвести
-      description: Минимальный код или конфигурация.
+      label: How to reproduce
+      description: Minimal code or configuration.
       render: csharp
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Что ожидалось и что произошло
-      description: Для исключения укажите тип, код `LKS####` и `IsTransient`.
+      label: Expected and actual behavior
+      description: For an exception, give its type, the `LKS####` code and `IsTransient`.
     validations:
       required: true

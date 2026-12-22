@@ -1,13 +1,15 @@
-# ADR-010. Единая модель ошибок на исключениях
+[Русский](adr-010-exceptions-only.ru.md) | **English**
 
-Статус: принято.
+# ADR-010. Single exception-based error model
 
-## Решение
+Status: accepted.
 
-`Result<T>` не используется: он всё равно смешивается с исключениями отмены, аргументов и конфигурации, и потребитель обрабатывает два канала. Все отказы — наследники `KeyshiftException` с одним из девяти кодов.
+## Decision
 
-Отсутствие ключа и отказ в доступе намеренно неразличимы: оба дают `KeyUnavailable`. Отзыв ключа не угадывается по HTTP 400.
+`Result<T>` is not used: it gets mixed with cancellation, argument and configuration exceptions anyway, and the consumer has to handle two channels. All failures are subclasses of `KeyshiftException` with one of nine codes.
 
-## Последствия и условие пересмотра
+A missing key and denied access are intentionally indistinguishable: both produce `KeyUnavailable`. Key revocation is not guessed from HTTP 400.
 
-Цена исключения мала рядом с сетевым вызовом. Новый код ошибки — расширение публичного контракта.
+## Consequences and revisit condition
+
+The cost of an exception is small next to a network call. A new error code is an extension of the public contract.

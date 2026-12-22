@@ -1,51 +1,53 @@
+[Русский](format.ru.md) | **English**
+
 # Wire v1
 
-Один объект — ровно один контейнер. Границу объекта задаёт хранилище или транспорт. Схема:
+One object is exactly one container. The object boundary is defined by the storage or transport. Schema:
 [envelope.proto](../../contracts/envelope.proto).
 
-## Строение
+## Structure
 
-`4B 53 01 00` (`KS`, мажорная версия 1, резерв 0), затем сообщение protobuf `Envelope`.
+`4B 53 01 00` (`KS`, major version 1, reserved 0), followed by the protobuf message `Envelope`.
 
-| Поле | Условие |
+| Field | Condition |
 |---|---|
-| 1 `format_version`, 2 `algorithm_id` | Обязательны, оба равны 1 |
-| 3 `provider_id`, 4 `key_id` | Обязательны, ASCII `[a-z][a-z0-9-]{0,62}` |
-| 5 `wrapped_dek` | Обязательно, 1–16384 байт. Для Transit — UTF-8 строки `vault:vN:…` |
-| 6 `nonce`, 8 `tag` | Обязательны, ровно 12 и 16 байт |
-| 7 `ciphertext` | 0–16 MiB. Отсутствие означает пустые данные, явная нулевая длина допустима |
-| 9 `key_commitment` | Обязательно, 32 байта |
+| 1 `format_version`, 2 `algorithm_id` | Required, both equal to 1 |
+| 3 `provider_id`, 4 `key_id` | Required, ASCII `[a-z][a-z0-9-]{0,62}` |
+| 5 `wrapped_dek` | Required, 1–16384 bytes. For Transit — UTF-8 strings `vault:vN:…` |
+| 6 `nonce`, 8 `tag` | Required, exactly 12 and 16 bytes |
+| 7 `ciphertext` | 0–16 MiB. Absence means empty data; an explicit zero length is allowed |
+| 9 `key_commitment` | Required, 32 bytes |
 
-Весь контейнер не больше 17 MiB. Размеры проверяются до выделения памяти.
+The whole container is at most 17 MiB. Sizes are checked before memory is allocated.
 
-## Строгий разбор
+## Strict parsing
 
-Отклоняются: дубликаты и неизвестные поля, неверный wire type, varint в неминимальной форме или длиннее
-5 байт, значение больше `uint32`, обрывы и лишние байты, отсутствие обязательного поля. Порядок полей при
-чтении не проверяется. Запись всегда идёт по возрастанию номеров, пустой `ciphertext` опускается.
+Rejected: duplicate and unknown fields, wrong wire type, a varint in non-minimal form or longer than
+5 bytes, a value greater than `uint32`, truncation and trailing bytes, a missing required field. Field order is not
+checked on read. Writing always goes in ascending field number order; an empty `ciphertext` is omitted.
 
-Неизвестные версия или алгоритм дают `UnsupportedFormat`, остальные нарушения — `InvalidEnvelope`.
+An unknown version or algorithm yields `UnsupportedFormat`; all other violations yield `InvalidEnvelope`.
 
 ## AAD
 
-Конкатенация, все числа uint32 big-endian:
+Concatenation, all numbers are uint32 big-endian:
 
 1. ASCII `LKS1`.
 2. `format_version`, `algorithm_id`.
-3. TenantId, 16 байт в сетевом порядке: `Guid.ToByteArray(bigEndian: true)`.
-4. `LP(Purpose)`, `LP(ResourceId)`, где `LP` — длина UTF-8 и сами байты.
+3. TenantId, 16 bytes in network byte order: `Guid.ToByteArray(bigEndian: true)`.
+4. `LP(Purpose)`, `LP(ResourceId)`, where `LP` is the UTF-8 length followed by the bytes themselves.
 
-Каждая строка занимает 1–256 байт UTF-8. `Guid.Empty` запрещён. UTF-8 строгий: одиночный суррогат
-отклоняется. Unicode **не нормализуется**: составная и разложенная формы `é` — разные контексты, приложение
-обязано передавать одну и ту же форму.
+Each string takes 1–256 bytes of UTF-8. `Guid.Empty` is forbidden. UTF-8 is strict: a lone surrogate
+is rejected. Unicode is **not normalized**: the composed and decomposed forms of `é` are different contexts; the application
+must pass the same form.
 
-Маршрут и `wrapped_dek` в AAD не входят, поэтому смена KMS не меняет данные.
+The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data.
 
 ## Key commitment
 
-`HMAC-SHA256(key: DEK, data: "LKS1-commit" || AAD)`. Сравнивается за постоянное время до расшифровки.
+`HMAC-SHA256(key: DEK, data: "LKS1-commit" || AAD)`. Compared in constant time before decryption.
 
-## Эталон
+## Reference vector
 
-[tests/vectors/vector.json](../../tests/vectors/vector.json) содержит только публичные тестовые ключи.
-Воспроизведение описано в [tests/vectors/README.md](../../tests/vectors/README.md).
+[tests/vectors/vector.json](../../tests/vectors/vector.json) contains only public test keys.
+Reproduction is described in [tests/vectors/README.md](../../tests/vectors/README.md).

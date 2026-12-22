@@ -1,17 +1,19 @@
-# ADR-011. Буферный API и владение DEK
+[Русский](adr-011-buffers-and-key-ownership.ru.md) | **English**
 
-Статус: принято.
+# ADR-011. Buffer API and DEK ownership
 
-## Решение
+Status: accepted.
 
-Горячий путь пишет в `IBufferWriter<byte>`, расшифровка возвращает `SensitiveBuffer`, который обнуляется при освобождении.
+## Decision
 
-`SecretKey` хранит 32 байта в закреплённом буфере и создаётся только внутри SDK. Поэтому `UnwrapAsync` не возвращает ключ, а заполняет переданный: сторонний адаптер может быть написан без публичного конструктора. Доступ к байтам идёт через обратный вызов под блокировкой, что исключает гонку с `Dispose`.
+The hot path writes to `IBufferWriter<byte>`; decryption returns a `SensitiveBuffer`, which is zeroed on dispose.
 
-`SensitiveBuffer` использует собственный массив, а не `ArrayPool`: иначе срез, сохранённый после освобождения, показывал бы чужие данные.
+`SecretKey` stores 32 bytes in a pinned buffer and is created only inside the SDK. That is why `UnwrapAsync` does not return a key but fills the one passed in: a third-party adapter can be written without a public constructor. The bytes are accessed through a callback under a lock, which rules out a race with `Dispose`.
 
-Реестр алгоритмов закрыт. Публичный SPI откроется вместе со вторым алгоритмом отдельным ADR.
+`SensitiveBuffer` uses its own array, not `ArrayPool`: otherwise a slice kept after dispose would show someone else's data.
 
-## Последствия и условие пересмотра
+The algorithm registry is closed. A public SPI will be opened together with a second algorithm in a separate ADR.
 
-Гарантировать очистку всех копий в managed runtime нельзя. Это записано в ограничениях.
+## Consequences and revisit condition
+
+Clearing all copies cannot be guaranteed in a managed runtime. This is recorded in the limitations.

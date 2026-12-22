@@ -1,56 +1,62 @@
-# История изменений
+[Русский](CHANGELOG.ru.md) | **English**
 
-Все значимые изменения пакетов `Levante.Keyshift*` фиксируются в этом файле.
+# Changelog
 
-Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), проект придерживается
-[семантического версионирования](https://semver.org/lang/ru/). Версии пакетов, формата (`format_version`) и ключей
-KMS независимы. Правила ведения журнала — в [CONTRIBUTING.md](CONTRIBUTING.md#журнал-изменений).
+All notable changes to the `Levante.Keyshift*` packages are recorded in this file.
 
-## [Не выпущено]
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/). Package versions, the format version (`format_version`) and KMS key versions
+are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
-### Добавлено
+## [Unreleased]
 
-- **Платформы:** пакеты собраны под `net10.0` и `net11.0`. Для `net11.0` зависимости `Microsoft.Extensions.*` из
-  линейки 11.0.x, а `Options`, `DependencyInjection.Abstractions` и `Logging.Abstractions` не подключаются: в .NET 11
-  они входят в платформу (#11).
-- **Формат:** Wire v1 с префиксом `4B 53 01 00`, строгим разбором и key commitment.
-- **Шифрование:** `IEnvelopeEncryptor` и `IEnvelopeMigrator`, политики по `purpose`, атомарная смена политики.
-- **Vault:** адаптер Transit для HashiCorp Vault и OpenBao.
-- **Testing:** preview-пакет с тестовыми KMS и контрактными тестами адаптера.
+### Added
 
-### Изменено
+- **Platforms:** the packages target `net10.0` and `net11.0`. For `net11.0` the `Microsoft.Extensions.*` dependencies
+  come from the 11.0.x line, and `Options`, `DependencyInjection.Abstractions` and `Logging.Abstractions` are not
+  referenced: in .NET 11 they are part of the platform (#11).
+- **Format:** Wire v1 with the `4B 53 01 00` prefix, strict parsing and key commitment.
+- **Encryption:** `IEnvelopeEncryptor` and `IEnvelopeMigrator`, policies by `purpose`, atomic policy switch.
+- **Vault:** Transit adapter for HashiCorp Vault and OpenBao.
+- **Testing:** preview package with test KMSs and adapter contract tests.
 
-- **Примеры:** стенд Aspire поднимает Vault и OpenBao с TLS от временного CA и Vault Agent рядом с каждым сервером.
-  Демо подключается по `https` с `CaCertificateFile`, без `AllowInsecureHttp` (#1).
+### Changed
 
-### Документация
+- **Samples:** the Aspire stand runs Vault and OpenBao with TLS from a temporary CA and a Vault Agent next to each
+  server. The demo connects over `https` with `CaCertificateFile`, without `AllowInsecureHttp` (#1).
 
-- **Выпуск:** порядок выпуска, проверки workflow и разовая настройка nuget.org и GitHub —
+### Documentation
+
+- **Languages:** documentation is in English with a Russian copy next to it in `*.ru.md` files. The changelog is kept in
+  both languages, the GitHub Release text is in English (#20).
+- **Release:** release procedure, workflow checks and one-time nuget.org and GitHub setup —
   [docs/development/release.md](docs/development/release.md) (#4).
-- **Участие:** кодекс поведения, шаблоны issue и PR, CODEOWNERS. Вопросы направляются в Discussions,
-  уязвимости — в приватные сообщения (#14).
-- **Vault:** пример Vault Agent с AppRole, разделы о TLS и namespaces (#1).
+- **Contributing:** code of conduct, issue and PR templates, CODEOWNERS. Questions go to Discussions, vulnerabilities
+  to private reports (#14).
+- **Vault:** Vault Agent example with AppRole, sections on TLS and namespaces (#1).
 
-### Сборка
+### Build
 
-- **SDK:** сборка на .NET SDK 11. Быстрые тесты и тесты пакетов идут на обоих TFM (#11).
-- **Версии:** версию пакетов вычисляет MinVer по тегу `vX.Y.Z[-prerelease]`. Между тегами собирается
-  `X.Y.Z-alpha.0.<высота>` (#4).
-- **Пакеты:** package validation на каждом `dotnet pack`. SBOM CycloneDX для каждого пакета (`build/sbom.sh`) (#4).
+- **SDK:** built with the .NET 11 SDK. Fast tests and package tests run on both TFMs (#11).
+- **Versions:** MinVer computes the package version from the `vX.Y.Z[-prerelease]` tag. Between tags the build is
+  `X.Y.Z-alpha.0.<height>` (#4).
+- **Packages:** package validation on every `dotnet pack`. CycloneDX SBOM for each package (`build/sbom.sh`) (#4).
 
-### CI и инфраструктура
+### CI and infrastructure
 
-- **Выпуск:** workflow `release.yml` по тегу: гейты (тег на `main`, раздел CHANGELOG, пустой `PublicAPI.Unshipped`
-  у стабильной версии), полный набор тестов, аттестация происхождения, публикация в nuget.org через Trusted Publishing
-  после подтверждения владельцем, GitHub Release с текстом из CHANGELOG (#4).
-- **Репозиторий:** `main` меняется только через PR со всеми проверками CI и слиянием rebase. Теги `v*` создаёт
-  только администратор, перемещать и удалять их нельзя (#4).
-- **CI:** SBOM в артефактах каждого прогона, полная история git для MinVer (#4).
+- **Release:** the `release.yml` workflow runs on a tag: gates (tag on `main`, CHANGELOG section, empty
+  `PublicAPI.Unshipped` for a stable version), the full test suite, build provenance attestation, publishing to
+  nuget.org via Trusted Publishing after owner approval, a GitHub Release with the text from the CHANGELOG (#4).
+- **Repository:** `main` changes only through a PR with all CI checks and a rebase merge. `v*` tags are created only by
+  the administrator and cannot be moved or deleted (#4).
+- **CI:** SBOM in the artifacts of every run, full git history for MinVer (#4).
 
-### Тесты
+### Tests
 
-- **Интеграция:** все проверки на настоящих Vault и OpenBao идут по TLS. Проверены отказ без CA, с чужим CA, с
-  просроченным сертификатом, с сертификатом на другое имя и при `https` на HTTP-порт (#1).
-- **Интеграция:** SDK работает с токеном настоящего Vault Agent и продолжает читать после замены истёкшего токена (#1).
-- **Утечки:** `LeakTests` больше не падает изредка с «Collection was modified»: проверки идут по снимку событий (#1).
-- **Интеграция:** `X-Vault-Namespace` на OpenBao: ключ в namespace, отказ без namespace, вложенный namespace (#1).
+- **Integration:** all checks against real Vault and OpenBao run over TLS. Rejection is verified without a CA, with a
+  foreign CA, with an expired certificate, with a certificate for another name, and with `https` to an HTTP port (#1).
+- **Integration:** the SDK works with a real Vault Agent token and keeps reading after an expired token is replaced (#1).
+- **Leaks:** `LeakTests` no longer fails occasionally with "Collection was modified": checks run on a snapshot of
+  events (#1).
+- **Integration:** `X-Vault-Namespace` on OpenBao: key in a namespace, rejection without a namespace, nested
+  namespace (#1).

@@ -20,9 +20,12 @@ if ! git merge-base --is-ancestor "$tag^{commit}" "$branch"; then
   fail "Коммит тега $tag не входит в историю $branch."
 fi
 
-if ! grep -qF "## [$version]" CHANGELOG.md; then
-  fail "В CHANGELOG.md нет раздела ## [$version]."
-fi
+# Журнал ведётся на двух языках: раздел версии нужен в обоих файлах.
+for changelog in CHANGELOG.md CHANGELOG.ru.md; do
+  if ! grep -qF "## [$version]" "$changelog"; then
+    fail "В $changelog нет раздела ## [$version]."
+  fi
+done
 
 # Стабильный выпуск не содержит невыпущенного API: его переносят в PublicAPI.Shipped.txt.
 if [[ "$version" != *-* ]]; then

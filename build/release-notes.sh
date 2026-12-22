@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Печатает раздел CHANGELOG.md указанной версии без заголовка: текст GitHub Release.
+# Печатает раздел английского CHANGELOG.md указанной версии без заголовка: текст GitHub Release.
 # Использование: build/release-notes.sh <версия без v>
 set -euo pipefail
 

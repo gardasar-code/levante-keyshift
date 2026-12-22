@@ -1,22 +1,24 @@
+[Русский](README.ru.md) | **English**
+
 # Levante.Keyshift
 
-SDK для .NET 10 и .NET 11: envelope encryption, при котором алгоритм и KMS меняются настройкой, а не переписыванием
-бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
+Envelope encryption SDK for .NET 10 and .NET 11 in which the algorithm and the KMS change through configuration, not by
+rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
 
-> **Preview.** Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.
+> **Preview.** No independent audit has been done. Do not protect production data with it without your own review.
 
-## Что даёт
+## What it gives you
 
-- Каждая запись шифруется своим ключом AES-256-GCM, а этот ключ хранится в записи обёрнутым в KMS.
-- Маршрут к ключу выбирает политика по назначению данных. Приложение не знает ни KMS, ни имени ключа.
-- Смена KMS или ротация ключа заменяет только обёртку: сами данные не перешифровываются.
-- Данные связаны с арендатором, назначением и объектом. Чужой контекст запись не прочитает.
-- Запись с неразрешённым маршрутом отклоняется до обращения к сети.
+- Each record is encrypted with its own AES-256-GCM key, and that key is stored in the record wrapped by the KMS.
+- A policy picks the route to the key by data purpose. The application knows neither the KMS nor the key name.
+- Switching the KMS or rotating a key replaces only the wrapper: the data itself is not re-encrypted.
+- Data is bound to the tenant, the purpose and the object. A record cannot be read in someone else's context.
+- A write with an unresolved route is rejected before any network call.
 
-## Быстрый старт
+## Quick start
 
-Пакеты пока не опубликованы в NuGet: соберите их командой `dotnet pack Levante.Keyshift.slnx -c Release -o artifacts`.
-Как выпускаются версии — [docs/development/release.md](docs/development/release.md).
+The packages are not on NuGet yet: build them with `dotnet pack Levante.Keyshift.slnx -c Release -o artifacts`.
+How versions are released: [docs/development/release.md](docs/development/release.md).
 
 ```csharp
 builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
@@ -46,45 +48,40 @@ using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
 Use(plaintext.Span);
 ```
 
-Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.
+Take the context from a trusted source, not from the request: the SDK does not perform authorization.
 
-## Посмотреть в работе
+## See it running
 
-Нужны Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault и OpenBao с TLS от
-временного CA, Vault Agent и демо, которое записывает данные через Vault, переключает маршрут на OpenBao и переносит
-запись:
+You need Docker and the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The command starts Vault and OpenBao
+with TLS from a temporary CA, Vault Agent, and a demo that writes data through Vault, switches the route to OpenBao and
+migrates the record:
 
 ```bash
 dotnet run --project samples/Samples.AppHost
 ```
 
-## Платформы
+## Platforms
 
-Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
-.NET 10, 11.0.x для .NET 11. В .NET 11 часть из них (`Options`, `DependencyInjection.Abstractions`,
-`Logging.Abstractions`) входит в саму платформу, поэтому для `net11.0` пакеты их не тянут.
+The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` dependencies follow the platform: 10.0.x
+for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `DependencyInjection.Abstractions`,
+`Logging.Abstractions`) are part of the platform itself, so the packages do not pull them for `net11.0`.
 
-## Пакеты
+## Packages
 
-| Пакет | Назначение |
+| Package | Purpose |
 |---|---|
-| `Levante.Keyshift` | Шифрование, миграция, политики |
-| `Levante.Keyshift.Vault` | Адаптер Transit |
-| `Levante.Keyshift.Abstractions` | Контракты для собственных адаптеров |
-| `Levante.Keyshift.Testing` | KMS в памяти и контрактные проверки адаптера. Только для тестов |
+| `Levante.Keyshift` | Encryption, migration, policies |
+| `Levante.Keyshift.Vault` | Transit adapter |
+| `Levante.Keyshift.Abstractions` | Contracts for your own adapters |
+| `Levante.Keyshift.Testing` | In-memory KMS and adapter contract checks. Tests only |
 
-## Документация
+## Documentation
 
-- [Устройство](docs/architecture/overview.md) и [решения](docs/architecture/decisions/README.md)
-- [Настройки](docs/reference/configuration.md), [ошибки](docs/reference/errors.md), [телеметрия](docs/reference/telemetry.md), [формат](docs/reference/format.md)
-- [Настройка Vault](docs/operations/vault.md), [миграция](docs/operations/migration.md), [безопасность и ограничения](docs/operations/security.md)
-- [Приёмка](docs/development/acceptance.md), [производительность](docs/development/performance.md), [участие](CONTRIBUTING.md), [кодекс поведения](CODE_OF_CONDUCT.md)
+- [Architecture](docs/architecture/overview.md) and [decisions](docs/architecture/decisions/README.md)
+- [Configuration](docs/reference/configuration.md), [errors](docs/reference/errors.md), [telemetry](docs/reference/telemetry.md), [format](docs/reference/format.md)
+- [Vault setup](docs/operations/vault.md), [migration](docs/operations/migration.md), [security and limits](docs/operations/security.md)
+- [Acceptance](docs/development/acceptance.md), [performance](docs/development/performance.md), [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md)
 
-## English
+Every document has a Russian version next to it (`*.ru.md`).
 
-Levante.Keyshift is an envelope encryption SDK for .NET 10 and .NET 11. Each record is encrypted with its own AES-256-GCM key, which
-is stored next to the data wrapped by a KMS. Policies choose the KMS and the key by data purpose, so you can switch the
-KMS or rotate keys without touching business code or re-encrypting payloads. The first adapter supports the Transit
-engine of HashiCorp Vault and OpenBao. **Preview: no independent security audit has been done.** Documentation is in Russian.
-
-Лицензия: [Apache-2.0](LICENSE).
+License: [Apache-2.0](LICENSE).

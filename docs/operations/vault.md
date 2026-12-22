@@ -1,41 +1,43 @@
-# Настройка Vault и OpenBao
+[Русский](vault.ru.md) | **English**
 
-Проверено на HashiCorp Vault 2.2.2 и OpenBao 2.7.4.
+# Vault and OpenBao setup
 
-## Ключ
+Tested with HashiCorp Vault 2.2.2 and OpenBao 2.7.4.
+
+## Key
 
 ```bash
 vault secrets enable transit
 vault write transit/keys/profile type=aes256-gcm96 exportable=false allow_plaintext_backup=false
 ```
 
-## Права
+## Permissions
 
-Приложению нужны только две операции над своим ключом:
+The application needs only two operations on its own key:
 
 ```hcl
 path "transit/encrypt/profile" { capabilities = ["update"] }
 path "transit/decrypt/profile" { capabilities = ["update"] }
 ```
 
-`create` не выдавайте: с ним `encrypt` молча создаст ключ при опечатке в имени.
+Do not grant `create`: with it, `encrypt` silently creates a key if the name has a typo.
 
-Задача миграции работает под отдельной ролью с `EnableRewrap = true`. Права зависят от `ContextBinding`:
+The migration job runs under a separate role with `EnableRewrap = true`. Its permissions depend on `ContextBinding`:
 
-| Привязка | Права роли миграции | Как обновляется обёртка |
+| Binding | Migration role permissions | How the wrapping is updated |
 |---|---|---|
-| `true` | `encrypt` и `decrypt` | Ключ данных ненадолго раскрывается в памяти задачи |
-| `false` | `rewrap` | На сервере, ключ данных его не покидает |
+| `true` | `encrypt` and `decrypt` | The data key is briefly exposed in the job's memory |
+| `false` | `rewrap` | On the server; the data key never leaves it |
 
-Серверный `rewrap` не принимает `associated_data`, поэтому для ключей с привязкой он невозможен
+Server-side `rewrap` does not accept `associated_data`, so it is impossible for keys with binding
 ([ADR-013](../architecture/decisions/adr-013-wrap-context-binding.md)).
 
-## Токен
+## Token
 
-SDK не выполняет вход. Vault Agent пишет токен в файл, SDK читает его и подхватывает замену без перезапуска. Файл должен быть
-доступен только пользователю приложения. Заменяйте его атомарно, через переименование: file sink Agent делает именно так.
+The SDK does not log in. Vault Agent writes the token to a file; the SDK reads it and picks up a replacement without a restart. The file must be
+accessible only to the application user. Replace it atomically, via rename: the Agent file sink does exactly that.
 
-Пример Agent с AppRole. Так же настроен стенд Aspire, на нём проверены HashiCorp Vault и OpenBao:
+Example Agent with AppRole. The Aspire test environment is configured the same way; HashiCorp Vault and OpenBao were tested on it:
 
 ```hcl
 vault {
@@ -60,21 +62,21 @@ auto_auth {
 }
 ```
 
-Когда срок токена истекает, Agent входит заново и записывает новый токен. SDK проверяет файл раз в
-`TokenRefreshInterval`, а после ответа 403 перечитывает его сразу, поэтому операция, попавшая на смену токена, не
-теряется.
+When the token expires, Agent logs in again and writes a new token. The SDK checks the file every
+`TokenRefreshInterval`, and after a 403 response re-reads it immediately, so an operation that coincides with a token change is not
+lost.
 
 ## TLS
 
-Адрес задаётся только с `https`. Собственный CA указывается в `CaCertificateFile`: тогда доверие строится только
-на нём, системное хранилище не используется. Соединение отклоняется до отправки токена, если сертификат выдан другим
-CA, просрочен или выдан на другое имя. Проверка отзыва сертификатов при `CaCertificateFile` выключена.
+The address is accepted only with `https`. A custom CA is set in `CaCertificateFile`: trust is then built only
+on it, and the system store is not used. The connection is rejected before the token is sent if the certificate was issued by another
+CA, has expired or was issued for a different name. Certificate revocation checking is disabled when `CaCertificateFile` is set.
 
 ## Namespaces
 
-`Namespace` передаётся в заголовке `X-Vault-Namespace`. Вложенный namespace указывается полным путём, например
-`team-a/payments`; завершающий `/` допустим. Ключ и токен должны принадлежать этому namespace: без заголовка ключ из
-namespace недоступен (`KeyUnavailable`). Проверено на OpenBao. В HashiCorp Vault namespaces есть только в Enterprise,
-там SDK не проверялся.
+`Namespace` is passed in the `X-Vault-Namespace` header. A nested namespace is specified by its full path, for example
+`team-a/payments`; a trailing `/` is allowed. The key and the token must belong to this namespace: without the header, a key from the
+namespace is unavailable (`KeyUnavailable`). Tested on OpenBao. In HashiCorp Vault, namespaces exist only in Enterprise,
+where the SDK has not been tested.
 
-У каждого зарегистрированного провайдера свои HTTP-соединения, токен и доверие TLS.
+Each registered provider has its own HTTP connections, token and TLS trust.

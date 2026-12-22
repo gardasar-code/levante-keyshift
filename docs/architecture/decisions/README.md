@@ -1,20 +1,22 @@
-# Архитектурные решения
+[Русский](README.ru.md) | **English**
 
-| ADR | Решение | Статус |
+# Architecture decisions
+
+| ADR | Decision | Status |
 |---|---|---|
-| [001](adr-001-application-envelope-encryption.md) | Прикладное envelope encryption | Предложено |
-| [002](adr-002-minimal-provider-port.md) | Минимальный порт провайдера | Предложено, уточнено в ADR-011 |
-| [003](adr-003-vault-transit-first.md) | Первый адаптер — Vault Transit | Предложено |
-| [004](adr-004-versioned-protobuf.md) | Версионированный Protobuf и независимый AAD | Предложено, уточнено в ADR-012 |
-| [005](adr-005-separate-rotation.md) | Раздельная смена алгоритма, DEK и KEK | Предложено |
-| [006](adr-006-one-write-many-read.md) | Один путь записи и несколько путей чтения | Предложено, уточнено в ADR-009 |
-| [007](adr-007-fail-closed.md) | Отказ без результата | Предложено |
-| [008](adr-008-context-in-aad.md) | Контекст связан с данными через AAD | Предложено |
-| [009](adr-009-policy-routing.md) | Маршрутизация политик по purpose | Принято |
-| [010](adr-010-exceptions-only.md) | Единая модель ошибок на исключениях | Принято |
-| [011](adr-011-buffers-and-key-ownership.md) | Буферный API и владение DEK | Принято |
-| [012](adr-012-wire-prefix-and-commitment.md) | Префикс формата и key commitment | Принято |
-| [013](adr-013-wrap-context-binding.md) | Привязка обёртки к контексту | Принято |
-| [014](adr-014-package-layout.md) | Состав пакетов | Принято |
+| [001](adr-001-application-envelope-encryption.md) | Application-level envelope encryption | Proposed |
+| [002](adr-002-minimal-provider-port.md) | Minimal provider port | Proposed, refined in ADR-011 |
+| [003](adr-003-vault-transit-first.md) | First adapter: Vault Transit | Proposed |
+| [004](adr-004-versioned-protobuf.md) | Versioned Protobuf and independent AAD | Proposed, refined in ADR-012 |
+| [005](adr-005-separate-rotation.md) | Separate algorithm, DEK and KEK changes | Proposed |
+| [006](adr-006-one-write-many-read.md) | One write path and several read paths | Proposed, refined in ADR-009 |
+| [007](adr-007-fail-closed.md) | Fail closed | Proposed |
+| [008](adr-008-context-in-aad.md) | Context bound to data through AAD | Proposed |
+| [009](adr-009-policy-routing.md) | Policy routing by purpose | Accepted |
+| [010](adr-010-exceptions-only.md) | Single exception-based error model | Accepted |
+| [011](adr-011-buffers-and-key-ownership.md) | Buffer API and DEK ownership | Accepted |
+| [012](adr-012-wire-prefix-and-commitment.md) | Format prefix and key commitment | Accepted |
+| [013](adr-013-wrap-context-binding.md) | Binding the wrapped key to the context | Accepted |
+| [014](adr-014-package-layout.md) | Package layout | Accepted |
 
-ADR 001–008 перенесены из [исходного комплекта](../../design/original/docs/adr.md), 009–014 приняты при ревью архитектуры.
+ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian); 009–014 were accepted during the architecture review.

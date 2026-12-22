@@ -1,11 +1,13 @@
-# ADR-008. Контекст связан с данными через AAD
+[Русский](adr-008-context-in-aad.ru.md) | **English**
 
-Статус: предложено.
+# ADR-008. Context bound to data through AAD
 
-## Решение
+Status: proposed.
 
-Доверенные tenant, purpose и стабильный resource ID входят в AAD.
+## Decision
 
-## Последствия и условие пересмотра
+The trusted tenant, purpose and stable resource ID are included in the AAD.
 
-Переименование контекста требует перешифрования. Авторизация остаётся за приложением.
+## Consequences and revisit condition
+
+Renaming the context requires re-encryption. Authorization remains the application's responsibility.

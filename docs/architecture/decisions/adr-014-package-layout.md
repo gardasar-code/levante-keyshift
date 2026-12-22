@@ -1,13 +1,15 @@
-# ADR-014. Состав пакетов
+[Русский](adr-014-package-layout.ru.md) | **English**
 
-Статус: принято.
+# ADR-014. Package layout
 
-## Решение
+Status: accepted.
 
-Миграция входит в ядро: в V1 это одна операция над одним контейнером без базы данных. `Abstractions` отделён и зависит только от BCL, чтобы авторы адаптеров не тянули DI. `Testing` выходит как preview и не ссылается на тестовый фреймворк.
+## Decision
 
-Ядро и адаптеры не знают друг о друге. Пакеты выпускаются одной версией.
+Migration is part of the core: in V1 it is a single operation on a single container without a database. `Abstractions` is separate and depends only on the BCL so that adapter authors do not pull in DI. `Testing` ships as a preview and does not reference a test framework.
 
-## Последствия и условие пересмотра
+The core and the adapters do not know about each other. All packages are released with the same version.
 
-Отдельный пакет миграции понадобится вместе с фоновым worker в V2.
+## Consequences and revisit condition
+
+A separate migration package will be needed together with the background worker in V2.

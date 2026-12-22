@@ -1,15 +1,17 @@
-# ADR-012. Префикс формата и key commitment
+[Русский](adr-012-wire-prefix-and-commitment.ru.md) | **English**
 
-Статус: принято.
+# ADR-012. Format prefix and key commitment
 
-## Решение
+Status: accepted.
 
-Перед protobuf стоят 4 байта `4B 53 01 00`. Без них конверт нельзя надёжно отличить от старых открытых данных.
+## Decision
 
-Поле 9 содержит `HMAC-SHA256(DEK, "LKS1-commit" || AAD)`. AES-GCM не связывает шифротекст с ключом, поэтому возможен контейнер, читаемый под двумя DEK. Commitment закрывает это за 32 байта и один HMAC. Он не зависит от обёртки, поэтому сохраняется при смене KMS.
+The protobuf is preceded by 4 bytes `4B 53 01 00`. Without them an envelope cannot be reliably told apart from old plaintext data.
 
-Разбор выполняет собственный строгий ридер без `Google.Protobuf`: стандартный принимает дубликаты и неизвестные поля.
+Field 9 contains `HMAC-SHA256(DEK, "LKS1-commit" || AAD)`. AES-GCM does not bind the ciphertext to the key, so a container readable under two DEKs is possible. The commitment closes this for 32 bytes and one HMAC. It does not depend on the wrapped key, so it is preserved when the KMS changes.
 
-## Последствия и условие пересмотра
+Parsing is done by our own strict reader without `Google.Protobuf`: the standard one accepts duplicates and unknown fields.
 
-Формат ещё не выпущен. После первой записи в production любое изменение требует новой версии.
+## Consequences and revisit condition
+
+The format has not been released yet. After the first write in production any change requires a new version.

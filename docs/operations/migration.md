@@ -1,23 +1,25 @@
-# Миграция
+[Русский](migration.ru.md) | **English**
 
-## Другой KMS или другой ключ
+# Migration
 
-1. Добавьте новый маршрут в `Read` **на всех экземплярах**. Запись пока идёт по старому.
-2. Сделайте новый маршрут `Write`, а старый оставьте в `Read`. Новые записи идут в новый KMS.
-3. Запустите фоновую миграцию.
-4. Дождитесь, пока `keyshift.operation.duration{route="read"}` перестанет расти, и проверьте хранилище и резервные копии.
-5. Уберите старый маршрут из `Read`, затем отзовите права на старый ключ.
+## Another KMS or another key
 
-> **Не удаляйте старый ключ, пока существуют резервные копии с его обёртками.** Восстановить такие записи будет нечем.
+1. Add the new route to `Read` **on all instances**. Writes still go to the old one.
+2. Make the new route `Write` and keep the old one in `Read`. New records go to the new KMS.
+3. Start the background migration.
+4. Wait until `keyshift.operation.duration{route="read"}` stops growing, and check the storage and backups.
+5. Remove the old route from `Read`, then revoke the permissions on the old key.
 
-Откат на шагах 1–4 — это возврат прежнего `Write`: оба поколения записей читаются.
+> **Do not delete the old key while backups with its wrappings exist.** There will be nothing to restore such records with.
 
-## Ротация ключа внутри одного KMS
+Rollback at steps 1–4 means restoring the previous `Write`: both generations of records are readable.
 
-Прочитать старые записи можно и без миграции. Чтобы запретить старую версию, прогоните миграцию с `EnableRewrap = true`, а
-затем поднимите `min_decryption_version`.
+## Key rotation within one KMS
 
-## Фоновая задача
+Old records can be read without migration. To disable the old version, run the migration with `EnableRewrap = true`, and
+then raise `min_decryption_version`.
+
+## Background job
 
 ```csharp
 while (true)
@@ -32,17 +34,17 @@ while (true)
 }
 ```
 
-`TryReplaceAsync` обязан сравнивать ревизию в самом хранилище. Безусловная запись затрёт изменение, сделанное во время
-миграции. Если процесс упадёт до сохранения, прежняя запись останется целой, достаточно повторить.
+`TryReplaceAsync` must compare the revision in the storage itself. An unconditional write will overwrite a change made during
+the migration. If the process crashes before saving, the previous record stays intact; just retry.
 
-| Результат | Что изменилось |
+| Result | What changed |
 |---|---|
-| `Unchanged` | Ничего, сохранять не нужно |
-| `Rewrapped` | Маршрут и обёртка. Данные те же побайтно |
-| `Reencrypted` | Зарезервировано для смены алгоритма, V1 не возвращает |
+| `Unchanged` | Nothing; no need to save |
+| `Rewrapped` | Route and wrapping. The data is byte-for-byte the same |
+| `Reencrypted` | Reserved for an algorithm change; V1 does not return it |
 
-При переносе на другой маршрут данные сначала проверяются целиком: повреждённая запись не переносится. При ротации на том же
-маршруте проверяется только обёртка.
+When moving to another route, the data is first verified in full: a corrupted record is not moved. When rotating on the same
+route, only the wrapping is verified.
 
-Миграция не отзывает доступ. Кто сохранил старую запись и доступ к старому ключу, прочитает её и дальше. Если ключ данных мог
-утечь, расшифруйте запись и зашифруйте заново через `IEnvelopeEncryptor`.
+Migration does not revoke access. Anyone who kept the old record and access to the old key will still be able to read it. If the data key may
+have leaked, decrypt the record and encrypt it again via `IEnvelopeEncryptor`.

@@ -1,10 +1,12 @@
-# Контракты
+[Русский](README.ru.md) | **English**
 
-- [envelope.proto](envelope.proto) — схема тела контейнера Wire v1.
-- Публичный API каждого пакета зафиксирован в файлах `PublicAPI.Shipped.txt` и `PublicAPI.Unshipped.txt`
-  рядом с проектом. Анализатор `PublicApiAnalyzers` не даёт изменить его незаметно.
+# Contracts
 
-Опорная форма API:
+- [envelope.proto](envelope.proto) — schema of the Wire v1 container body.
+- The public API of each package is recorded in the `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` files
+  next to the project. The `PublicApiAnalyzers` analyzer prevents it from changing unnoticed.
+
+Reference shape of the API:
 
 ```csharp
 public interface IEnvelopeEncryptor

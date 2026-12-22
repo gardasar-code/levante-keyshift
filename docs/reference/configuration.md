@@ -1,46 +1,48 @@
-# Настройки
+[Русский](configuration.ru.md) | **English**
 
-## Секция `Keyshift`
+# Configuration
 
-Применяется без перезапуска. Ошибка при старте останавливает хост, ошибка при обновлении оставляет прежнюю политику.
+## `Keyshift` section
 
-| Настройка | По умолчанию | Смысл |
+Applied without a restart. An error at startup stops the host; an error on reload keeps the previous policy.
+
+| Setting | Default | Meaning |
 |---|---|---|
-| `Providers:{id}:Mode` | `ReadWrite` | `ReadOnly` запрещает использовать провайдер как маршрут записи |
-| `Policies:n:Purpose` | — | Назначение данных, одно на политику |
-| `Policies:n:Write` | — | Единственный маршрут записи. Читать по нему можно всегда |
-| `Policies:n:Read` | пусто | Дополнительные маршруты чтения |
-| `Policies:n:MaxPlaintextSize` | 16 MiB | Наибольший размер данных при записи |
-| `Policies:n:Tenants:Mode` | `Any` | `List` — только `Allowed`, `KeyTemplate` — отдельный ключ арендатора |
+| `Providers:{id}:Mode` | `ReadWrite` | `ReadOnly` forbids using the provider as a write route |
+| `Policies:n:Purpose` | — | Data purpose, one per policy |
+| `Policies:n:Write` | — | The single write route. It can always be read as well |
+| `Policies:n:Read` | empty | Additional read routes |
+| `Policies:n:MaxPlaintextSize` | 16 MiB | Maximum data size on write |
+| `Policies:n:Tenants:Mode` | `Any` | `List` — only `Allowed`, `KeyTemplate` — a separate key per tenant |
 
-Маршрут — это `ProviderId`, `KeyId` и `AlgorithmId` (по умолчанию 1, AES-256-GCM). Он сравнивается целиком: два разрешённых
-маршрута не разрешают сочетание провайдера одного с ключом другого.
+A route is a `ProviderId`, `KeyId` and `AlgorithmId` (default 1, AES-256-GCM). It is compared as a whole: two allowed
+routes do not allow combining the provider of one with the key of the other.
 
-В режиме `KeyTemplate` запишите `KeyId` как `profile-{tenant}`. Маркер заменяется 32 шестнадцатеричными цифрами TenantId.
+In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replaced with the 32 hexadecimal digits of the TenantId.
 
-> **Не меняйте маршрут записи, пока старый не добавлен в `Read`.** Иначе прежние записи перестанут читаться.
+> **Do not change the write route until the old one has been added to `Read`.** Otherwise existing records will no longer be readable.
 
-## Адаптер Transit
+## Transit adapter
 
-Читается один раз при старте. Меняется на ходу только содержимое файла токена.
+Read once at startup. Only the contents of the token file can change at runtime.
 
-| Настройка | По умолчанию | Смысл |
+| Setting | Default | Meaning |
 |---|---|---|
-| `Address` | — | Адрес сервера без пути. Нужен HTTPS |
-| `Mount` | `transit` | Путь монтирования |
-| `Namespace` | нет | Заголовок `X-Vault-Namespace` |
-| `TokenFile` | — | Файл с токеном |
-| `TokenRefreshInterval` | 10 с | Как часто проверять файл. После 403 он читается сразу |
-| `CaCertificateFile` | нет | PEM корневых сертификатов вместо системных. Отзыв не проверяется |
-| `AllowInsecureHttp` | `false` | HTTP без TLS, только для стенда |
-| `EnableRewrap` | `false` | Обновление обёрток после ротации. Только для задачи миграции |
-| `Keys:n:KeyId` | — | Логическое имя из политики |
-| `Keys:n:TransitKeyName` | — | Имя ключа Transit |
-| `Keys:n:ContextBinding` | `true` | Передавать контекст в `associated_data` |
-| `OperationTimeout` | 5 с | Общий дедлайн: очередь, попытки и паузы |
-| `MaxRetries` | 2 | Повторы после 429, 502, 503, 504 и сбоя соединения |
-| `RetryBaseDelay` | 100 мс | Основа экспоненциальной паузы с jitter |
-| `MaxConcurrency` | 64 | Одновременные операции |
-| `MaxQueueLength` | 256 | Очередь сверх этого, дальше отказ `LKS4001` |
+| `Address` | — | Server address without a path. HTTPS is required |
+| `Mount` | `transit` | Mount path |
+| `Namespace` | none | `X-Vault-Namespace` header |
+| `TokenFile` | — | File containing the token |
+| `TokenRefreshInterval` | 10 s | How often the file is checked. After a 403 it is read immediately |
+| `CaCertificateFile` | none | PEM root certificates instead of the system ones. Revocation is not checked |
+| `AllowInsecureHttp` | `false` | HTTP without TLS, for test environments only |
+| `EnableRewrap` | `false` | Updating wrappings after rotation. For the migration job only |
+| `Keys:n:KeyId` | — | Logical name from the policy |
+| `Keys:n:TransitKeyName` | — | Transit key name |
+| `Keys:n:ContextBinding` | `true` | Pass the context in `associated_data` |
+| `OperationTimeout` | 5 s | Overall deadline: queue, attempts and delays |
+| `MaxRetries` | 2 | Retries after 429, 502, 503, 504 and connection failures |
+| `RetryBaseDelay` | 100 ms | Base of the exponential delay with jitter |
+| `MaxConcurrency` | 64 | Concurrent operations |
+| `MaxQueueLength` | 256 | Queue beyond that; after it, rejection with `LKS4001` |
 
-> **`ContextBinding` нельзя менять для ключа, которым уже записаны данные.** Заведите новый `KeyId` и выполните миграцию.
+> **`ContextBinding` must not be changed for a key that has already been used to write data.** Create a new `KeyId` and run a migration.

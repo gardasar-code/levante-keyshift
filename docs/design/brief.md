@@ -1,38 +1,42 @@
-# Согласованное задание
+[Русский](brief.ru.md) | **English**
 
-Дата согласования: 21 декабря 2026 года. При расхождении с [исходным комплектом](original/README.md) действует этот документ.
+# Agreed brief
 
-## Язык
+Agreed on: 21 December 2026. Where it differs from the [original design set](original/README.md) (Russian source material), this document takes precedence.
 
-Идентификаторы английские. XML-документация, комментарии, документация, сообщения исключений и коммиты
-русские. Каждое сообщение исключения содержит код `LKS####`. В README есть краткий английский раздел.
+## Language
 
-## Модель ошибок
+Identifiers are in English. XML documentation, comments, documentation, exception messages and commits
+are in Russian. Every exception message contains an `LKS####` code. The README has a short English section.
 
-`Result<T>` не используется. Методы возвращают значения напрямую, все отказы сообщаются иерархией
-`KeyshiftException : CryptographicException` со свойствами `Code` и `IsTransient`. Отмена —
-`OperationCanceledException`, неверные аргументы — `ArgumentException`, невалидная стартовая конфигурация —
-`OptionsValidationException`. Проверка «это конверт?» выполняется без исключений: `EnvelopeFormat.IsEnvelope`.
+> Changed in #20: documentation is in English with a Russian copy in `*.ru.md`. The rest of this paragraph still holds.
 
-## Пакеты
+## Error model
 
-| Пакет | Состав |
+`Result<T>` is not used. Methods return values directly; all failures are reported through the
+`KeyshiftException : CryptographicException` hierarchy with the `Code` and `IsTransient` properties. Cancellation is
+`OperationCanceledException`, invalid arguments are `ArgumentException`, invalid startup configuration is
+`OptionsValidationException`. The "is this an envelope?" check runs without exceptions: `EnvelopeFormat.IsEnvelope`.
+
+## Packages
+
+| Package | Contents |
 |---|---|
-| `Levante.Keyshift.Abstractions` | Порты, `EncryptionContext`, `SecretKey`, исключения. Только BCL |
-| `Levante.Keyshift` | Шифрование, миграция, политики, кодек, DI, метрики |
-| `Levante.Keyshift.Vault` | Адаптер Transit для HashiCorp Vault и OpenBao |
-| `Levante.Keyshift.Testing` | Preview: тестовые KMS и контрактные тесты адаптера |
+| `Levante.Keyshift.Abstractions` | Ports, `EncryptionContext`, `SecretKey`, exceptions. BCL only |
+| `Levante.Keyshift` | Encryption, migration, policies, codec, DI, metrics |
+| `Levante.Keyshift.Vault` | Transit adapter for HashiCorp Vault and OpenBao |
+| `Levante.Keyshift.Testing` | Preview: test KMSs and adapter contract tests |
 
-## Политики
+## Policies
 
-Маршрутизация по `purpose`: один маршрут записи и список маршрутов чтения. Режим арендаторов: любой, явный
-список или шаблон `KeyId`. Логический `KeyId` явно сопоставлен имени ключа Transit. Режим `ReadOnly`
-провайдера — вторая линия защиты. Маршрут проверяется до обращения к сети.
+Routing by `purpose`: one write route and a list of read routes. Tenant mode: any, an explicit
+list, or a `KeyId` template. A logical `KeyId` is explicitly mapped to a Transit key name. The provider's `ReadOnly`
+mode is a second line of defense. The route is checked before any network call.
 
-## Этапы
+## Stages
 
-0. Проектирование. 1. Каркас и CI. 2. Формат и криптоядро. 3. Сервис, политики, DI, метрики.
-4. Vault-адаптер и Aspire. 5. Миграция. 6. Демонстрация, бенчмарки, документация, локальный feed.
+0. Design. 1. Skeleton and CI. 2. Format and crypto core. 3. Service, policies, DI, metrics.
+4. Vault adapter and Aspire. 5. Migration. 6. Demo, benchmarks, documentation, local feed.
 
-Приёмка T01–T18 описана в [матрице](../development/acceptance.md). Готовность к production не заявляется
-до независимой проверки безопасности.
+Acceptance T01–T18 is described in the [matrix](../development/acceptance.md). Production readiness is not claimed
+until an independent security review.

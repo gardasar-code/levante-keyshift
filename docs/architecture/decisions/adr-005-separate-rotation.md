@@ -1,11 +1,13 @@
-# ADR-005. Раздельная смена алгоритма, DEK и KEK
+[Русский](adr-005-separate-rotation.ru.md) | **English**
 
-Статус: предложено.
+# ADR-005. Separate algorithm, DEK and KEK changes
 
-## Решение
+Status: proposed.
 
-Ротация KEK и смена KMS меняют только обёртку. Смена алгоритма требует перешифрования.
+## Decision
 
-## Последствия и условие пересмотра
+KEK rotation and a KMS change replace only the wrapped key. An algorithm change requires re-encryption.
 
-Разные процедуры миграции и учёт состояния каждой записи.
+## Consequences and revisit condition
+
+Different migration procedures and tracking of the state of each record.

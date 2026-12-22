@@ -1,0 +1,36 @@
+**Русский** | [English](errors.md)
+
+# Ошибки
+
+Сообщение начинается с кода `LKS####`. Значений контекста, имён ключей, токенов и ответов KMS в нём нет.
+
+## Отказы операций: `KeyshiftException.Code`
+
+| Код | Значение | Повторять | Что проверить |
+|---|---|---|---|
+| 1001 | `InvalidEnvelope` | Нет | Байты записи повреждены или это не контейнер |
+| 1002 | `UnsupportedFormat` | Нет | Запись создана более новой версией SDK |
+| 1003 | `AuthenticationFailed` | Нет | Данные изменены или передан другой контекст |
+| 2001 | `PolicyViolation` | Нет | Политика, арендатор, размер, список `Read` |
+| 3001 | `KeyUnavailable` | Нет | Права токена, имя ключа, список `Keys` |
+| 3002 | `ProviderUnavailable` | Да | KMS, сеть, TLS, файл токена |
+| 3003 | `ProviderTimeout` | Да | Нагрузка KMS, `OperationTimeout` |
+| 3004 | `ProviderRejected` | Нет | Отозванная версия ключа, чужая обёртка, `ContextBinding` |
+| 4001 | `Overloaded` | Да | `MaxConcurrency`, `MaxQueueLength`, нагрузка |
+
+Решайте о повторе по `IsTransient`: адаптер уже повторил запрос сам, поэтому добавляйте только редкие повторы на уровне
+задачи. Отмена вызывающим кодом приходит как `OperationCanceledException`.
+
+Transit отвечает `400` и на подмену, и на чужой контекст, и на отозванную версию ключа. SDK эти случаи не различает.
+
+## Ошибки использования и настройки
+
+| Коды | Тип | Где |
+|---|---|---|
+| 5001–5004 | `ArgumentException` | Контекст |
+| 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
+| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
+| 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
+| 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
+| 5401–5413 | `OptionsValidationException` | Адаптер Transit |
+| 5414–5415 | `NotSupportedException`, `ArgumentException` | Вызов адаптера Transit |

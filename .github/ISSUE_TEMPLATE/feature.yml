@@ -1,26 +1,26 @@
-name: Предложение
-description: Новая возможность, адаптер KMS или алгоритм.
+name: Feature request
+description: A new capability, KMS adapter or algorithm.
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Какую задачу это решает
+      label: What problem does it solve
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Предложение
-      description: Как это выглядело бы в API или настройках.
+      label: Proposal
+      description: How it would look in the API or configuration.
     validations:
       required: true
   - type: checkboxes
     id: impact
     attributes:
-      label: Затрагивает
-      description: Такие изменения сначала согласуются и требуют ADR.
+      label: Affects
+      description: Such changes are agreed first and need an ADR.
       options:
-        - label: Публичный API
-        - label: Формат конверта Wire v1 или AAD
-        - label: Модель угроз
+        - label: Public API
+        - label: Wire v1 envelope format or AAD
+        - label: Threat model

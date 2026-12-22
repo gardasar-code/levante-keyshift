@@ -1,76 +1,78 @@
-# Выпуск
+[Русский](release.ru.md) | **English**
 
-Пакеты публикуются в nuget.org из GitHub Actions по тегу. Вручную пакеты не публикуются.
+# Release
 
-## Версии
+Packages are published to nuget.org from GitHub Actions on a tag. Packages are never published manually.
 
-Версию вычисляет [MinVer](https://github.com/adamralph/minver) по git-тегам, в файлах она не хранится. Все пакеты
-выпускаются одной версией.
+## Versions
 
-| Состояние | Версия |
+The version is computed by [MinVer](https://github.com/adamralph/minver) from git tags; it is not stored in files. All
+packages are released with the same version.
+
+| State | Version |
 |---|---|
-| Тег `v0.1.0-preview.1` на коммите | `0.1.0-preview.1` |
-| Тег `v0.1.0` на коммите | `0.1.0` |
-| Три коммита после `v0.1.0-preview.1` | `0.1.0-preview.1.3` |
-| Пять коммитов после `v0.1.0` | `0.1.1-alpha.0.5` |
-| Тегов ещё нет | `0.1.0-alpha.0.<высота>` |
+| Tag `v0.1.0-preview.1` on the commit | `0.1.0-preview.1` |
+| Tag `v0.1.0` on the commit | `0.1.0` |
+| Three commits after `v0.1.0-preview.1` | `0.1.0-preview.1.3` |
+| Five commits after `v0.1.0` | `0.1.1-alpha.0.5` |
+| No tags yet | `0.1.0-alpha.0.<height>` |
 
-Промежуточные сборки остаются артефактами прогона CI и в nuget.org не попадают. Версии формата (`format_version`)
-и ключей KMS от версии пакетов не зависят.
+Intermediate builds remain CI run artifacts and do not reach nuget.org. The format version (`format_version`) and KMS
+key versions do not depend on the package version.
 
-## Порядок выпуска
+## Release procedure
 
-1. PR выпуска в `main`:
-   - раздел «Не выпущено» в [CHANGELOG.md](../../CHANGELOG.md) закрыт версией и датой: `## [0.1.0] - 2027-01-15`;
-   - для стабильной версии API перенесён из `PublicAPI.Unshipped.txt` в `PublicAPI.Shipped.txt` всех пакетов;
-   - после первого стабильного выпуска в `src/Directory.Build.props` задана `PackageValidationBaselineVersion` —
-     последняя опубликованная стабильная версия.
-2. После слияния владелец ставит тег на коммит `main` и отправляет его:
+1. A release PR into `main`:
+   - the "Unreleased" section in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.ru.md](../../CHANGELOG.ru.md) is closed with a version and date: `## [0.1.0] - 2027-01-15`;
+   - for a stable version, the API is moved from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt` in all packages;
+   - after the first stable release, `PackageValidationBaselineVersion` in `src/Directory.Build.props` is set to the
+     latest published stable version.
+2. After the merge, the owner tags the `main` commit and pushes the tag:
 
    ```bash
    git tag v0.1.0-preview.1 origin/main
    git push origin v0.1.0-preview.1
    ```
 
-3. Workflow [`Выпуск`](../../.github/workflows/release.yml) проверяет и собирает пакеты, затем ждёт подтверждения в
-   environment `nuget`. Владелец подтверждает публикацию на странице прогона.
-4. После публикации создаётся GitHub Release: текст из раздела CHANGELOG, вложения — пакеты, символы и SBOM.
-   Версия с суффиксом помечается как pre-release.
+3. The [`Выпуск`](../../.github/workflows/release.yml) (Release) workflow verifies and builds the packages, then waits
+   for approval in the `nuget` environment. The owner approves publication on the run page.
+4. After publication a GitHub Release is created: the text comes from the section of the English CHANGELOG; the assets are the
+   packages, symbols and SBOM. A version with a suffix is marked as a pre-release.
 
-Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
-GitHub Release.
+A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,
+publication or GitHub Release.
 
-## Что проверяет workflow
+## What the workflow checks
 
-| Шаг | Отказ, если |
+| Step | Fails if |
 |---|---|
-| `build/release-check.sh` | Тег не `vX.Y.Z[-prerelease]`; коммит не из истории `main`; в CHANGELOG нет раздела версии; у стабильной версии непустой `PublicAPI.Unshipped.txt` |
-| Сборка, формат, быстрые тесты | Предупреждение, ошибка формата или упавший тест |
-| Интеграция | Упал тест на Vault или OpenBao |
-| `dotnet pack` | Имя пакета не совпадает с тегом; package validation нашла несовместимость |
-| Тесты пакетов | Пакеты не ставятся в чистый проект из локального feed |
+| `build/release-check.sh` | The tag is not `vX.Y.Z[-prerelease]`; the commit is not in `main` history; `CHANGELOG.md` or `CHANGELOG.ru.md` has no section for the version; a stable version has a non-empty `PublicAPI.Unshipped.txt` |
+| Build, format, fast tests | A warning, a format error or a failed test |
+| Integration | A test on Vault or OpenBao failed |
+| `dotnet pack` | The package name does not match the tag; package validation found an incompatibility |
+| Package tests | The packages do not install into a clean project from a local feed |
 
-## Происхождение и состав
+## Provenance and composition
 
-- **SBOM.** `build/sbom.sh` создаёт CycloneDX JSON для каждого пакета. Инструмент закреплён в
-  [`dotnet-tools.json`](../../dotnet-tools.json). SBOM есть и в артефактах каждого прогона CI.
-- **Аттестация.** `actions/attest-build-provenance` подписывает происхождение `.nupkg` и `.snupkg` через Sigstore.
-  Проверка: `gh attestation verify Levante.Keyshift.0.1.0.nupkg --repo gardasar-code/levante-keyshift`.
-- **Подпись.** nuget.org ставит repository signature на каждый пакет. Авторской подписи нет.
+- **SBOM.** `build/sbom.sh` creates CycloneDX JSON for each package. The tool is pinned in
+  [`dotnet-tools.json`](../../dotnet-tools.json). An SBOM is also included in the artifacts of every CI run.
+- **Attestation.** `actions/attest-build-provenance` signs the provenance of `.nupkg` and `.snupkg` via Sigstore.
+  Verification: `gh attestation verify Levante.Keyshift.0.1.0.nupkg --repo gardasar-code/levante-keyshift`.
+- **Signature.** nuget.org adds a repository signature to every package. There is no author signature.
 
-## Публикация без ключей
+## Publishing without keys
 
-nuget.org принимает пакеты по Trusted Publishing: `NuGet/login` меняет OIDC-токен прогона на ключ, который живёт
-около часа. Долгоживущих API-ключей в секретах нет.
+nuget.org accepts packages via Trusted Publishing: `NuGet/login` exchanges the run's OIDC token for a key that lives
+for about an hour. There are no long-lived API keys in secrets.
 
-В GitHub уже настроено: environment `nuget` с обязательным подтверждением владельца и деплоем только с тегов `v*`,
-правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.md#ветки-и-pr)).
+Already configured in GitHub: the `nuget` environment with required owner approval and deployment only from `v*` tags,
+rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
 
-Осталось настроить владельцу:
+Remaining for the owner to configure:
 
-1. На nuget.org: **Trusted Publishing → Add policy**, владелец репозитория `gardasar-code`, репозиторий
+1. On nuget.org: **Trusted Publishing → Add policy**, repository owner `gardasar-code`, repository
    `levante-keyshift`, workflow `release.yml`, environment `nuget`.
-2. На nuget.org: резерв префикса `Levante.Keyshift` (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
-   нашими.
-3. В GitHub: **Settings → Secrets and variables → Actions → Variables**, переменная `NUGET_USER` — имя профиля
-   nuget.org.
+2. On nuget.org: reservation of the `Levante.Keyshift` prefix (ID prefix reservation), so that other people's packages
+   cannot pass as ours.
+3. In GitHub: **Settings → Secrets and variables → Actions → Variables**, variable `NUGET_USER` — the nuget.org
+   profile name.

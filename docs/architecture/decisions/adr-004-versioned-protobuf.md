@@ -1,11 +1,13 @@
-# ADR-004. Версионированный Protobuf и независимый AAD
+[Русский](adr-004-versioned-protobuf.ru.md) | **English**
 
-Статус: предложено, уточнено в adr-012.
+# ADR-004. Versioned Protobuf and independent AAD
 
-## Решение
+Status: proposed, refined in adr-012.
 
-Контейнер — сообщение protobuf с ограничениями, AAD строится отдельно и каноническим образом.
+## Decision
 
-## Последствия и условие пересмотра
+The container is a constrained protobuf message; the AAD is built separately and canonically.
 
-Нужны строгий разбор, постоянные тестовые векторы и сохранение старых читателей.
+## Consequences and revisit condition
+
+Requires strict parsing, permanent test vectors and keeping old readers working.

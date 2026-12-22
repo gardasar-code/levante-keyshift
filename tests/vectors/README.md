@@ -1,11 +1,13 @@
-# Эталонные векторы
+[Русский](README.ru.md) | **English**
 
-| Файл | Назначение |
+# Reference vectors
+
+| File | Purpose |
 |---|---|
-| `vector.json` | Текущий эталон Wire v1: префикс и `key_commitment` |
-| `vector.legacy.json` | Вектор комплекта 0.1 до изменения формата. Проверяет неизменность AAD, шифротекста и тега |
+| `vector.json` | Current Wire v1 reference: prefix and `key_commitment` |
+| `vector.legacy.json` | Vector from the 0.1 set, before the format change. Verifies that AAD, ciphertext and tag are unchanged |
 
-Все ключи публичные и запрещены вне тестов. Воспроизведение из корня репозитория:
+All keys are public and must not be used outside tests. To reproduce from the repository root:
 
 ```bash
 tmp=$(mktemp -d) && uv venv -q "$tmp/venv" && uv pip install -q -p "$tmp/venv" -r tests/vectors/requirements.txt \
@@ -13,4 +15,4 @@ tmp=$(mktemp -d) && uv venv -q "$tmp/venv" && uv pip install -q -p "$tmp/venv" -
   && PYTHONPATH="$tmp" "$tmp/venv/bin/python" tests/vectors/generate_vector.py | diff -u tests/vectors/vector.json -
 ```
 
-Формат `iv || ciphertext || tag` в `wrapped_dek` принадлежит тестовому KMS и нигде больше не применяется.
+The `iv || ciphertext || tag` format in `wrapped_dek` belongs to the test KMS and is not used anywhere else.
