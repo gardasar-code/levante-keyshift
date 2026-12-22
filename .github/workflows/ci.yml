@@ -74,6 +74,28 @@ jobs:
           path: artifacts/
           retention-days: 7
 
+  mutation:
+    name: Mutation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer computes the version from tags: the full history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
+          dotnet-version: 10.0.x
+      - run: dotnet tool restore
+      # Fails when the score is below "break" in stryker-config.json.
+      - run: dotnet stryker
+        working-directory: tests/Tests.Unit.Core
+
   integration:
     name: Integration with Vault and OpenBao
     runs-on: ubuntu-latest

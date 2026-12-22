@@ -202,7 +202,8 @@ public sealed class EnvelopeEncryptorTests : IDisposable
         });
         var foreign = await _keyshift.Encryptor.EncryptAsync("data"u8.ToArray(), Context, Ct);
 
-        await Assert.ThrowsAsync<KeyshiftPolicyException>(() => keyshift.Encryptor.DecryptAsync(foreign, Context, Ct));
+        var refused = await Assert.ThrowsAsync<KeyshiftPolicyException>(() => keyshift.Encryptor.DecryptAsync(foreign, Context, Ct));
+        Assert.Contains("the envelope route is not allowed", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -76,6 +76,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Tests
 
+- **Mutations:** Stryker.NET checks the tests of the format, cryptography and policies. CI fails when the score is below
+  90% (#6).
 - **Fuzzing:** AFL++ targets for the envelope and Transit responses, compared with the reference protobuf and JSON
   parsers — [tests/Tests.Fuzzing](tests/Tests.Fuzzing/README.md) (#6).
 - **Integration:** all checks against real Vault and OpenBao run over TLS. Rejection is verified without a CA, with a
