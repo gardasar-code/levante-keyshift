@@ -34,7 +34,7 @@ swap with OS facilities.
 - V1 supports only AES-256-GCM and whole objects up to 16 MiB. There is no streaming mode.
 - There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The symmetric
   AES-256 scheme with Transit does not use public keys, but TLS to the KMS does.
-- `CaCertificateFile` disables certificate revocation checking.
+- With `CertificateRevocationMode = NoCheck` a revoked KMS certificate is accepted until it expires.
 - Packages are not signed with an author certificate. Their origin is confirmed by the GitHub build attestation, their
   contents by the CycloneDX SBOM in every GitHub Release.
 

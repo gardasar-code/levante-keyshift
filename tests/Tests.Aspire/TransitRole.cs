@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Samples.AppHost;
 using Levante.Keyshift.Vault;
 
@@ -59,6 +60,7 @@ internal sealed class TransitRole : IDisposable
     {
         options.Address = _stand.GetAddress(Server);
         options.CaCertificateFile = _stand.CaCertificateFile;
+        options.CertificateRevocationMode = X509RevocationMode.NoCheck;
         options.TokenFile = TokenFile;
         options.TokenRefreshInterval = TimeSpan.FromHours(1);
         options.Keys.Add(new VaultTransitKeyOptions { KeyId = KeyId, TransitKeyName = KeyName, ContextBinding = ContextBinding });

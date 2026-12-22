@@ -33,6 +33,13 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   `ProviderRejected`. Before, the adapter let `InvalidOperationException` out, and part of the data key could stay on the
   stack uncleared. Found by fuzzing (#6).
 
+### Security
+
+- **Vault:** revocation of the server certificate is checked by default. If the status is unknown, the connection is
+  refused. For a CA without CRL and OCSP set `CertificateRevocationMode` to `NoCheck` (#7).
+- **Vault:** issuer certificates are no longer downloaded from the address in the server certificate. Whoever intercepted
+  the connection could make the application host send an HTTP request to an address of their choice (#7).
+
 ### Documentation
 
 - **Languages:** documentation is in English with a Russian copy next to it in `*.ru.md` files. The changelog is kept in

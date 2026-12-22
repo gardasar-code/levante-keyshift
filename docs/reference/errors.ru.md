@@ -34,3 +34,4 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
 | 5401–5413 | `OptionsValidationException` | Адаптер Transit |
 | 5414–5415 | `NotSupportedException`, `ArgumentException` | Вызов адаптера Transit |
+| 5416 | `OptionsValidationException` | Адаптер Transit, `CertificateRevocationMode` |

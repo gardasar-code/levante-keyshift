@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 
 namespace Levante.Keyshift.Vault;
@@ -36,6 +37,9 @@ internal static partial class VaultTransitOptionsValidator
         Check(
             options.CaCertificateFile is null || File.Exists(options.CaCertificateFile),
             "LKS5406: CaCertificateFile was not found.");
+        Check(
+            options.CertificateRevocationMode is X509RevocationMode.Online or X509RevocationMode.Offline or X509RevocationMode.NoCheck,
+            "LKS5416: CertificateRevocationMode is unknown.");
         Check(
             options.OperationTimeout > TimeSpan.Zero
             && options.OperationTimeout <= TimeSpan.FromMinutes(5)

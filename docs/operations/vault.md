@@ -70,7 +70,22 @@ lost.
 
 The address is accepted only with `https`. A custom CA is set in `CaCertificateFile`: trust is then built only
 on it, and the system store is not used. The connection is rejected before the token is sent if the certificate was issued by another
-CA, has expired or was issued for a different name. Certificate revocation checking is disabled when `CaCertificateFile` is set.
+CA, has expired or was issued for a different name.
+
+The server must send its intermediate certificates, or they must be in the trusted store: the SDK never downloads them. Otherwise
+whoever intercepts the connection could make the application host send a request to an address from their certificate.
+
+Revocation is checked by default, with and without `CaCertificateFile`. The connection is refused with `ProviderUnavailable`
+both when a certificate is revoked and when its status cannot be determined: the CA publishes neither CRL nor OCSP, or they are
+unreachable from the application host. CRL and OCSP usually need outgoing HTTP. If your CA does not publish them, turn the check
+off explicitly:
+
+```json
+{ "CertificateRevocationMode": "NoCheck" }
+```
+
+A revoked certificate is then accepted until it expires, so issue short-lived ones. On macOS .NET checks revocation only through
+OCSP: a certificate that has only a CRL is refused there.
 
 ## Namespaces
 

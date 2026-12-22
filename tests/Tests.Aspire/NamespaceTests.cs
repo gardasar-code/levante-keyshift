@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Samples.AppHost;
 using Levante.Keyshift.Vault;
 
@@ -82,6 +83,7 @@ public sealed class NamespaceTests(StandFixture stand)
         {
             options.Address = Stand.GetAddress(Server);
             options.CaCertificateFile = Stand.CaCertificateFile;
+            options.CertificateRevocationMode = X509RevocationMode.NoCheck;
             options.TokenFile = TokenFile;
             options.Namespace = @namespace;
             options.Keys.Add(new VaultTransitKeyOptions { KeyId = TransitRole.KeyId, TransitKeyName = TransitServerResource.KeyName });

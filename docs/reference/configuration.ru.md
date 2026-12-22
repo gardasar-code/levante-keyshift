@@ -33,7 +33,8 @@
 | `Namespace` | нет | Заголовок `X-Vault-Namespace` |
 | `TokenFile` | — | Файл с токеном |
 | `TokenRefreshInterval` | 10 с | Как часто проверять файл. После 403 он читается сразу |
-| `CaCertificateFile` | нет | PEM корневых сертификатов вместо системных. Отзыв не проверяется |
+| `CaCertificateFile` | нет | PEM корневых сертификатов вместо системных |
+| `CertificateRevocationMode` | `Online` | Проверка отзыва сертификата сервера. При неизвестном статусе соединения не будет. `NoCheck` — для CA без CRL и OCSP |
 | `AllowInsecureHttp` | `false` | HTTP без TLS, только для стенда |
 | `EnableRewrap` | `false` | Обновление обёрток после ротации. Только для задачи миграции |
 | `Keys:n:KeyId` | — | Логическое имя из политики |

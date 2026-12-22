@@ -34,3 +34,4 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
 | 5401–5413 | `OptionsValidationException` | Transit adapter |
 | 5414–5415 | `NotSupportedException`, `ArgumentException` | Transit adapter call |
+| 5416 | `OptionsValidationException` | Transit adapter, `CertificateRevocationMode` |

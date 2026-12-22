@@ -1,3 +1,5 @@
+using System.Security.Cryptography.X509Certificates;
+
 namespace Levante.Keyshift.Vault;
 
 /// <summary>Connection to a single Transit server. Read once at startup, except for the token file contents.</summary>
@@ -19,10 +21,17 @@ public sealed class VaultTransitOptions
     public TimeSpan TokenRefreshInterval { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// PEM file with root certificates. If set, the system store is not used. Certificate revocation is
-    /// not checked in that case.
+    /// PEM file with root certificates. If set, the system store is not used. The server must send its intermediate
+    /// certificates: they are never downloaded.
     /// </summary>
     public string? CaCertificateFile { get; set; }
+
+    /// <summary>
+    /// How to check that the server certificate and its intermediates are not revoked. By default the connection is
+    /// refused both for a revoked certificate and when the status cannot be determined, for example because the CA
+    /// publishes neither CRL nor OCSP. For such a CA set <see cref="X509RevocationMode.NoCheck"/> explicitly.
+    /// </summary>
+    public X509RevocationMode CertificateRevocationMode { get; set; } = X509RevocationMode.Online;
 
     /// <summary>Allows HTTP without TLS. Only for an isolated test environment.</summary>
     public bool AllowInsecureHttp { get; set; }
