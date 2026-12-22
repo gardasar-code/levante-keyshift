@@ -2,20 +2,22 @@
 
 # Architecture
 
-```text
-Application
-    |  IEnvelopeEncryptor / IEnvelopeMigrator
-    v
-+-------------------- Levante.Keyshift --------------------+
-|  Policies (purpose -> route)   Format (Wire v1)   Crypto  |
-+-----------------------------+----------------------------+
-                              |  IKeyWrappingProvider
-               +--------------+---------------+
-               v                              v
-     Levante.Keyshift.Vault          your own adapter
-               |
-               v
-     Transit (Vault / OpenBao)
+```mermaid
+flowchart TB
+    app["Application"]
+    subgraph core["Levante.Keyshift"]
+        direction LR
+        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM"]
+    end
+    port(["IKeyWrappingProvider"])
+    vault["Levante.Keyshift.Vault"]
+    own["Your own adapter"]
+    kms["Transit<br/>Vault / OpenBao"]
+    app -->|"IEnvelopeEncryptor<br/>IEnvelopeMigrator"| core
+    core --> port
+    port --> vault
+    port --> own
+    vault --> kms
 ```
 
 The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do not know about each other.
