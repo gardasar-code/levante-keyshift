@@ -71,10 +71,17 @@ public sealed class LeakTests
             Capture($"exception {error}");
         }
 
-        Assert.Contains(captured, static x => x.StartsWith("metric keyshift.vault.request.duration", StringComparison.Ordinal));
-        Assert.Contains(captured, static x => x.StartsWith("metric keyshift.vault.retries", StringComparison.Ordinal));
+        // Слушатели общие на процесс: параллельные тесты продолжают писать в список, поэтому проверяется снимок.
+        string[] snapshot;
+        lock (captured)
+        {
+            snapshot = [.. captured];
+        }
+
+        Assert.Contains(snapshot, static x => x.StartsWith("metric keyshift.vault.request.duration", StringComparison.Ordinal));
+        Assert.Contains(snapshot, static x => x.StartsWith("metric keyshift.vault.retries", StringComparison.Ordinal));
         string[] forbidden = ["marker", dataKey, TransitFixture.KeyName, System.Text.Encoding.ASCII.GetString(wrapped)];
-        Assert.All(captured, text => Assert.All(forbidden, x => Assert.DoesNotContain(x, text, StringComparison.Ordinal)));
+        Assert.All(snapshot, text => Assert.All(forbidden, x => Assert.DoesNotContain(x, text, StringComparison.Ordinal)));
     }
 
     private sealed class Observer<T>(Action<T> next) : IObserver<T>
