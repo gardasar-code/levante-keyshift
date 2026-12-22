@@ -36,9 +36,23 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
         _providers = [.. providers];
         _telemetry = telemetry;
         _logger = logger;
-        _current = PolicySnapshot.TryCreate(source.Load(), _providers, out var errors)
-            ?? throw new OptionsValidationException(nameof(KeyshiftOptions), typeof(KeyshiftOptions), errors);
+
+        // The subscription comes first, otherwise a change during the load would be lost. Its handler waits for the lock.
         _subscription = source.OnChange(Reload);
+        try
+        {
+            lock (_reloadGate)
+            {
+                _current = PolicySnapshot.TryCreate(source.Load(), _providers, out var errors)
+                    ?? throw new OptionsValidationException(nameof(KeyshiftOptions), typeof(KeyshiftOptions), errors);
+            }
+        }
+        catch
+        {
+            // Outside the lock: disposal waits for a running handler.
+            _subscription?.Dispose();
+            throw;
+        }
     }
 
     public PolicySnapshot Current => _current;

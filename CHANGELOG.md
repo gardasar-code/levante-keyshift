@@ -29,6 +29,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Fixed
 
+- **Policies:** a `KeyId` that starts with `{tenant}` is rejected at startup with `LKS5215`. Before, with a third-party
+  provider, data of tenants whose id starts with a digit was encrypted but could not be read (#32).
+- **Policies:** a configuration change made while the policy is loaded at startup is no longer lost (#32).
 - **Vault:** a Transit response with invalid UTF-8 or a lone surrogate gives the usual `KeyProviderException` with
   `ProviderRejected`. Before, the adapter let `InvalidOperationException` out, and part of the data key could stay on the
   stack uncleared. Found by fuzzing (#6).

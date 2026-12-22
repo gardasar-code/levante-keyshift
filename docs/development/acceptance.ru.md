@@ -6,7 +6,7 @@
 
 | Набор | Команда | Docker | Результат |
 |---|---|---|---|
-| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 256 на `net10.0` и `net11.0`: 255 прошли, 1 пропущен на macOS (чтение CRL) |
+| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 258 на `net10.0` и `net11.0`: 257 прошли, 1 пропущен на macOS (чтение CRL) |
 | Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 39 из 39 |
 | Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
 

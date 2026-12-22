@@ -28,6 +28,16 @@ public sealed class PolicySnapshotTests
         { "LKS5214", static x => x.Policies[0].Write!.ProviderId = "unknown" },
         { "LKS5214", static x => x.Policies[0].Read.Add(new RouteOptions { KeyId = "k" }) },
         { "LKS5215", static x => x.Policies[0].Write!.KeyId = "a/b" },
+
+        // Half of the tenants would get a name that starts with a letter and works, the rest would lose their data.
+        {
+            "LKS5215",
+            static x =>
+            {
+                x.Policies[0].Tenants.Mode = TenantMode.KeyTemplate;
+                x.Policies[0].Write!.KeyId = "{tenant}-key";
+            }
+        },
         { "LKS5216", static x => x.Policies[0].Write!.AlgorithmId = 2 },
     };
 

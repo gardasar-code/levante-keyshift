@@ -1,11 +1,14 @@
 using System.Diagnostics.Metrics;
+using Levante.Keyshift.Diagnostics;
 using Levante.Keyshift.Format;
+using Levante.Keyshift.Policies;
 using Levante.Keyshift.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
@@ -96,6 +99,31 @@ public sealed class PolicyReloadTests
         var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
         Assert.Contains("LKS5215", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Should_Apply_Change_When_Configuration_Changes_While_Initial_Policy_Is_Loaded()
+    {
+        using var host = CreateHost(out var configuration, out _);
+        Task? change = null;
+        var source = new KeyshiftOptionsSource(configuration, _ => change ??= ChangeWhileLoading());
+        using var policies = new PolicySnapshotHolder(
+            source,
+            host.Services.GetServices<IKeyWrappingProvider>(),
+            host.Services.GetRequiredService<KeyshiftTelemetry>(),
+            NullLogger<PolicySnapshotHolder>.Instance);
+
+        await change!;
+
+        Assert.Equal("key-b", policies.Current.ResolveWrite(TestKeyshift.Context).KeyId);
+
+        // The values are already read, and the constructor has not finished yet.
+        Task ChangeWhileLoading()
+        {
+            var task = Task.Run(() => Switch(configuration, ("kms-b", "key-b")), Ct);
+            SpinWait.SpinUntil(() => task.IsCompleted, TimeSpan.FromMilliseconds(200));
+            return task;
+        }
     }
 
     [Fact]
