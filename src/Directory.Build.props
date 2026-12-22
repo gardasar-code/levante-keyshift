@@ -18,7 +18,7 @@
     <RepositoryUrl>https://github.com/gardasar-code/levante-keyshift.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>encryption;envelope-encryption;crypto-agility;kms;vault;openbao;transit</PackageTags>
+    <PackageTags>encryption;envelope-encryption;cryptography;security;aes-gcm;key-management;key-rotation;crypto-agility;kms;hashicorp-vault;vault;openbao;transit</PackageTags>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
