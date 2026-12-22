@@ -1,6 +1,6 @@
 # Участие в разработке
 
-Нужны .NET SDK 10 и, для интеграционных тестов, Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/).
+Нужны .NET SDK 11 и runtime .NET 10 (тесты идут на обоих TFM), а для интеграционных тестов Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/).
 
 ```bash
 dotnet restore Levante.Keyshift.slnx
@@ -21,6 +21,9 @@ dotnet test --project tests/Tests.Package -c Release            # установ
 - Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
 - Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
 - Новый провайдер обязан проходить `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`.
+- Пакеты и их тесты собираются под `net10.0` и `net11.0`. Один TFM (`net10.0`) только у примеров, стенда Aspire,
+  бенчмарков и тестов пакетов: последние сами проверяют установку на обоих TFM. Код без `#if` по платформе: API
+  обоих TFM одинаков и описан одними `PublicAPI.*.txt`.
 - Тесты: xUnit v3, имена `Should_X_When_Y`, отдельный проект на каждый пакет и вид тестов.
 - Ключи и токены в тестах создаются на время прогона. Исключение — публичные ключи `tests/vectors`.
 
