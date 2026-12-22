@@ -64,6 +64,12 @@ migrates the record:
 dotnet run --project samples/Samples.AppHost
 ```
 
+Without Docker: a demo on the packages from nuget.org with in-memory KMSs instead of real ones.
+
+```bash
+dotnet run --project samples/Samples.PackageDemo
+```
+
 ## Platforms
 
 The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` dependencies follow the platform: 10.0.x

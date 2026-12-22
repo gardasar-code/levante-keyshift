@@ -64,6 +64,12 @@ Use(plaintext.Span);
 dotnet run --project samples/Samples.AppHost
 ```
 
+Без Docker: демо на пакетах из nuget.org, вместо настоящих KMS — KMS в памяти.
+
+```bash
+dotnet run --project samples/Samples.PackageDemo
+```
+
 ## Платформы
 
 Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для

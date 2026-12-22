@@ -66,6 +66,8 @@ jobs:
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
       - name: Install from a local feed (T17)
         run: dotnet test --project tests/Tests.Package -c Release --no-build
+      - name: Sample on the published packages
+        run: dotnet run --project samples/Samples.PackageDemo -c Release --no-build
       - name: SBOM
         run: build/sbom.sh artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
