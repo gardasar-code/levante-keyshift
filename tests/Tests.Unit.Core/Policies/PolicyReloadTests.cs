@@ -88,6 +88,7 @@ public sealed class PolicyReloadTests
         envelope = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
         Assert.Equal("kms-b", Text(envelope[EnvelopeReader.Read(envelope).ProviderId]));
         Assert.Equal("applied", reloads.LastMeasurement!.Tags["outcome"]);
+        Assert.Contains(logs.GetSnapshot(), static x => x is { Level: LogLevel.Information, Message: "Keyshift policy reloaded." });
     }
 
     [Fact]
@@ -124,6 +125,24 @@ public sealed class PolicyReloadTests
             SpinWait.SpinUntil(() => task.IsCompleted, TimeSpan.FromMilliseconds(200));
             return task;
         }
+    }
+
+    [Fact]
+    public void Should_Stop_Listening_To_Changes_When_Initial_Policy_Is_Invalid()
+    {
+        using var host = CreateHost(out var configuration, out _);
+        configuration["Policies:0:Write:KeyId"] = "a/b";
+        var loads = 0;
+        var source = new KeyshiftOptionsSource(configuration, _ => loads++);
+
+        Assert.Throws<OptionsValidationException>(() => new PolicySnapshotHolder(
+            source,
+            host.Services.GetServices<IKeyWrappingProvider>(),
+            host.Services.GetRequiredService<KeyshiftTelemetry>(),
+            NullLogger<PolicySnapshotHolder>.Instance));
+        configuration.Reload();
+
+        Assert.Equal(1, loads);
     }
 
     [Fact]

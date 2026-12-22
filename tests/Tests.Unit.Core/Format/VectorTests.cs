@@ -44,6 +44,24 @@ public sealed class VectorTests
     }
 
     [Fact]
+    public void Should_Clear_Output_And_Explain_Refusal_When_Tag_Does_Not_Match()
+    {
+        var (_, kek, valid) = Vector.Samples[0];
+        byte[] envelope = [.. valid];
+        var layout = EnvelopeReader.Read(envelope);
+        using var key = Unwrap(kek, envelope[layout.WrappedKey]);
+        envelope[layout.Tag.Start.Value] ^= 1;
+        var plaintext = new byte[envelope[layout.Ciphertext].Length];
+        Array.Fill(plaintext, (byte)0xAA);
+
+        var error = Assert.Throws<EnvelopeAuthenticationException>(() => EnvelopeCipher.Open(
+            key, AssociatedData.Create(Vector.Context, layout.AlgorithmId), envelope, layout, plaintext));
+
+        Assert.Contains("authentication failed", error.Message, StringComparison.Ordinal);
+        Assert.All(plaintext, static x => Assert.Equal(0, x));
+    }
+
+    [Fact]
     public void Should_Reproduce_Vector_Bytes_When_Writing_With_Fixed_Key_And_Nonce()
     {
         var (providerId, kek, expected) = Vector.Samples[0];

@@ -97,6 +97,51 @@ public sealed class PolicySnapshotTests
     }
 
     [Fact]
+    public void Should_Name_Route_In_Error_When_It_Is_Invalid()
+    {
+        var options = new KeyshiftOptions();
+        TestKeyshift.WriteToA(options);
+        options.Policies.Add(new PolicyOptions { Purpose = "other", Write = new RouteOptions { ProviderId = "kms-a", KeyId = "a/b" } });
+        options.Policies[1].Read.Add(new RouteOptions { ProviderId = "kms-a", KeyId = "a/b" });
+
+        Assert.Null(PolicySnapshot.TryCreate(options, Providers, out var errors));
+
+        Assert.Contains(errors, static x => x.StartsWith("LKS5215: Policies[1].Write.KeyId", StringComparison.Ordinal));
+        Assert.Contains(errors, static x => x.StartsWith("LKS5215: Policies[1].Read[0].KeyId", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Should_Allow_Only_Empty_Data_When_Size_Limit_Is_Zero()
+    {
+        var snapshot = Create(static policy => policy.MaxPlaintextSize = 0);
+
+        Assert.Equal(TestKeyshift.Key, snapshot.ResolveWrite(TestKeyshift.Context, 0).KeyId);
+        var error = Assert.Throws<KeyshiftPolicyException>(() => snapshot.ResolveWrite(TestKeyshift.Context, 1));
+        Assert.Contains("data size exceeds", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Explain_Refusal_When_Context_Is_Unknown_Or_Not_Created()
+    {
+        var snapshot = Create(static _ => { });
+        var unknown = EncryptionContext.Create(TestKeyshift.Tenant, "unknown", "r");
+
+        var refused = Assert.Throws<KeyshiftPolicyException>(() => snapshot.ResolveWrite(unknown));
+        var invalid = Assert.Throws<ArgumentException>(() => snapshot.ResolveWrite(default));
+
+        Assert.Contains("the context is not allowed", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("LKS5004", invalid.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Reuse_Route_When_Key_Does_Not_Depend_On_Tenant()
+    {
+        var snapshot = Create(static _ => { });
+
+        Assert.Same(snapshot.ResolveWrite(TestKeyshift.Context), snapshot.ResolveWrite(TestKeyshift.Context));
+    }
+
+    [Fact]
     public void Should_Hide_Key_Name_When_Route_Is_Converted_To_String()
     {
         var route = Create(static _ => { }).ResolveWrite(TestKeyshift.Context);

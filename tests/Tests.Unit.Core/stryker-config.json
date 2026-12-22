@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "project": "Keyshift.csproj",
+    "test-runner": "mtp",
+    "target-framework": "net10.0",
+    "configuration": "Release",
+    "mutate": ["**/Format/**/*.cs", "**/Crypto/**/*.cs", "**/Policies/**/*.cs"],
+    "reporters": ["json", "cleartext", "markdown"],
+    "thresholds": { "high": 95, "low": 92, "break": 90 }
+  }
+}
