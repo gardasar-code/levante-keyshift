@@ -34,8 +34,17 @@ while (true)
 }
 ```
 
-`TryReplaceAsync` must compare the revision in the storage itself. An unconditional write will overwrite a change made during
-the migration. If the process crashes before saving, the previous record stays intact; just retry.
+`TryReplaceAsync` must compare the revision in the storage itself, for example in PostgreSQL:
+
+```sql
+UPDATE records SET envelope = $3, revision = revision + 1 WHERE id = $1 AND revision = $2
+```
+
+One updated row means success, zero means a conflict. The application must increase the revision on every write too. At
+`REPEATABLE READ` and `SERIALIZABLE` a conflict arrives as error `40001` instead: roll back and read the record again. Do not
+keep a transaction open while calling the KMS.
+
+An unconditional write will overwrite a change made during the migration. If the process crashes before saving, the previous record stays intact; just retry.
 
 | Result | What changed |
 |---|---|

@@ -82,6 +82,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Tests
 
+- **Migration:** checked on PostgreSQL transactions and with the source KMS container stopped halfway (#10).
 - **Mutations:** Stryker.NET checks the tests of the format, cryptography and policies. CI fails when the score is below
   90% (#6).
 - **Fuzzing:** AFL++ targets for the envelope and Transit responses, compared with the reference protobuf and JSON
