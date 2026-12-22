@@ -1,12 +1,12 @@
 # Приёмка
 
-Прогон 22 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 10.0.405, Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
+Прогон 22 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 и 11.0.1), Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
 
 | Набор | Команда | Docker | Результат |
 |---|---|---|---|
-| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 240 из 240 |
+| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 240 из 240 на `net10.0` и `net11.0` |
 | Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 37 из 37 |
-| Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 5 из 5 |
+| Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
 
 Перед проверкой пакетов нужен `dotnet pack`. Один пункт можно запустить так: `-- --filter-trait "Acceptance=T10"`.
 
@@ -28,7 +28,7 @@
 | T14 | Смена политики под нагрузкой, отказ невалидной | `PolicyReloadTests` |
 | T15 | Нет маркеров в журналах, метриках, спанах, исключениях; буферы обнулены | `TelemetryTests`, `LeakTests`, `SensitiveBufferTests`, `SecretKeyTests` |
 | T16 | Роль приложения не управляет ключами, без `encrypt` запись не проходит | `AccessTests` на реальных серверах |
-| T17 | Установка из локального feed, чтение в новом процессе | `CleanInstallTests` |
+| T17 | Установка из локального feed на `net10.0` и `net11.0`, чтение в новом процессе | `CleanInstallTests` |
 | T18 | Сбой до сохранения: прежняя запись цела | `EnvelopeMigratorTests` |
 
 ## Сверх T01–T18

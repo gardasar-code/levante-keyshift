@@ -8,9 +8,11 @@ public sealed class CleanInstallTests : IDisposable
 
     public void Dispose() => _directory.Delete(recursive: true);
 
-    [Fact]
+    [Theory]
     [Trait("Acceptance", "T17")]
-    public async Task Should_Read_Old_Record_When_Process_Is_Restarted()
+    [InlineData("net10.0", "10.0.16")]
+    [InlineData("net11.0", "11.0.1")]
+    public async Task Should_Read_Old_Record_When_Process_Is_Restarted(string framework, string extensionsVersion)
     {
         var ct = TestContext.Current.CancellationToken;
         await WriteAsync("nuget.config", $"""
@@ -30,7 +32,7 @@ public sealed class CleanInstallTests : IDisposable
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <OutputType>Exe</OutputType>
-                <TargetFramework>net10.0</TargetFramework>
+                <TargetFramework>{framework}</TargetFramework>
                 <ImplicitUsings>enable</ImplicitUsings>
                 <Nullable>enable</Nullable>
                 <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -39,7 +41,7 @@ public sealed class CleanInstallTests : IDisposable
                 <PackageReference Include="Levante.Keyshift" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Vault" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Testing" Version="{PackageFeed.Version}" />
-                <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+                <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="{extensionsVersion}" />
               </ItemGroup>
             </Project>
             """);

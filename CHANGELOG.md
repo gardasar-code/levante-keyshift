@@ -10,6 +10,9 @@ KMS независимы. Правила ведения журнала — в [C
 
 ### Добавлено
 
+- **Платформы:** пакеты собраны под `net10.0` и `net11.0`. Для `net11.0` зависимости `Microsoft.Extensions.*` из
+  линейки 11.0.x, а `Options`, `DependencyInjection.Abstractions` и `Logging.Abstractions` не подключаются: в .NET 11
+  они входят в платформу (#11).
 - **Формат:** Wire v1 с префиксом `4B 53 01 00`, строгим разбором и key commitment.
 - **Шифрование:** `IEnvelopeEncryptor` и `IEnvelopeMigrator`, политики по `purpose`, атомарная смена политики.
 - **Vault:** адаптер Transit для HashiCorp Vault и OpenBao.
@@ -28,6 +31,7 @@ KMS независимы. Правила ведения журнала — в [C
 
 ### Сборка
 
+- **SDK:** сборка на .NET SDK 11. Быстрые тесты и тесты пакетов идут на обоих TFM (#11).
 - **Версии:** версию пакетов вычисляет MinVer по тегу `vX.Y.Z[-prerelease]`. Между тегами собирается
   `X.Y.Z-alpha.0.<высота>` (#4).
 - **Пакеты:** package validation на каждом `dotnet pack`. SBOM CycloneDX для каждого пакета (`build/sbom.sh`) (#4).

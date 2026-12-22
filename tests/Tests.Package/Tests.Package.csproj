@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Один TFM: проверяемые TFM задаёт сам тест в чистом проекте. -->
+    <TargetFrameworks />
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
   <!-- Проверяет собранные nupkg, поэтому намеренно не ссылается на проекты src. -->
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
