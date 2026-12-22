@@ -22,7 +22,22 @@ KMS независимы. Правила ведения журнала — в [C
 
 ### Документация
 
+- **Выпуск:** порядок выпуска, проверки workflow и разовая настройка nuget.org и GitHub —
+  [docs/development/release.md](docs/development/release.md) (#4).
 - **Vault:** пример Vault Agent с AppRole, разделы о TLS и namespaces (#1).
+
+### Сборка
+
+- **Версии:** версию пакетов вычисляет MinVer по тегу `vX.Y.Z[-prerelease]`. Между тегами собирается
+  `X.Y.Z-alpha.0.<высота>` (#4).
+- **Пакеты:** package validation на каждом `dotnet pack`. SBOM CycloneDX для каждого пакета (`build/sbom.sh`) (#4).
+
+### CI и инфраструктура
+
+- **Выпуск:** workflow `release.yml` по тегу: гейты (тег на `main`, раздел CHANGELOG, пустой `PublicAPI.Unshipped`
+  у стабильной версии), полный набор тестов, аттестация происхождения, публикация в nuget.org через Trusted Publishing
+  после подтверждения владельцем, GitHub Release с текстом из CHANGELOG (#4).
+- **CI:** SBOM в артефактах каждого прогона, полная история git для MinVer (#4).
 
 ### Тесты
 
