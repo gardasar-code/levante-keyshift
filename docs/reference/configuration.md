@@ -18,7 +18,7 @@ Applied without a restart. An error at startup stops the host; an error on reloa
 A route is a `ProviderId`, `KeyId` and `AlgorithmId` (default 1, AES-256-GCM). It is compared as a whole: two allowed
 routes do not allow combining the provider of one with the key of the other.
 
-In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replaced with the 32 hexadecimal digits of the TenantId.
+In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replaced with the 32 hexadecimal digits of the TenantId. It cannot come first: a name must start with a letter.
 
 > **Do not change the write route until the old one has been added to `Read`.** Otherwise existing records will no longer be readable.
 

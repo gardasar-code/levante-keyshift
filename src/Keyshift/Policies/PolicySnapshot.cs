@@ -180,7 +180,8 @@ internal sealed class PolicySnapshot
             failures.Add($"LKS5214: {path}.ProviderId is not registered.");
         }
 
-        if (!EnvelopeFormat.IsValidId(KeyRoute.Substitute(route.KeyId, Guid.AllBitsSet)))
+        // The sample tenant starts with a digit: a name that is valid for it is valid for every tenant.
+        if (!EnvelopeFormat.IsValidId(KeyRoute.Substitute(route.KeyId, Guid.Empty)))
         {
             failures.Add($"LKS5215: {path}.KeyId does not match [a-z][a-z0-9-]{{0,62}} after tenant substitution.");
         }

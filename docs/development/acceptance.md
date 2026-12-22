@@ -6,7 +6,7 @@ Run on 22 December 2026: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 
 
 | Suite | Command | Docker | Result |
 |---|---|---|---|
-| Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 256 on `net10.0` and `net11.0`: 255 passed, 1 skipped on macOS (reading a CRL) |
+| Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 258 on `net10.0` and `net11.0`: 257 passed, 1 skipped on macOS (reading a CRL) |
 | Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 39 of 39 |
 | Packages | `dotnet test --project tests/Tests.Package -c Release` | No | 8 of 8 |
 
