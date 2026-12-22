@@ -43,7 +43,7 @@
         - href: ../../docs/architecture/decisions/adr-017-strict-hybrid-tls.md
           name: "ADR-017. Mandatory hybrid TLS to the KMS"
         - href: ../../docs/architecture/decisions/adr-018-batch-operations.md
-          name: "ADR-018. Batch operations for migration"
+          name: "ADR-018. Batch operations"
 - name: Reference
   expanded: true
   items:

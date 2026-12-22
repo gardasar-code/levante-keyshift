@@ -21,6 +21,6 @@
 | [015](adr-015-token-in-memory.md) | The Vault token stays a string | Accepted |
 | [016](adr-016-local-route-check.md) | Local check of policy routes | Proposed |
 | [017](adr-017-strict-hybrid-tls.md) | Mandatory hybrid TLS to the KMS | Proposed |
-| [018](adr-018-batch-operations.md) | Batch operations for migration | Proposed |
+| [018](adr-018-batch-operations.md) | Batch operations | Proposed |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.

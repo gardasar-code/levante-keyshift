@@ -43,7 +43,7 @@
         - href: ../../../docs/architecture/decisions/adr-017-strict-hybrid-tls.ru.md
           name: "ADR-017. Обязательный гибридный TLS до KMS"
         - href: ../../../docs/architecture/decisions/adr-018-batch-operations.ru.md
-          name: "ADR-018. Пакетные операции для миграции"
+          name: "ADR-018. Пакетные операции"
 - name: Справочник
   expanded: true
   items:
