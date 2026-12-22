@@ -3,7 +3,7 @@ using Levante.Keyshift.Policies;
 
 namespace Levante.Keyshift;
 
-/// <summary>Вызовы провайдера с проверкой его ответов. Провайдер может быть сторонним, поэтому ему не доверяют.</summary>
+/// <summary>Provider calls with validation of their responses. The provider may be third-party, so it is not trusted.</summary>
 internal static class ProviderCalls
 {
     public static Task<byte[]> WrapAsync(
@@ -33,7 +33,7 @@ internal static class ProviderCalls
                     return key.HasValue
                         ? key
                         : throw new KeyProviderException(
-                            KeyshiftErrorCode.ProviderRejected, "провайдер не вернул ключ данных.");
+                            KeyshiftErrorCode.ProviderRejected, "the provider did not return a data key.");
                 }
                 catch
                 {
@@ -66,7 +66,7 @@ internal static class ProviderCalls
     private static bool IsValidWrappedKey(int length) => length is > 0 and <= EnvelopeFormat.MaxWrappedKeySize;
 
     private static KeyProviderException InvalidWrappedKey() =>
-        new(KeyshiftErrorCode.ProviderRejected, "провайдер вернул обёртку недопустимой длины.");
+        new(KeyshiftErrorCode.ProviderRejected, "the provider returned a wrapped key of invalid length.");
 
     private static async Task<T> GuardAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
@@ -86,14 +86,14 @@ internal static class ProviderCalls
         catch (OperationCanceledException exception)
         {
             throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderTimeout, "провайдер прервал операцию.", isTransient: true, exception);
+                KeyshiftErrorCode.ProviderTimeout, "the provider aborted the operation.", isTransient: true, exception);
         }
-#pragma warning disable CA1031 // Граница доверия: любое исключение адаптера приводится к общей иерархии.
+#pragma warning disable CA1031 // Trust boundary: any adapter exception is mapped to the common hierarchy.
         catch (Exception exception)
 #pragma warning restore CA1031
         {
             throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderRejected, "непредвиденный сбой провайдера.", innerException: exception);
+                KeyshiftErrorCode.ProviderRejected, "unexpected provider failure.", innerException: exception);
         }
     }
 }

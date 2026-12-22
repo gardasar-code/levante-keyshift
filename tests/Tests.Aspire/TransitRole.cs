@@ -3,7 +3,7 @@ using Levante.Keyshift.Vault;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>Собственный ключ теста на одном сервере, политика и файл токена.</summary>
+/// <summary>The test's own key on one server, policy and token file.</summary>
 internal sealed class TransitRole : IDisposable
 {
     public const string KeyId = "profile-key";

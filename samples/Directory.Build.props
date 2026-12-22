@@ -5,7 +5,7 @@
     <AssemblyName>$(Company).Keyshift.$(MSBuildProjectName)</AssemblyName>
     <RootNamespace>$(AssemblyName)</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- CA2007: у консольных примеров нет контекста синхронизации. -->
+    <!-- CA2007: console samples have no synchronization context. -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>
   </PropertyGroup>
 </Project>

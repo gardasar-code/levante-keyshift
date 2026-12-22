@@ -1,34 +1,34 @@
 namespace Levante.Keyshift;
 
-/// <summary>Порт KMS: защищает ключ данных ключом, который никогда не покидает KMS.</summary>
+/// <summary>KMS port: protects a data key with a key that never leaves the KMS.</summary>
 /// <remarks>
-/// <para>Реализация обязана быть потокобезопасной и сообщать об отказах через <see cref="KeyProviderException"/>
-/// или <see cref="KeyshiftOverloadedException"/>. Отмена вызывающего кода пробрасывается как
+/// <para>Implementations must be thread-safe and report failures via <see cref="KeyProviderException"/>
+/// or <see cref="KeyshiftOverloadedException"/>. Cancellation by the caller propagates as
 /// <see cref="OperationCanceledException"/>.</para>
-/// <para>Соответствие проверяют контрактные тесты из пакета <c>Levante.Keyshift.Testing</c>.</para>
+/// <para>Conformance is verified by the contract tests from the <c>Levante.Keyshift.Testing</c> package.</para>
 /// </remarks>
 public interface IKeyWrappingProvider
 {
-    /// <summary>Стабильное логическое имя, ASCII <c>[a-z][a-z0-9-]{0,62}</c>. Записывается в контейнер.</summary>
+    /// <summary>Stable logical name, ASCII <c>[a-z][a-z0-9-]{0,62}</c>. Written to the container.</summary>
     string ProviderId { get; }
 
-    /// <summary>Возможности. Не меняются за время жизни экземпляра.</summary>
+    /// <summary>Capabilities. Do not change over the lifetime of the instance.</summary>
     ProviderCapabilities Capabilities { get; }
 
-    /// <summary>Оборачивает ключ данных.</summary>
-    /// <param name="dataKey">Ключ данных. Принадлежит вызывающему коду.</param>
-    /// <param name="context">Логический ключ и привязка к контексту.</param>
-    /// <param name="cancellationToken">Отмена.</param>
-    /// <returns>Непрозрачная обёртка, 1–16384 байт.</returns>
-    /// <exception cref="KeyshiftException">KMS отказал или недоступен.</exception>
+    /// <summary>Wraps a data key.</summary>
+    /// <param name="dataKey">Data key. Owned by the caller.</param>
+    /// <param name="context">Logical key and context binding.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>Opaque wrapped key, 1–16384 bytes.</returns>
+    /// <exception cref="KeyshiftException">The KMS refused or is unavailable.</exception>
     Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default);
 
-    /// <summary>Раскрывает обёртку и записывает ключ в <paramref name="destination"/>.</summary>
-    /// <param name="wrappedKey">Обёртка из контейнера.</param>
-    /// <param name="destination">Пустой ключ, который провайдер заполняет через <see cref="SecretKey.Import"/>.</param>
-    /// <param name="context">Логический ключ и привязка к контексту.</param>
-    /// <param name="cancellationToken">Отмена.</param>
-    /// <exception cref="KeyshiftException">KMS отказал или недоступен.</exception>
+    /// <summary>Unwraps a wrapped key and writes the key to <paramref name="destination"/>.</summary>
+    /// <param name="wrappedKey">Wrapped key from the container.</param>
+    /// <param name="destination">Empty key that the provider fills via <see cref="SecretKey.Import"/>.</param>
+    /// <param name="context">Logical key and context binding.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <exception cref="KeyshiftException">The KMS refused or is unavailable.</exception>
     Task UnwrapAsync(
         ReadOnlyMemory<byte> wrappedKey,
         SecretKey destination,
@@ -36,58 +36,58 @@ public interface IKeyWrappingProvider
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Переводит обёртку на последнюю версию того же ключа. Вызывается, только если объявлена возможность
+    /// Moves a wrapped key to the latest version of the same key. Called only if the provider declares the capability
     /// <see cref="ProviderCapabilities.Rewrap"/>.
     /// </summary>
-    /// <param name="wrappedKey">Обёртка из контейнера.</param>
-    /// <param name="context">Логический ключ и привязка к контексту.</param>
-    /// <param name="cancellationToken">Отмена.</param>
-    /// <returns>Новая обёртка или признак того, что версия уже последняя.</returns>
-    /// <exception cref="KeyshiftException">KMS отказал или недоступен.</exception>
-    /// <exception cref="NotSupportedException">Провайдер не поддерживает операцию.</exception>
+    /// <param name="wrappedKey">Wrapped key from the container.</param>
+    /// <param name="context">Logical key and context binding.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The new wrapped key, or an indication that the version is already the latest.</returns>
+    /// <exception cref="KeyshiftException">The KMS refused or is unavailable.</exception>
+    /// <exception cref="NotSupportedException">The provider does not support the operation.</exception>
     Task<RewrapResult> RewrapAsync(
         ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("LKS5104: провайдер не поддерживает обновление обёртки.");
+        throw new NotSupportedException("LKS5104: the provider does not support rewrapping.");
 }
 
-/// <summary>Возможности провайдера.</summary>
+/// <summary>Provider capabilities.</summary>
 [Flags]
 public enum ProviderCapabilities
 {
-    /// <summary>Только обёртывание и раскрытие.</summary>
+    /// <summary>Wrap and unwrap only.</summary>
     None = 0,
 
-    /// <summary>Поддерживается <see cref="IKeyWrappingProvider.RewrapAsync"/>.</summary>
+    /// <summary><see cref="IKeyWrappingProvider.RewrapAsync"/> is supported.</summary>
     Rewrap = 1,
 
-    /// <summary>Провайдер учитывает <see cref="WrapContext.Binding"/>.</summary>
+    /// <summary>The provider honors <see cref="WrapContext.Binding"/>.</summary>
     ContextBinding = 2,
 
-    /// <summary>Зарезервировано для пакетных операций. В V1 ядро эту возможность не использует.</summary>
+    /// <summary>Reserved for batch operations. The V1 core does not use this capability.</summary>
     Batch = 4,
 }
 
-/// <summary>Параметры обёртывания.</summary>
-/// <param name="KeyId">Логическое имя ключа, уже проверенное политикой.</param>
+/// <summary>Wrapping parameters.</summary>
+/// <param name="KeyId">Logical key name, already validated by the policy.</param>
 /// <param name="Binding">
-/// Привязка к контексту: SHA-256 канонического AAD. Пусто, если провайдер не объявил
+/// Context binding: SHA-256 of the canonical AAD. Empty if the provider does not declare
 /// <see cref="ProviderCapabilities.ContextBinding"/>.
 /// </param>
 public readonly record struct WrapContext(string KeyId, ReadOnlyMemory<byte> Binding = default)
 {
-    /// <summary>Возвращает постоянную строку: имена ключей не должны попадать в журналы.</summary>
+    /// <summary>Returns a constant string: key names must not reach logs.</summary>
     public override string ToString() => nameof(WrapContext);
 }
 
-/// <summary>Результат обновления обёртки.</summary>
-/// <param name="IsChanged"><see langword="false"/>, если обёртка уже использует последнюю версию ключа.</param>
-/// <param name="WrappedKey">Новая обёртка. Пусто, если изменений нет.</param>
+/// <summary>Rewrap result.</summary>
+/// <param name="IsChanged"><see langword="false"/> if the wrapped key already uses the latest key version.</param>
+/// <param name="WrappedKey">The new wrapped key. Empty if nothing changed.</param>
 public readonly record struct RewrapResult(bool IsChanged, ReadOnlyMemory<byte> WrappedKey)
 {
-    /// <summary>Обёртка уже использует последнюю версию ключа.</summary>
+    /// <summary>The wrapped key already uses the latest key version.</summary>
     public static RewrapResult Unchanged => default;
 
-    /// <summary>Обёртка обновлена.</summary>
-    /// <param name="wrappedKey">Новая обёртка.</param>
+    /// <summary>The wrapped key was updated.</summary>
+    /// <param name="wrappedKey">The new wrapped key.</param>
     public static RewrapResult Changed(ReadOnlyMemory<byte> wrappedKey) => new(true, wrappedKey);
 }

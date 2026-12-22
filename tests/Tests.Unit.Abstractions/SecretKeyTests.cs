@@ -83,7 +83,7 @@ public sealed class SecretKeyTests
                     }
                     catch (ObjectDisposedException)
                     {
-                        // Ожидаемое завершение: ключ освобождён между чтениями.
+                        // Expected termination: the key was disposed between reads.
                     }
                 },
                 ct);

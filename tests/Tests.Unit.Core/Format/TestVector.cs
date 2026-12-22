@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Levante.Keyshift.Tests.Unit.Core.Format;
 
-/// <summary>Эталон, прочитанный независимо от генератора.</summary>
+/// <summary>Test vector read independently of the generator.</summary>
 internal sealed class TestVector
 {
     private readonly JsonElement _root;

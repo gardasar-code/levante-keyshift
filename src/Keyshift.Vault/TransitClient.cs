@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace Levante.Keyshift.Vault;
 
 /// <summary>
-/// HTTP-транспорт одного провайдера: ограничение нагрузки, токен, единственный цикл повторов и перевод ошибок.
+/// HTTP transport of a single provider: load limiting, token, a single retry loop and error translation.
 /// </summary>
 internal sealed class TransitClient : IDisposable
 {
@@ -34,12 +34,12 @@ internal sealed class TransitClient : IDisposable
         _http = new HttpMessageInvoker(CreateHandler(options));
     }
 
-    /// <summary>Выполняет операцию Transit и возвращает тело успешного ответа.</summary>
-    /// <param name="operation">encrypt, decrypt или rewrap.</param>
-    /// <param name="keyName">Имя ключа из настроек.</param>
-    /// <param name="request">Тело запроса. Принадлежит вызывающему коду.</param>
-    /// <param name="cancellationToken">Отмена вызывающего кода.</param>
-    /// <exception cref="KeyshiftException">Сервер отказал, недоступен или очередь заполнена.</exception>
+    /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="keyName">Key name from the options.</param>
+    /// <param name="request">Request body. Owned by the caller.</param>
+    /// <param name="cancellationToken">Cancellation by the caller.</param>
+    /// <exception cref="KeyshiftException">The server refused or is unavailable, or the queue is full.</exception>
     public async Task<SensitiveBytes> SendAsync(
         string operation, string keyName, SensitiveBytes request, CancellationToken cancellationToken)
     {
@@ -62,7 +62,7 @@ internal sealed class TransitClient : IDisposable
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderTimeout, "KMS не ответил за отведённое время.", isTransient: true, exception);
+                KeyshiftErrorCode.ProviderTimeout, "the KMS did not respond within the allotted time.", isTransient: true, exception);
         }
     }
 
@@ -81,7 +81,7 @@ internal sealed class TransitClient : IDisposable
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             MaxConnectionsPerServer = options.MaxConcurrency,
 
-            // Без распространителя HttpClient не создаёт активность с адресом запроса, а в нём есть имя ключа.
+            // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
             ActivityHeadersPropagator = null,
         };
         if (options.CaCertificateFile is { } file)
@@ -101,13 +101,13 @@ internal sealed class TransitClient : IDisposable
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
         or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
 
-    /// <summary>400 не уточняется: сервер одинаково отвечает на отзыв версии, подмену и чужой контекст.</summary>
+    /// <summary>400 is not refined: the server answers a revoked version, tampering and a foreign context alike.</summary>
     private static KeyProviderException CreateFailure(HttpStatusCode status) => (int)status switch
     {
-        403 or 404 => new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "ключ недоступен."),
+        403 or 404 => new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "the key is unavailable."),
         429 or >= 500 => new KeyProviderException(
-            KeyshiftErrorCode.ProviderUnavailable, "KMS временно недоступен.", isTransient: true),
-        _ => new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "KMS отклонил запрос."),
+            KeyshiftErrorCode.ProviderUnavailable, "the KMS is temporarily unavailable.", isTransient: true),
+        _ => new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the KMS rejected the request."),
     };
 
     private async Task EnterAsync(CancellationToken cancellationToken)
@@ -138,7 +138,7 @@ internal sealed class TransitClient : IDisposable
 
             if (attempt.Status == HttpStatusCode.Forbidden && !isTokenRefreshed)
             {
-                // С тем же токеном запрос не повторяется: ответ был бы прежним.
+                // The request is not retried with the same token: the response would be the same.
                 isTokenRefreshed = true;
                 if (_tokens.TryRefresh(token))
                 {
@@ -165,7 +165,7 @@ internal sealed class TransitClient : IDisposable
 
     private TimeSpan GetDelay(int retry, TimeSpan? retryAfter)
     {
-#pragma warning disable CA5394 // Jitter распределяет нагрузку и не связан с криптографией.
+#pragma warning disable CA5394 // Jitter spreads the load and is unrelated to cryptography.
         var delay = _options.RetryBaseDelay * Math.Pow(2, retry) * Random.Shared.NextDouble();
 #pragma warning restore CA5394
         return retryAfter > delay ? retryAfter.Value : delay;
@@ -198,7 +198,7 @@ internal sealed class TransitClient : IDisposable
             var error = (exception as HttpRequestException)?.HttpRequestError;
             return new Attempt(
                 Failure: new KeyProviderException(
-                    KeyshiftErrorCode.ProviderUnavailable, "не удалось выполнить запрос к KMS.", isTransient: true, exception),
+                    KeyshiftErrorCode.ProviderUnavailable, "the request to the KMS failed.", isTransient: true, exception),
                 IsRetryable: error is HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded);
         }
         finally
@@ -230,10 +230,10 @@ internal sealed class TransitClient : IDisposable
         var declared = content.Headers.ContentLength;
         if (declared > MaxResponseSize)
         {
-            throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "ответ KMS слишком велик.");
+            throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the KMS response is too large.");
         }
 
-        // Лишний байт показывает, что тело длиннее допустимого.
+        // The extra byte shows that the body is longer than allowed.
         var buffer = new byte[(int)(declared ?? MaxResponseSize) + 1];
         try
         {
@@ -244,7 +244,7 @@ internal sealed class TransitClient : IDisposable
                     buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
                 return length < buffer.Length
                     ? new SensitiveBytes(buffer, length)
-                    : throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "ответ KMS слишком велик.");
+                    : throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the KMS response is too large.");
             }
         }
         catch

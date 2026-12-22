@@ -6,10 +6,10 @@ using System.Text;
 namespace Levante.Keyshift.Testing;
 
 /// <summary>
-/// Тестовый KMS на AES-256-GCM с версиями ключей, привязкой к контексту и обновлением обёртки. Ключи хранятся в памяти
-/// процесса. Не для production.
+/// Test KMS on AES-256-GCM with key versions, context binding and rewrapping. Keys are kept in process memory.
+/// Not for production.
 /// </summary>
-/// <param name="providerId">Имя провайдера.</param>
+/// <param name="providerId">Provider name.</param>
 public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider
 {
     private const int KeySize = 32;
@@ -26,34 +26,34 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
     /// <inheritdoc/>
     public ProviderCapabilities Capabilities => ProviderCapabilities.Rewrap | ProviderCapabilities.ContextBinding;
 
-    /// <summary>Добавляет ключ со случайным значением.</summary>
-    /// <param name="keyId">Логическое имя ключа.</param>
-    /// <returns>Этот же провайдер.</returns>
+    /// <summary>Adds a key with a random value.</summary>
+    /// <param name="keyId">Logical key name.</param>
+    /// <returns>This provider.</returns>
     public InMemoryKeyWrappingProvider AddKey(string keyId) => AddKey(keyId, RandomNumberGenerator.GetBytes(KeySize));
 
-    /// <summary>Добавляет ключ с заданным значением, например чтобы пережить перезапуск тестового процесса.</summary>
-    /// <param name="keyId">Логическое имя ключа.</param>
-    /// <param name="keyMaterial">Ровно 32 байта.</param>
-    /// <returns>Этот же провайдер.</returns>
-    /// <exception cref="ArgumentException">Ключ уже существует или имеет неверную длину.</exception>
+    /// <summary>Adds a key with the given value, for example to survive a test process restart.</summary>
+    /// <param name="keyId">Logical key name.</param>
+    /// <param name="keyMaterial">Exactly 32 bytes.</param>
+    /// <returns>This provider.</returns>
+    /// <exception cref="ArgumentException">The key already exists or has an invalid length.</exception>
     public InMemoryKeyWrappingProvider AddKey(string keyId, ReadOnlySpan<byte> keyMaterial)
     {
         if (keyMaterial.Length != KeySize)
         {
-            throw new ArgumentException("LKS5301: ключ тестового KMS должен занимать ровно 32 байта.", nameof(keyMaterial));
+            throw new ArgumentException("LKS5301: a test KMS key must be exactly 32 bytes.", nameof(keyMaterial));
         }
 
         return _keys.TryAdd(keyId, [keyMaterial.ToArray()])
             ? this
-            : throw new ArgumentException("LKS5302: ключ с таким именем уже существует.", nameof(keyId));
+            : throw new ArgumentException("LKS5302: a key with this name already exists.", nameof(keyId));
     }
 
-    /// <summary>Создаёт новую версию ключа. Старые версии остаются доступны для чтения.</summary>
-    /// <param name="keyId">Логическое имя ключа.</param>
+    /// <summary>Creates a new key version. Old versions remain available for reading.</summary>
+    /// <param name="keyId">Logical key name.</param>
     public void RotateKey(string keyId) =>
         _keys.AddOrUpdate(
             keyId,
-            static _ => throw new KeyNotFoundException("LKS5303: ключ не существует."),
+            static _ => throw new KeyNotFoundException("LKS5303: the key does not exist."),
             static (_, versions) => [.. versions, RandomNumberGenerator.GetBytes(KeySize)]);
 
     /// <inheritdoc/>
@@ -93,7 +93,7 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
         [.. Encoding.UTF8.GetBytes(context.KeyId), 0, .. context.Binding.Span];
 
     private static KeyProviderException Rejected() =>
-        new(KeyshiftErrorCode.ProviderRejected, "тестовый KMS отклонил обёртку.");
+        new(KeyshiftErrorCode.ProviderRejected, "the test KMS rejected the wrapped key.");
 
     private byte[] Wrap(SecretKey dataKey, WrapContext context)
     {
@@ -151,5 +151,5 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
     private byte[][] GetVersions(string keyId) =>
         _keys.TryGetValue(keyId, out var versions)
             ? versions
-            : throw new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "ключ недоступен в тестовом KMS.");
+            : throw new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "the key is unavailable in test KMS.");
 }

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Provider-independent envelope encryption and key migration for .NET. / Envelope encryption и миграция ключей, не зависящие от KMS.</Description>
+    <Description>Provider-independent envelope encryption and key migration for .NET.</Description>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
-    <!-- RS0026: перегрузки EncryptAsync различаются обязательным параметром destination, неоднозначности нет. -->
+    <!-- RS0026: EncryptAsync overloads differ by the required destination parameter; there is no ambiguity. -->
     <NoWarn>$(NoWarn);RS0026</NoWarn>
   </PropertyGroup>
   <ItemGroup>

@@ -1,16 +1,16 @@
 namespace Levante.Keyshift.Format;
 
 /// <summary>
-/// Писатель Wire v1. Размечает готовый буфер, чтобы nonce, шифротекст, тег и commitment записывались сразу на
-/// свои места.
+/// Wire v1 writer. Lays out a preallocated buffer so that the nonce, ciphertext, tag, and commitment are written
+/// directly to their places.
 /// </summary>
 internal static class EnvelopeWriter
 {
-    // Поля 1 и 2: тег и однобайтовое значение. Поля 6, 8, 9: тег, однобайтовая длина и данные.
+    // Fields 1 and 2: tag and a one-byte value. Fields 6, 8, 9: tag, one-byte length, and data.
     private const int FixedSize =
         4 + 2 + 2 + (2 + EnvelopeFormat.NonceSize) + (2 + EnvelopeFormat.TagSize) + (2 + EnvelopeFormat.CommitmentSize);
 
-    /// <summary>Точный размер контейнера.</summary>
+    /// <summary>Exact envelope size.</summary>
     public static int GetSize(int providerIdLength, int keyIdLength, int wrappedKeyLength, int ciphertextLength) =>
         FixedSize
         + GetFieldSize(providerIdLength)
@@ -18,12 +18,12 @@ internal static class EnvelopeWriter
         + GetFieldSize(wrappedKeyLength)
         + (ciphertextLength == 0 ? 0 : GetFieldSize(ciphertextLength));
 
-    /// <summary>Записывает заголовки, маршрут и обёртку. Остальные поля заполняет вызывающий код по разметке.</summary>
-    /// <param name="destination">Буфер размера <see cref="GetSize"/>.</param>
-    /// <param name="providerId">Имя провайдера.</param>
-    /// <param name="keyId">Имя ключа.</param>
-    /// <param name="wrappedKey">Обёртка.</param>
-    /// <param name="ciphertextLength">Длина шифротекста.</param>
+    /// <summary>Writes the headers, route, and wrapped key. The caller fills in the other fields by the layout.</summary>
+    /// <param name="destination">Buffer of size <see cref="GetSize"/>.</param>
+    /// <param name="providerId">Provider name.</param>
+    /// <param name="keyId">Key name.</param>
+    /// <param name="wrappedKey">Wrapped key.</param>
+    /// <param name="ciphertextLength">Ciphertext length.</param>
     public static EnvelopeLayout WriteFrame(
         Span<byte> destination,
         ReadOnlySpan<byte> providerId,

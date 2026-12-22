@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Один TFM: BenchmarkDotNet 0.15.x не знает net11.0. -->
+    <!-- Single TFM: BenchmarkDotNet 0.15.x does not know net11.0. -->
     <TargetFrameworks />
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- BenchmarkDotNet находит проект по имени сборки, поэтому оно совпадает с именем csproj. -->
+    <!-- BenchmarkDotNet finds the project by assembly name, so it matches the csproj name. -->
     <AssemblyName>$(MSBuildProjectName)</AssemblyName>
   </PropertyGroup>
   <ItemGroup>

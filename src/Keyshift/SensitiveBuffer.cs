@@ -2,10 +2,10 @@ using System.Security.Cryptography;
 
 namespace Levante.Keyshift;
 
-/// <summary>Расшифрованные данные. Буфер обнуляется при освобождении.</summary>
+/// <summary>Decrypted data. The buffer is zeroed on dispose.</summary>
 /// <remarks>
-/// Не сохраняйте <see cref="Memory"/> и <see cref="Span"/> дольше самого объекта: после освобождения они указывают
-/// на нули. Массив не берётся из общего пула, поэтому чужих данных в нём не окажется.
+/// Do not keep <see cref="Memory"/> and <see cref="Span"/> longer than the object itself: after dispose they point
+/// to zeros. The array is not taken from the shared pool, so it cannot contain someone else's data.
 /// </remarks>
 public sealed class SensitiveBuffer : IDisposable
 {
@@ -14,16 +14,16 @@ public sealed class SensitiveBuffer : IDisposable
 
     internal SensitiveBuffer(int length)
     {
-        // Массив намеренно не закреплён: закреплённая куча освобождается только полной сборкой мусора, и частые чтения
-        // вызывали бы её постоянно. Копия, оставшаяся после перемещения, указана в ограничениях.
+        // The array is deliberately not pinned: the pinned heap is freed only by a full garbage collection, and frequent
+        // reads would trigger it constantly. The copy left behind after relocation is listed in the limitations.
         _buffer = length == 0 ? [] : GC.AllocateUninitializedArray<byte>(length);
     }
 
-    /// <summary>Длина данных в байтах.</summary>
+    /// <summary>Data length in bytes.</summary>
     public int Length => _buffer.Length;
 
-    /// <summary>Данные.</summary>
-    /// <exception cref="ObjectDisposedException">Буфер освобождён.</exception>
+    /// <summary>Data.</summary>
+    /// <exception cref="ObjectDisposedException">The buffer is disposed.</exception>
     public ReadOnlyMemory<byte> Memory => GetBuffer();
 
     /// <inheritdoc cref="Memory"/>
@@ -31,7 +31,7 @@ public sealed class SensitiveBuffer : IDisposable
 
     internal Span<byte> WritableSpan => GetBuffer();
 
-    /// <summary>Обнуляет данные.</summary>
+    /// <summary>Zeroes the data.</summary>
     public void Dispose()
     {
         _isDisposed = true;

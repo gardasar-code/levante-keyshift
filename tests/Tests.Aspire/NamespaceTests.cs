@@ -4,7 +4,7 @@ using Levante.Keyshift.Vault;
 namespace Levante.Keyshift.Tests.Aspire;
 
 /// <summary>
-/// <c>X-Vault-Namespace</c> на OpenBao. В Vault namespaces есть только в Enterprise, поэтому там не проверяются.
+/// <c>X-Vault-Namespace</c> on OpenBao. Vault has namespaces only in Enterprise, so they are not checked there.
 /// </summary>
 public sealed class NamespaceTests(StandFixture stand)
 {
@@ -50,7 +50,7 @@ public sealed class NamespaceTests(StandFixture stand)
         Assert.Equal(Plaintext, await host.ReadAsync(envelope, Ct));
     }
 
-    /// <summary>Свой namespace на тест: Transit, ключ, политика и токен существуют только внутри него.</summary>
+    /// <summary>A namespace per test: Transit, key, policy and token exist only inside it.</summary>
     private async Task<Space> CreateNamespaceAsync(bool nested)
     {
         var path = $"ns-{Guid.NewGuid():N}";

@@ -4,8 +4,8 @@ using System.Security.Cryptography;
 namespace Levante.Keyshift.Crypto;
 
 /// <summary>
-/// Каноническое представление контекста. Буфер начинается с метки commitment, поэтому обе формы, AAD и вход HMAC,
-/// получаются без повторного копирования.
+/// Canonical representation of the context. The buffer starts with the commitment label, so both forms, the AAD
+/// and the HMAC input, are obtained without extra copying.
 /// </summary>
 internal sealed class AssociatedData
 {
@@ -19,10 +19,10 @@ internal sealed class AssociatedData
 
     private static ReadOnlySpan<byte> Magic => "LKS1"u8;
 
-    /// <summary>AAD для AES-GCM.</summary>
+    /// <summary>AAD for AES-GCM.</summary>
     public ReadOnlySpan<byte> Aad => _buffer.AsSpan(CommitmentLabel.Length);
 
-    /// <summary>Вход HMAC: метка и AAD.</summary>
+    /// <summary>HMAC input: label and AAD.</summary>
     public ReadOnlySpan<byte> CommitmentInput => _buffer;
 
     public static AssociatedData Create(in EncryptionContext context, int algorithmId)
@@ -45,7 +45,7 @@ internal sealed class AssociatedData
         return new AssociatedData(buffer);
     }
 
-    /// <summary>Привязка обёртки к контексту: SHA-256 от AAD.</summary>
+    /// <summary>Binds the wrapped key to the context: SHA-256 of the AAD.</summary>
     public byte[] ComputeBinding() => SHA256.HashData(Aad);
 
     private static Span<byte> WriteUInt32(Span<byte> destination, uint value)

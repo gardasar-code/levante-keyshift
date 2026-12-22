@@ -5,7 +5,7 @@ using Levante.Keyshift.Vault;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>TLS между SDK и настоящими серверами. Каждый отказ происходит до отправки токена и данных.</summary>
+/// <summary>TLS between the SDK and real servers. Every rejection happens before the token and data are sent.</summary>
 public sealed class TlsTests(StandFixture stand) : IDisposable
 {
     private static readonly byte[] Plaintext = [1, 2, 3];
@@ -34,7 +34,7 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
     [InlineData("openbao")]
     public async Task Should_Refuse_When_Ca_Is_Not_Configured(string server)
     {
-        // Без CaCertificateFile действует системное хранилище, а в нём CA стенда нет.
+        // Without CaCertificateFile the system store applies, and it does not contain the stand CA.
         await AssertRefusedAsync(server, static x => x.CaCertificateFile = null);
     }
 
@@ -102,7 +102,7 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
         using var authority = request.CreateSelfSigned(now.AddMinutes(-5), now.AddDays(1));
 
-        // Имя совпадает с CA стенда: доверие должно строиться по ключу, а не по имени издателя.
+        // The name matches the stand CA: trust must be based on the key, not on the issuer name.
         return authority.ExportCertificatePem();
     }
 }

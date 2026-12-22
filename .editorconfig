@@ -29,7 +29,7 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
 dotnet_style_readonly_field = true:warning
 
-# Приватные поля: _camelCase
+# Private fields: _camelCase
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_symbols.private_fields.required_modifiers =
@@ -50,11 +50,11 @@ dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel
 dotnet_naming_rule.private_fields_underscore.severity = warning
 
-# Отмена всегда передаётся дальше
+# Cancellation is always passed on
 dotnet_diagnostic.CA2016.severity = warning
-# ConfigureAwait(false) обязателен в библиотеке; в tests/ и samples/ отключено в их Directory.Build.props
+# ConfigureAwait(false) is required in the library; tests/ and samples/ turn it off in their Directory.Build.props
 dotnet_diagnostic.CA2007.severity = warning
-# Пространство имён не обязано совпадать с папкой: порты и контексты лежат в общем Levante.Keyshift
+# The namespace does not have to match the folder: ports and contexts live in the shared Levante.Keyshift
 dotnet_diagnostic.IDE0130.severity = none
 
 [**/obj/**.cs]

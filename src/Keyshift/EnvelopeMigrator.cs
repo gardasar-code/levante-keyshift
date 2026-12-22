@@ -43,7 +43,7 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         }
     }
 
-    /// <summary>Маршрут уже целевой: при поддержке провайдера переводит обёртку на последнюю версию того же ключа.</summary>
+    /// <summary>The route is already the target: if supported, rewraps with the latest version of the same key.</summary>
     private static async Task<ReadOnlyMemory<byte>?> RefreshAsync(
         ResolvedRoute route, ReadOnlyMemory<byte> wrappedKey, AssociatedData associatedData, CancellationToken cancellationToken)
     {
@@ -58,13 +58,13 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
             return result.WrappedKey;
         }
 
-        // Не тернарный оператор: в нём null стал бы пустой ReadOnlyMemory, то есть контейнером без ключа данных.
+        // Not a ternary operator: there null would become an empty ReadOnlyMemory, i.e. an envelope without a data key.
         return null;
     }
 
     /// <summary>
-    /// Другой ключ или KMS: раскрывает DEK у источника и оборачивает у цели. До этого проверяет данные целиком, чтобы
-    /// не перенести повреждённую запись.
+    /// Different key or KMS: unwraps the DEK at the source and wraps it at the target. Before that, verifies all
+    /// the data so as not to migrate a corrupted record.
     /// </summary>
     private static async Task<ReadOnlyMemory<byte>?> TransferAsync(
         ResolvedRoute source,
@@ -89,8 +89,8 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
     {
         if (wrappedKey.IsEmpty)
         {
-            // Такой контейнер навсегда потерял бы ключ данных, поэтому он не должен дойти до хранилища.
-            throw new UnreachableException("Обёртка ключа данных пуста.");
+            // Such an envelope would lose its data key forever, so it must never reach storage.
+            throw new UnreachableException("The wrapped data key is empty.");
         }
 
         var ciphertext = source[layout.Ciphertext];

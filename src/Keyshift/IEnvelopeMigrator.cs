@@ -1,41 +1,41 @@
 namespace Levante.Keyshift;
 
-/// <summary>Переводит один контейнер на текущий маршрут записи.</summary>
+/// <summary>Migrates a single envelope to the current write route.</summary>
 /// <remarks>
-/// Сохранение результата остаётся за приложением: записывайте его условно по ревизии (CAS), а при конфликте
-/// перечитывайте запись. До успешного сохранения прежний контейнер остаётся читаемым.
+/// Persisting the result is up to the application: write it conditionally on the revision (CAS), and on conflict
+/// re-read the record. Until the result is persisted, the previous envelope remains readable.
 /// </remarks>
 public interface IEnvelopeMigrator
 {
-    /// <summary>Мигрирует контейнер.</summary>
-    /// <param name="envelope">Контейнер с разрешённым маршрутом чтения.</param>
-    /// <param name="context">Контекст записи.</param>
-    /// <param name="cancellationToken">Отмена.</param>
-    /// <returns>Действие и итоговый контейнер.</returns>
-    /// <exception cref="KeyshiftException">Контейнер не прошёл проверку, маршрут запрещён или KMS отказал.</exception>
+    /// <summary>Migrates an envelope.</summary>
+    /// <param name="envelope">Envelope with an allowed read route.</param>
+    /// <param name="context">Write context.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The action and the resulting envelope.</returns>
+    /// <exception cref="KeyshiftException">The envelope failed validation, the route is not allowed, or the KMS refused.</exception>
     Task<MigrationResult> MigrateAsync(
         ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Результат миграции.</summary>
-/// <param name="Action">Что было сделано.</param>
+/// <summary>Migration result.</summary>
+/// <param name="Action">What was done.</param>
 /// <param name="Envelope">
-/// Итоговый контейнер. Для <see cref="MigrationAction.Unchanged"/> это та же память, запись в хранилище не нужна.
+/// Resulting envelope. For <see cref="MigrationAction.Unchanged"/> this is the same memory; no storage write is needed.
 /// </param>
 public readonly record struct MigrationResult(MigrationAction Action, ReadOnlyMemory<byte> Envelope);
 
-/// <summary>Действие миграции.</summary>
+/// <summary>Migration action.</summary>
 public enum MigrationAction
 {
-    /// <summary>Контейнер уже соответствует политике. Байты не изменились.</summary>
+    /// <summary>The envelope already conforms to the policy. The bytes are unchanged.</summary>
     Unchanged = 0,
 
-    /// <summary>Заменены только маршрут и обёртка. Шифротекст, nonce и тег прежние.</summary>
+    /// <summary>Only the route and the wrapped key were replaced. The ciphertext, nonce, and tag are unchanged.</summary>
     Rewrapped = 1,
 
     /// <summary>
-    /// Данные перешифрованы новым ключом. Нужен при смене алгоритма данных. V1 знает один алгоритм и это значение
-    /// пока не возвращает.
+    /// The data was re-encrypted with a new key. Required when the data algorithm changes. V1 knows one algorithm
+    /// and does not return this value yet.
     /// </summary>
     Reencrypted = 2,
 }

@@ -90,7 +90,7 @@ public sealed class EnvelopeEncryptorTests : IDisposable
 
         foreach (var context in contexts)
         {
-            // kms-a привязывает обёртку к контексту, поэтому отказывает уже KMS.
+            // kms-a binds the wrap to the context, so it is the KMS that rejects.
             var error = await Assert.ThrowsAsync<KeyProviderException>(
                 () => _keyshift.Encryptor.DecryptAsync(envelope, context, Ct));
             Assert.Equal(KeyshiftErrorCode.ProviderRejected, error.Code);
@@ -193,7 +193,7 @@ public sealed class EnvelopeEncryptorTests : IDisposable
     [Trait("Acceptance", "T06")]
     public async Task Should_Not_Combine_Pairs_When_Policy_Allows_Two_Different_Routes()
     {
-        // Разрешены (kms-a, other-key) и (kms-b, profile-key), но не их перекрёстные сочетания.
+        // (kms-a, other-key) and (kms-b, profile-key) are allowed, but not their cross combinations.
         using var keyshift = new TestKeyshift(static options =>
         {
             var policy = TestKeyshift.CreatePolicy("kms-a", "kms-b");
@@ -245,7 +245,7 @@ public sealed class EnvelopeEncryptorTests : IDisposable
     public async Task Should_Leave_Destination_Untouched_When_Kms_Fails()
     {
         var destination = new ArrayBufferWriter<byte>();
-        _keyshift.KmsA.Before = static _ => throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "нет связи", true);
+        _keyshift.KmsA.Before = static _ => throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "no connection", true);
 
         var error = await Assert.ThrowsAsync<KeyProviderException>(
             () => _keyshift.Encryptor.EncryptAsync("data"u8.ToArray(), Context, destination, Ct));
@@ -260,7 +260,7 @@ public sealed class EnvelopeEncryptorTests : IDisposable
     {
         var expectations = new (Func<CancellationToken, Task> Before, KeyshiftErrorCode Code)[]
         {
-            (static _ => throw new InvalidOperationException("сбой"), KeyshiftErrorCode.ProviderRejected),
+            (static _ => throw new InvalidOperationException("failure"), KeyshiftErrorCode.ProviderRejected),
             (static _ => throw new TaskCanceledException(), KeyshiftErrorCode.ProviderTimeout),
         };
 

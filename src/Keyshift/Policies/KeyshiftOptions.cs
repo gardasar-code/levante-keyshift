@@ -1,86 +1,86 @@
 namespace Levante.Keyshift;
 
-/// <summary>Настройки SDK. Секция конфигурации обычно называется <c>Keyshift</c>.</summary>
+/// <summary>SDK options. The configuration section is usually named <c>Keyshift</c>.</summary>
 public sealed class KeyshiftOptions
 {
-    /// <summary>Режимы провайдеров по их <c>ProviderId</c>. Не указанный здесь провайдер работает на чтение и запись.</summary>
+    /// <summary>Provider modes by their <c>ProviderId</c>. A provider not listed here is read-write.</summary>
     public IDictionary<string, ProviderModeOptions> Providers { get; } =
         new Dictionary<string, ProviderModeOptions>(StringComparer.Ordinal);
 
-    /// <summary>Политики, не больше одной на <see cref="PolicyOptions.Purpose"/>.</summary>
+    /// <summary>Policies, at most one per <see cref="PolicyOptions.Purpose"/>.</summary>
     public IList<PolicyOptions> Policies { get; } = [];
 }
 
-/// <summary>Режим провайдера.</summary>
+/// <summary>Provider mode.</summary>
 public sealed class ProviderModeOptions
 {
-    /// <summary>Вторая линия защиты: маршрут записи на провайдер в режиме чтения считается ошибкой конфигурации.</summary>
+    /// <summary>Second line of defense: a write route to a read-only provider is treated as a configuration error.</summary>
     public ProviderMode Mode { get; set; } = ProviderMode.ReadWrite;
 }
 
-/// <summary>Режим использования провайдера.</summary>
+/// <summary>Provider usage mode.</summary>
 public enum ProviderMode
 {
-    /// <summary>Чтение и запись.</summary>
+    /// <summary>Read and write.</summary>
     ReadWrite = 0,
 
-    /// <summary>Только чтение ранее записанных данных.</summary>
+    /// <summary>Read previously written data only.</summary>
     ReadOnly = 1,
 }
 
-/// <summary>Политика для одного назначения данных.</summary>
+/// <summary>Policy for a single data purpose.</summary>
 public sealed class PolicyOptions
 {
-    /// <summary>Назначение. Сравнивается с <see cref="EncryptionContext.Purpose"/> побайтно.</summary>
+    /// <summary>Purpose. Compared with <see cref="EncryptionContext.Purpose"/> byte by byte.</summary>
     public string Purpose { get; set; } = string.Empty;
 
-    /// <summary>Допустимые арендаторы.</summary>
+    /// <summary>Allowed tenants.</summary>
     public TenantOptions Tenants { get; set; } = new();
 
-    /// <summary>Наибольшая длина открытых данных при записи. Не больше <see cref="EnvelopeFormat.MaxPlaintextSize"/>.</summary>
+    /// <summary>Maximum plaintext length on write. At most <see cref="EnvelopeFormat.MaxPlaintextSize"/>.</summary>
     public int MaxPlaintextSize { get; set; } = EnvelopeFormat.MaxPlaintextSize;
 
-    /// <summary>Единственный маршрут записи. Чтение по нему всегда разрешено.</summary>
+    /// <summary>The only write route. Reading through it is always allowed.</summary>
     public RouteOptions? Write { get; set; }
 
-    /// <summary>Дополнительные маршруты чтения.</summary>
+    /// <summary>Additional read routes.</summary>
     public IList<RouteOptions> Read { get; } = [];
 }
 
-/// <summary>Правило допуска арендаторов.</summary>
+/// <summary>Tenant admission rule.</summary>
 public sealed class TenantOptions
 {
-    /// <summary>Режим.</summary>
+    /// <summary>Mode.</summary>
     public TenantMode Mode { get; set; } = TenantMode.Any;
 
-    /// <summary>Разрешённые арендаторы для <see cref="TenantMode.List"/>.</summary>
+    /// <summary>Allowed tenants for <see cref="TenantMode.List"/>.</summary>
     public IList<Guid> Allowed { get; } = [];
 }
 
-/// <summary>Режим допуска арендаторов.</summary>
+/// <summary>Tenant admission mode.</summary>
 public enum TenantMode
 {
-    /// <summary>Любой арендатор, общий ключ.</summary>
+    /// <summary>Any tenant, shared key.</summary>
     Any = 0,
 
-    /// <summary>Только перечисленные арендаторы, общий ключ.</summary>
+    /// <summary>Only the listed tenants, shared key.</summary>
     List = 1,
 
-    /// <summary>Любой арендатор, отдельный ключ: <see cref="RouteOptions.KeyId"/> записи содержит <c>{tenant}</c>.</summary>
+    /// <summary>Any tenant, separate key: the write <see cref="RouteOptions.KeyId"/> contains <c>{tenant}</c>.</summary>
     KeyTemplate = 2,
 }
 
-/// <summary>Маршрут к ключу. Сравнивается с контейнером целиком.</summary>
+/// <summary>Route to a key. Compared with the envelope as a whole.</summary>
 public sealed class RouteOptions
 {
-    /// <summary>Имя зарегистрированного провайдера.</summary>
+    /// <summary>Name of a registered provider.</summary>
     public string ProviderId { get; set; } = string.Empty;
 
     /// <summary>
-    /// Логическое имя ключа. Маркер <c>{tenant}</c> заменяется TenantId в виде 32 шестнадцатеричных цифр.
+    /// Logical key name. The <c>{tenant}</c> marker is replaced with the TenantId as 32 hexadecimal digits.
     /// </summary>
     public string KeyId { get; set; } = string.Empty;
 
-    /// <summary>Алгоритм данных. V1 поддерживает только <see cref="EnvelopeFormat.Aes256Gcm"/>.</summary>
+    /// <summary>Data algorithm. V1 supports only <see cref="EnvelopeFormat.Aes256Gcm"/>.</summary>
     public int AlgorithmId { get; set; } = EnvelopeFormat.Aes256Gcm;
 }

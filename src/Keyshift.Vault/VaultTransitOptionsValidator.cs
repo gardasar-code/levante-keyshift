@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Проверка настроек. Тексты ошибок содержат имена свойств, но не их значения.</summary>
+/// <summary>Options validation. Error texts contain property names but not their values.</summary>
 internal static partial class VaultTransitOptionsValidator
 {
     public const string TenantMarker = "{tenant}";
@@ -22,49 +22,49 @@ internal static partial class VaultTransitOptionsValidator
 
         Check(
             options.Address is { IsAbsoluteUri: true, AbsolutePath: "/", Query: "", Fragment: "", UserInfo: "" },
-            "LKS5401: Address должен быть абсолютным адресом без пути, параметров и учётных данных.");
+            "LKS5401: Address must be an absolute address without a path, query or credentials.");
         Check(
             options.Address is not { IsAbsoluteUri: true } address
             || address.Scheme == Uri.UriSchemeHttps
             || (address.Scheme == Uri.UriSchemeHttp && options.AllowInsecureHttp),
-            "LKS5402: требуется HTTPS. HTTP допустим только при AllowInsecureHttp.");
-        Check(MountPattern().IsMatch(options.Mount), "LKS5403: Mount содержит недопустимые символы.");
+            "LKS5402: HTTPS is required. HTTP is allowed only with AllowInsecureHttp.");
+        Check(MountPattern().IsMatch(options.Mount), "LKS5403: Mount contains invalid characters.");
         Check(
             options.Namespace is null || MountPattern().IsMatch(options.Namespace.TrimEnd('/')),
-            "LKS5404: Namespace содержит недопустимые символы.");
-        Check(!string.IsNullOrWhiteSpace(options.TokenFile), "LKS5405: TokenFile не задан.");
+            "LKS5404: Namespace contains invalid characters.");
+        Check(!string.IsNullOrWhiteSpace(options.TokenFile), "LKS5405: TokenFile is not set.");
         Check(
             options.CaCertificateFile is null || File.Exists(options.CaCertificateFile),
-            "LKS5406: файл CaCertificateFile не найден.");
+            "LKS5406: CaCertificateFile was not found.");
         Check(
             options.OperationTimeout > TimeSpan.Zero
             && options.OperationTimeout <= TimeSpan.FromMinutes(5)
             && options.TokenRefreshInterval >= TimeSpan.Zero
             && options.RetryBaseDelay >= TimeSpan.Zero
             && options.RetryBaseDelay <= TimeSpan.FromMinutes(1),
-            "LKS5407: OperationTimeout, TokenRefreshInterval или RetryBaseDelay вне допустимых границ.");
+            "LKS5407: OperationTimeout, TokenRefreshInterval or RetryBaseDelay is out of the allowed range.");
         Check(
             options is { MaxRetries: >= 0 and <= 10, MaxConcurrency: > 0, MaxQueueLength: >= 0 },
-            "LKS5408: MaxRetries, MaxConcurrency или MaxQueueLength вне допустимых границ.");
-        Check(options.Keys.Count > 0, "LKS5409: Keys не содержит ни одного ключа.");
+            "LKS5408: MaxRetries, MaxConcurrency or MaxQueueLength is out of the allowed range.");
+        Check(options.Keys.Count > 0, "LKS5409: Keys contains no keys.");
 
         for (var index = 0; index < options.Keys.Count; index++)
         {
             var key = options.Keys[index];
             Check(
                 KeyIdPattern().IsMatch(Substitute(key.KeyId)) && CountMarkers(key.KeyId) <= 1,
-                $"LKS5410: Keys[{index}].KeyId не соответствует [a-z][a-z0-9-]{{0,62}}.");
+                $"LKS5410: Keys[{index}].KeyId does not match [a-z][a-z0-9-]{{0,62}}.");
             Check(
                 KeyNamePattern().IsMatch(Substitute(key.TransitKeyName)) && !key.TransitKeyName.Contains("..", StringComparison.Ordinal),
-                $"LKS5411: Keys[{index}].TransitKeyName содержит недопустимые символы.");
+                $"LKS5411: Keys[{index}].TransitKeyName contains invalid characters.");
             Check(
                 CountMarkers(key.KeyId) == CountMarkers(key.TransitKeyName),
-                $"LKS5412: Keys[{index}]: {{tenant}} должен быть в обоих именах или ни в одном.");
+                $"LKS5412: Keys[{index}]: {{tenant}} must be in both names or in neither.");
         }
 
         Check(
             options.Keys.Select(static x => x.KeyId).Distinct(StringComparer.Ordinal).Count() == options.Keys.Count,
-            "LKS5413: Keys содержит повторяющиеся KeyId.");
+            "LKS5413: Keys contains duplicate KeyId values.");
         return errors;
     }
 

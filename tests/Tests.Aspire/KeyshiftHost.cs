@@ -3,12 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>Отдельный экземпляр SDK: как новый процесс, без общего состояния с другими.</summary>
+/// <summary>Separate SDK instance: like a new process, with no state shared with others.</summary>
 internal sealed class KeyshiftHost : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
 
-    /// <summary>Первый провайдер — маршрут записи, остальные только для чтения.</summary>
+    /// <summary>The first provider is the write route, the rest are read-only.</summary>
     public KeyshiftHost(params (string ProviderId, Action<VaultTransitOptions> Configure)[] providers)
     {
         var services = new ServiceCollection();

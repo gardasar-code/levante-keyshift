@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace Levante.Keyshift.Policies;
 
 /// <summary>
-/// Хранит действующий снимок. Обновление заменяет ссылку атомарно и только после полной проверки, иначе остаётся
-/// прежний снимок, а оператор видит запись в журнале и метрику.
+/// Holds the current snapshot. An update replaces the reference atomically and only after full validation;
+/// otherwise the previous snapshot remains, and the operator sees a log entry and a metric.
 /// </summary>
 internal sealed partial class PolicySnapshotHolder : IDisposable
 {
@@ -19,8 +19,8 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
     private readonly IDisposable? _subscription;
     private volatile PolicySnapshot _current;
 
-    /// <exception cref="OptionsValidationException">Стартовая конфигурация некорректна.</exception>
-    /// <exception cref="PlatformNotSupportedException">Платформа не поддерживает AES-GCM.</exception>
+    /// <exception cref="OptionsValidationException">The startup configuration is invalid.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support AES-GCM.</exception>
     public PolicySnapshotHolder(
         KeyshiftOptionsSource source,
         IEnumerable<IKeyWrappingProvider> providers,
@@ -29,7 +29,7 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
     {
         if (!AesGcm.IsSupported)
         {
-            throw new PlatformNotSupportedException("LKS5200: платформа не поддерживает AES-GCM.");
+            throw new PlatformNotSupportedException("LKS5200: the platform does not support AES-GCM.");
         }
 
         _source = source;
@@ -47,7 +47,7 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
 
     private void Reload()
     {
-        // Блокировка упорядочивает параллельные уведомления: последним останется самый новый снимок.
+        // The lock orders concurrent notifications: the newest snapshot is the one that remains last.
         lock (_reloadGate)
         {
             IReadOnlyList<string> errors;
@@ -61,12 +61,12 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
                     return;
                 }
             }
-#pragma warning disable CA1031 // Исключение в потоке перезагрузки конфигурации завершило бы процесс приложения.
+#pragma warning disable CA1031 // An exception on the configuration reload thread would terminate the application process.
             catch (Exception exception)
 #pragma warning restore CA1031
             {
-                // Сообщение привязчика содержит значение настройки, поэтому в журнал попадает только тип.
-                errors = [$"LKS5217: значение настройки не удалось прочитать ({exception.GetType().Name})."];
+                // The binder's message contains the option value, so only the type goes to the log.
+                errors = [$"LKS5217: the option value could not be read ({exception.GetType().Name})."];
             }
 
             _telemetry.RecordPolicyReload(isApplied: false);
@@ -74,12 +74,12 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
         }
     }
 
-    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Политика Keyshift обновлена.")]
+    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Keyshift policy reloaded.")]
     private static partial void LogReloaded(ILogger logger);
 
     [LoggerMessage(
         EventId = 2,
         Level = LogLevel.Error,
-        Message = "Обновление политики Keyshift отклонено, действует прежняя политика. {Errors}")]
+        Message = "Keyshift policy reload rejected; the previous policy remains in effect. {Errors}")]
     private static partial void LogRejected(ILogger logger, string errors);
 }

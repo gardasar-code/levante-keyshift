@@ -14,8 +14,8 @@ using Microsoft.Extensions.Logging;
 namespace Levante.Keyshift.Tests.Shared.Vault;
 
 /// <summary>
-/// Transit в процессе теста: настоящий HTTP и AES-GCM, версии ключей и <c>associated_data</c>. Как и проверенные серверы,
-/// <c>rewrap</c> игнорирует <c>associated_data</c>.
+/// In-process Transit: real HTTP and AES-GCM, key versions and <c>associated_data</c>. Like the verified servers,
+/// <c>rewrap</c> ignores <c>associated_data</c>.
 /// </summary>
 internal sealed class FakeTransitServer : IAsyncDisposable
 {
@@ -26,12 +26,12 @@ internal sealed class FakeTransitServer : IAsyncDisposable
 
     public Uri Address { get; private set; } = null!;
 
-    /// <summary>Принимаемые токены. Пустой набор принимает любой.</summary>
+    /// <summary>Accepted tokens. An empty set accepts any token.</summary>
     public ConcurrentDictionary<string, byte> Tokens { get; } = new();
 
     public ConcurrentQueue<TransitRequest> Requests { get; } = new();
 
-    /// <summary>Подмена ответа. Возвращает <see langword="true"/>, если запрос уже обработан.</summary>
+    /// <summary>Response override. Returns <see langword="true"/> if the request has already been handled.</summary>
     public Func<HttpContext, Task<bool>>? Override { get; set; }
 
     public static async Task<FakeTransitServer> StartAsync(CancellationToken ct, X509Certificate2? certificate = null)
@@ -69,7 +69,7 @@ internal sealed class FakeTransitServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 
-    /// <summary>Отвечает так же, как Transit: <c>{"data":{name:value}}</c>.</summary>
+    /// <summary>Responds the same way as Transit: <c>{"data":{name:value}}</c>.</summary>
     public static async Task<bool> RespondAsync(HttpContext context, string name, string value)
     {
         await context.Response.WriteAsJsonAsync(new Dictionary<string, object>

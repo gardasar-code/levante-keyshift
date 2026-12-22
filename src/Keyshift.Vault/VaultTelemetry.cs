@@ -2,14 +2,14 @@ using System.Diagnostics.Metrics;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Имена источников телеметрии адаптера.</summary>
+/// <summary>Adapter telemetry source names.</summary>
 public static class VaultTransitDiagnostics
 {
-    /// <summary>Имя <see cref="Meter"/>.</summary>
+    /// <summary>Name of the <see cref="Meter"/>.</summary>
     public const string MeterName = "Levante.Keyshift.Vault";
 }
 
-/// <summary>Метрики HTTP-запросов к Transit. Имена ключей и адреса в атрибуты не входят.</summary>
+/// <summary>Metrics of HTTP requests to Transit. Key names and addresses are not included in attributes.</summary>
 internal sealed class VaultTelemetry : IDisposable
 {
     private readonly Meter? _ownedMeter;
@@ -26,20 +26,20 @@ internal sealed class VaultTelemetry : IDisposable
         _duration = meter.CreateHistogram(
             "keyshift.vault.request.duration",
             unit: "s",
-            description: "Длительность одной попытки запроса к Transit.",
+            description: "Duration of a single Transit request attempt.",
             advice: new InstrumentAdvice<double>
             {
                 HistogramBucketBoundaries = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
             });
         _retries = meter.CreateCounter<long>(
-            "keyshift.vault.retries", unit: "{retry}", description: "Повторы запросов к Transit.");
+            "keyshift.vault.retries", unit: "{retry}", description: "Transit request retries.");
         _overloads = meter.CreateCounter<long>(
-            "keyshift.vault.overloads", unit: "{operation}", description: "Операции, отклонённые локальной очередью.");
+            "keyshift.vault.overloads", unit: "{operation}", description: "Operations rejected by the local queue.");
     }
 
-    /// <param name="operation">encrypt, decrypt или rewrap.</param>
-    /// <param name="status">Код HTTP, <c>timeout</c>, <c>canceled</c> или <c>connection_error</c>.</param>
-    /// <param name="duration">Длительность попытки.</param>
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="status">HTTP status code, <c>timeout</c>, <c>canceled</c> or <c>connection_error</c>.</param>
+    /// <param name="duration">Attempt duration.</param>
     public void RecordRequest(string operation, string status, TimeSpan duration) =>
         _duration.Record(duration.TotalSeconds, _provider, new("operation", operation), new("status", status));
 

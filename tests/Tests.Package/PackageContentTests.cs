@@ -5,7 +5,7 @@ public sealed class PackageContentTests
     private static readonly string[] TargetFrameworks = ["net10.0", "net11.0"];
 
     /// <summary>
-    /// С .NET 11 эти сборки входят в Microsoft.NETCore.App, поэтому NuGet убирает их из зависимостей группы net11.0.
+    /// Since .NET 11 these assemblies are part of Microsoft.NETCore.App, so NuGet drops them from the net11.0 group dependencies.
     /// </summary>
     private static readonly string[] ProvidedByNet11 =
     [
@@ -14,7 +14,7 @@ public sealed class PackageContentTests
         "Microsoft.Extensions.Options",
     ];
 
-    /// <summary>Целевые платформы пакетов и линейка Microsoft.Extensions.* для каждой.</summary>
+    /// <summary>Package target frameworks and the Microsoft.Extensions.* line for each.</summary>
     public static TheoryData<string, string> Frameworks => new() { { "net10.0", "10.0." }, { "net11.0", "11.0." } };
 
     [Theory]

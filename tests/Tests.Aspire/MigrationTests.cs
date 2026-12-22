@@ -16,7 +16,7 @@ public sealed class MigrationTests(StandFixture stand)
     [InlineData("openbao", false)]
     public async Task Should_Move_Wrapped_Key_To_New_Version_When_Key_Is_Rotated(string server, bool contextBinding)
     {
-        // Ключу без привязки decrypt для миграции не нужен: обёртку обновляет сам сервер.
+        // A key without binding does not need decrypt for migration: the server itself updates the wrap.
         string[] operations = contextBinding ? ["encrypt", "decrypt"] : ["encrypt", "rewrap"];
         using var role = await TransitRole.CreateAsync(stand, server, Ct, contextBinding, null, operations);
         await using var worker = new KeyshiftHost(("kms", role.ConfigureForMigration));
@@ -32,7 +32,7 @@ public sealed class MigrationTests(StandFixture stand)
         Assert.Equal(Plaintext, await worker.ReadAsync(original, Ct));
         Assert.Equal(Plaintext, await worker.ReadAsync(after.Envelope, Ct));
 
-        // После отзыва первой версии читается только мигрированная запись.
+        // After the first version is revoked, only the migrated record can be read.
         await role.Admin.SetMinDecryptionVersionAsync(role.KeyName, 2, Ct);
         await Assert.ThrowsAsync<KeyProviderException>(() => worker.ReadAsync(original, Ct));
         Assert.Equal(Plaintext, await worker.ReadAsync(after.Envelope, Ct));
@@ -49,7 +49,7 @@ public sealed class MigrationTests(StandFixture stand)
         await using var writer = new KeyshiftHost(("kms-a", a.Configure));
         var original = await writer.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
 
-        // Имя ключа одинаковое, но B не может раскрыть обёртку A, даже если объявить его под именем A.
+        // The key name is the same, but B cannot unwrap A's wrap, even if declared under A's name.
         await using var impostor = new KeyshiftHost(("kms-a", b.Configure));
         var rejected = await Assert.ThrowsAsync<KeyProviderException>(() => impostor.ReadAsync(original, Ct));
         Assert.Equal(KeyshiftErrorCode.ProviderRejected, rejected.Code);
@@ -59,7 +59,7 @@ public sealed class MigrationTests(StandFixture stand)
         Assert.Equal(MigrationAction.Rewrapped, migrated.Action);
         AssertSamePayload(original, migrated.Envelope.ToArray());
 
-        // A выключен: его адрес недоступен для нового экземпляра SDK.
+        // A is disabled: its address is unavailable to a new SDK instance.
         await using var reader = new KeyshiftHost(
             ("kms-b", b.Configure),
             ("kms-a", options =>

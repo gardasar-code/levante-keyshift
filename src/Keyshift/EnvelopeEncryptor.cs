@@ -79,8 +79,8 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
     }
 
     /// <summary>
-    /// Сначала выполняет wrap, поэтому точный размер контейнера известен до шифрования: буфер выделяется один раз, а
-    /// при отказе KMS шифрования не происходит.
+    /// Performs the wrap first, so the exact envelope size is known before encryption: the buffer is allocated once,
+    /// and if the KMS fails, no encryption takes place.
     /// </summary>
     private async Task<int> EncryptCoreAsync(
         ReadOnlyMemory<byte> plaintext,
@@ -112,7 +112,7 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
         }
     }
 
-    /// <summary>Записывает заголовки и маршрут контейнера.</summary>
+    /// <summary>Writes the envelope headers and route.</summary>
     internal static EnvelopeLayout WriteFrame(
         Span<byte> envelope, ResolvedRoute route, ReadOnlySpan<byte> wrappedKey, int ciphertextLength)
     {

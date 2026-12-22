@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Levante.Keyshift.Tests.Benchmarks;
 
 /// <summary>
-/// Нагрузка на реальный Transit стенда: закрытая модель (1, 16, 64 потока) и поток 1000 чтений и 1000 записей в секунду.
+/// Load on the stand's real Transit: closed model (1, 16, 64 threads) and a stream of 1000 reads and 1000 writes per second.
 /// </summary>
 internal static class TransitLoad
 {
@@ -33,7 +33,7 @@ internal static class TransitLoad
             .BuildServiceProvider();
         var encryptor = services.GetRequiredService<IEnvelopeEncryptor>();
 
-        Console.WriteLine("| Операция | Размер | Потоки | Операций/с | p50, мс | p95, мс | p99, мс | Ошибки |");
+        Console.WriteLine("| Operation | Size | Threads | Ops/s | p50, ms | p95, ms | p99, ms | Errors |");
         Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|---:|");
         foreach (var size in new[] { 256, 4096, 65536 })
         {
@@ -41,8 +41,8 @@ internal static class TransitLoad
             var envelope = await encryptor.EncryptAsync(plaintext, Context);
             foreach (var concurrency in new[] { 1, 16, 64 })
             {
-                await RunClosedAsync("запись", size, concurrency, () => encryptor.EncryptAsync(plaintext, Context));
-                await RunClosedAsync("чтение", size, concurrency, () => ReadAsync(encryptor, envelope));
+                await RunClosedAsync("write", size, concurrency, () => encryptor.EncryptAsync(plaintext, Context));
+                await RunClosedAsync("read", size, concurrency, () => ReadAsync(encryptor, envelope));
             }
         }
 
@@ -86,7 +86,7 @@ internal static class TransitLoad
         }
     }
 
-    /// <summary>Открытая модель: операции начинаются по расписанию, задержка считается от запланированного момента.</summary>
+    /// <summary>Open model: operations start on schedule, latency is measured from the scheduled moment.</summary>
     private static async Task RunOpenAsync(int rate, Func<int, Task> operation)
     {
         const int seconds = 5;
@@ -118,7 +118,7 @@ internal static class TransitLoad
         }
 
         await Task.WhenAll(tasks);
-        Print("1000 чт. + 1000 зап./с", 4096, "поток", [.. latencies], errors, Stopwatch.GetElapsedTime(startedAt));
+        Print("1000 r + 1000 w/s", 4096, "stream", [.. latencies], errors, Stopwatch.GetElapsedTime(startedAt));
     }
 
     private static async Task<double?> TimeAsync(Func<Task> operation, long startedAt)

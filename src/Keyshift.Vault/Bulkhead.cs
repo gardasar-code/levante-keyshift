@@ -1,20 +1,20 @@
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Ограничивает число одновременных операций и длину очереди к одному серверу.</summary>
+/// <summary>Limits the number of concurrent operations and the queue length for a single server.</summary>
 internal sealed class Bulkhead(int maxConcurrency, int maxQueueLength) : IDisposable
 {
     private readonly SemaphoreSlim _slots = new(maxConcurrency, maxConcurrency);
     private readonly long _capacity = (long)maxConcurrency + maxQueueLength;
     private long _admitted;
 
-    /// <exception cref="KeyshiftOverloadedException">Очередь заполнена.</exception>
-    /// <exception cref="OperationCanceledException">Ожидание прервано.</exception>
+    /// <exception cref="KeyshiftOverloadedException">The queue is full.</exception>
+    /// <exception cref="OperationCanceledException">The wait was interrupted.</exception>
     public async Task EnterAsync(CancellationToken cancellationToken)
     {
         if (Interlocked.Increment(ref _admitted) > _capacity)
         {
             Interlocked.Decrement(ref _admitted);
-            throw new KeyshiftOverloadedException("очередь обращений к KMS заполнена.");
+            throw new KeyshiftOverloadedException("the KMS call queue is full.");
         }
 
         try
