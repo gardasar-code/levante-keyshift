@@ -45,6 +45,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Documentation
 
+- **Security:** [threat model](docs/architecture/threat-model.md) by STRIDE with residual risks, and
+  [materials for an auditor](docs/development/audit.md) (#6).
 - **Languages:** documentation is in English with a Russian copy next to it in `*.ru.md` files. The changelog is kept in
   both languages, the GitHub Release text is in English (#20).
 - **Release:** release procedure, workflow checks and one-time nuget.org and GitHub setup —

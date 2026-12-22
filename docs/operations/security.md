@@ -3,6 +3,7 @@
 # Security and limitations
 
 There has been no independent audit. Production readiness is not claimed.
+The full analysis is in the [threat model](../architecture/threat-model.md).
 
 ## What it protects against
 
