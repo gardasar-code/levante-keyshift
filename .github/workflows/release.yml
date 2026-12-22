@@ -1,0 +1,163 @@
+name: Выпуск
+
+# Тег vX.Y.Z или vX.Y.Z-preview.N на коммите main выпускает пакеты в nuget.org.
+# Ручной запуск — пробный выпуск: те же проверки, сборка и SBOM без аттестации, публикации и GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  gates:
+    name: Гейты выпуска
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Тег, CHANGELOG и PublicAPI
+        if: env.IS_TAG == 'true'
+        run: build/release-check.sh "$GITHUB_REF_NAME" origin/main
+      - name: Пробный выпуск
+        if: env.IS_TAG != 'true'
+        run: echo "Пробный выпуск с $GITHUB_REF_NAME, проверки тега пропущены."
+
+  build:
+    name: Сборка, тесты, пакеты и SBOM
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Levante.Keyshift.slnx
+      - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
+      - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
+      - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
+      - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
+      - name: Версия пакетов совпадает с тегом
+        if: env.IS_TAG == 'true'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for project in src/*/*.csproj; do
+            id="$(dotnet msbuild "$project" -getProperty:PackageId)"
+            test -f "artifacts/$id.$version.nupkg" || { echo "::error::Нет artifacts/$id.$version.nupkg"; ls artifacts; exit 1; }
+          done
+      - name: Установка из локального feed (T17)
+        run: dotnet test --project tests/Tests.Package -c Release --no-build
+      - name: SBOM
+        run: build/sbom.sh artifacts
+      - name: Аттестация происхождения
+        if: env.IS_TAG == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages
+          path: artifacts/
+          retention-days: 30
+
+  integration:
+    name: Интеграция с Vault и OpenBao
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/Tests.Aspire -c Release
+      - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
+
+  publish:
+    name: Публикация в nuget.org
+    needs: [build, integration]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Публикация ждёт подтверждения владельца в environment nuget.
+    environment:
+      name: nuget
+      url: https://www.nuget.org/profiles/${{ vars.NUGET_USER }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-packages
+          path: artifacts
+      # Trusted Publishing: OIDC-токен прогона меняется на ключ nuget.org, который живёт около часа.
+      - name: Вход в nuget.org
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      # .snupkg публикуются автоматически вместе с одноимёнными .nupkg.
+      - name: Публикация
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: >-
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+  release:
+    name: GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-packages
+          path: artifacts
+      - name: Создание выпуска
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          build/release-notes.sh "$version" > notes.md
+          prerelease=()
+          if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$version" --notes-file notes.md "${prerelease[@]}" \
+            artifacts/*.nupkg artifacts/*.snupkg artifacts/sbom/*.cdx.json
