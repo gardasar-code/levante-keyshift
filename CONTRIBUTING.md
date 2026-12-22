@@ -8,6 +8,7 @@ dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # быстрые, без Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault и OpenBao в контейнерах
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
+build/sbom.sh artifacts                                         # SBOM CycloneDX для пакетов
 dotnet test --project tests/Tests.Package -c Release            # установка из artifacts
 ```
 
@@ -15,7 +16,8 @@ dotnet test --project tests/Tests.Package -c Release            # установ
 
 - Идентификаторы английские, документация, комментарии, сообщения исключений и коммиты русские.
 - Предупреждения — ошибки. Перед коммитом выполните `dotnet format Levante.Keyshift.slnx`.
-- Версии пакетов задаются только в `Directory.Packages.props`.
+- Версии зависимостей задаются только в `Directory.Packages.props`. Версию самих пакетов вычисляет MinVer по
+  тегу, в файлах её нет. Выпуск — [docs/development/release.md](docs/development/release.md).
 - Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
 - Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
 - Новый провайдер обязан проходить `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`.
