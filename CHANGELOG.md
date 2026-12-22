@@ -14,6 +14,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
   English and Russian, search and the API reference. The packages link to it as the project page (#42).
+- **Decisions:** proposed ADR-016 on checking policy routes (#49), ADR-017 on mandatory hybrid TLS (#58) and ADR-018 on
+  batch operations (#61). They describe options, the packages do not change.
 
 ## [0.1.0-preview.1] - 2026-12-22
 
