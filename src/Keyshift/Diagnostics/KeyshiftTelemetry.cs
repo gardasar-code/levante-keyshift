@@ -3,7 +3,7 @@ using System.Diagnostics.Metrics;
 
 namespace Levante.Keyshift.Diagnostics;
 
-/// <summary>Метрики и трассировка ядра. Атрибуты берутся только из ограниченных наборов.</summary>
+/// <summary>Core metrics and tracing. Attributes come only from bounded sets.</summary>
 internal sealed class KeyshiftTelemetry : IDisposable
 {
     private static readonly ActivitySource Source = new(KeyshiftDiagnostics.ActivitySourceName);
@@ -15,21 +15,21 @@ internal sealed class KeyshiftTelemetry : IDisposable
 
     public KeyshiftTelemetry(IMeterFactory? factory = null)
     {
-        // Meter из фабрики принадлежит фабрике и освобождается вместе с ней.
+        // A Meter from the factory is owned by the factory and is disposed together with it.
         _ownedMeter = factory is null ? new Meter(KeyshiftDiagnostics.MeterName) : null;
         var meter = _ownedMeter ?? factory!.Create(KeyshiftDiagnostics.MeterName);
         _duration = meter.CreateHistogram(
             "keyshift.operation.duration",
             unit: "s",
-            description: "Длительность операций шифрования, расшифровки и миграции.",
+            description: "Duration of encryption, decryption, and migration operations.",
             advice: new InstrumentAdvice<double>
             {
                 HistogramBucketBoundaries = [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
             });
         _migrations = meter.CreateCounter<long>(
-            "keyshift.migrations", unit: "{envelope}", description: "Результаты миграции контейнеров.");
+            "keyshift.migrations", unit: "{envelope}", description: "Envelope migration results.");
         _policyReloads = meter.CreateCounter<long>(
-            "keyshift.policy.reloads", unit: "{reload}", description: "Попытки обновления политики.");
+            "keyshift.policy.reloads", unit: "{reload}", description: "Policy reload attempts.");
     }
 
     public Operation Start(string name) => new(this, name);
@@ -68,7 +68,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
         _ => "error",
     };
 
-    /// <summary>Измерение одной операции.</summary>
+    /// <summary>Measurement of a single operation.</summary>
     internal sealed class Operation : IDisposable
     {
         private readonly KeyshiftTelemetry _owner;
@@ -86,7 +86,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
             _activity = Source.HasListeners() ? Source.StartActivity($"keyshift.{name}") : null;
         }
 
-        /// <summary>Запоминает маршрут. Имя провайдера берётся из проверенной политики, а не из контейнера.</summary>
+        /// <summary>Records the route. The provider name comes from the validated policy, not from the envelope.</summary>
         public void SetRoute(string providerId, bool isWriteRoute)
         {
             _providerId = providerId;

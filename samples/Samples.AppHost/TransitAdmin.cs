@@ -3,14 +3,14 @@ using System.Text.Json;
 
 namespace Levante.Keyshift.Samples.AppHost;
 
-/// <summary>Административные операции стенда. В SDK их нет намеренно.</summary>
+/// <summary>Stand administrative operations. They are intentionally absent from the SDK.</summary>
 internal sealed class TransitAdmin : IDisposable
 {
     private readonly HttpClient _http;
 
-    /// <param name="address">HTTP-адрес сервера стенда.</param>
-    /// <param name="rootToken">Корневой токен.</param>
-    /// <param name="namespace">Namespace, в котором выполняются операции. По умолчанию корневой.</param>
+    /// <param name="address">HTTP address of the stand server.</param>
+    /// <param name="rootToken">Root token.</param>
+    /// <param name="namespace">Namespace in which the operations run. The root one by default.</param>
     public TransitAdmin(Uri address, string rootToken, string? @namespace = null)
     {
         _http = new HttpClient { BaseAddress = address };
@@ -21,11 +21,11 @@ internal sealed class TransitAdmin : IDisposable
         }
     }
 
-    /// <summary>Политика только с указанными операциями над одним ключом.</summary>
+    /// <summary>Policy with only the specified operations on a single key.</summary>
     public static string CreatePolicy(string keyName, params string[] operations) => string.Join(
         '\n', operations.Select(x => $$"""path "transit/{{x}}/{{keyName}}" { capabilities = ["update"] }"""));
 
-    /// <summary>Атомарно заменяет файл токена, доступный только текущему пользователю.</summary>
+    /// <summary>Atomically replaces the token file, accessible only to the current user.</summary>
     public static async Task WriteTokenFileAsync(string path, string token, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -53,7 +53,7 @@ internal sealed class TransitAdmin : IDisposable
     public Task RotateKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/rotate", new { }, cancellationToken);
 
-    /// <summary>Запрещает расшифровывать версии ключа ниже указанной.</summary>
+    /// <summary>Forbids decrypting key versions below the specified one.</summary>
     public Task SetMinDecryptionVersionAsync(string name, int version, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/config", new { min_decryption_version = version }, cancellationToken);
 
@@ -70,14 +70,14 @@ internal sealed class TransitAdmin : IDisposable
     public Task RevokeTokenAsync(string token, CancellationToken cancellationToken) =>
         PostAsync("auth/token/revoke", new { token }, cancellationToken);
 
-    /// <summary>Создаёт namespace внутри текущего. Есть в OpenBao и Vault Enterprise.</summary>
+    /// <summary>Creates a namespace inside the current one. Available in OpenBao and Vault Enterprise.</summary>
     public Task CreateNamespaceAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"sys/namespaces/{name}", new { }, cancellationToken);
 
     /// <summary>
-    /// Включает AppRole и создаёт роль, чьи токены нельзя продлить дальше <paramref name="ttl"/>.
+    /// Enables AppRole and creates a role whose tokens cannot be renewed beyond <paramref name="ttl"/>.
     /// </summary>
-    /// <returns>Идентификатор роли и секрет для входа.</returns>
+    /// <returns>Role ID and login secret.</returns>
     public async Task<(string RoleId, string SecretId)> CreateAppRoleAsync(
         string role, string policy, TimeSpan ttl, CancellationToken cancellationToken)
     {
@@ -94,13 +94,13 @@ internal sealed class TransitAdmin : IDisposable
             secretId.GetProperty("data").GetProperty("secret_id").GetString()!);
     }
 
-    /// <summary>Проверяет, принимает ли сервер токен.</summary>
+    /// <summary>Checks whether the server accepts the token.</summary>
     public async Task<bool> IsTokenValidAsync(string token, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("v1/auth/token/lookup-self", UriKind.Relative));
         request.Headers.Add("X-Vault-Token", token);
 
-        // Заголовок корневого токена не должен подменить проверяемый, поэтому запрос идёт мимо общих заголовков.
+        // The root token header must not replace the token under check, so the request bypasses the shared headers.
         using var http = new HttpClient { BaseAddress = _http.BaseAddress };
         using var response = await http.SendAsync(request, cancellationToken);
         return response.IsSuccessStatusCode;

@@ -3,7 +3,7 @@ using Levante.Keyshift.Tests.Shared.Vault;
 
 namespace Levante.Keyshift.Tests.Contract;
 
-/// <summary>Адаптер Transit проходит те же проверки поверх HTTP-сервера в процессе теста.</summary>
+/// <summary>The Transit adapter passes the same checks against an in-process HTTP server.</summary>
 public sealed class VaultProviderContractTests
 {
     [Theory]

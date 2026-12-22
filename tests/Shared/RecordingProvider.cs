@@ -1,6 +1,6 @@
 namespace Levante.Keyshift.Tests.Shared;
 
-/// <summary>Декоратор провайдера: считает вызовы и позволяет подменить поведение перед каждым из них.</summary>
+/// <summary>Provider decorator: counts calls and allows overriding the behavior before each of them.</summary>
 internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappingProvider
 {
     private int _calls;
@@ -9,19 +9,19 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
 
     public ProviderCapabilities Capabilities { get; init; } = inner.Capabilities;
 
-    /// <summary>Число обращений к KMS.</summary>
+    /// <summary>Number of calls to the KMS.</summary>
     public int Calls => Volatile.Read(ref _calls);
 
-    /// <summary>Последняя привязка, переданная провайдеру.</summary>
+    /// <summary>Last binding passed to the provider.</summary>
     public byte[] LastBinding { get; private set; } = [];
 
-    /// <summary>Последний ключ данных, прошедший через провайдер.</summary>
+    /// <summary>Last data key that went through the provider.</summary>
     public SecretKey? LastKey { get; private set; }
 
-    /// <summary>Действие перед вызовом, например отказ или задержка.</summary>
+    /// <summary>Action before the call, for example a failure or a delay.</summary>
     public Func<CancellationToken, Task>? Before { get; set; }
 
-    /// <summary>Подмена результата обёртывания.</summary>
+    /// <summary>Override of the wrap result.</summary>
     public Func<byte[], byte[]>? ChangeWrapped { get; set; }
 
     public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken)

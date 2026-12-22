@@ -63,7 +63,7 @@ public sealed class TokenFileTests : IDisposable
     [Fact]
     public void Should_Follow_New_Target_When_Kubernetes_Swaps_Symbolic_Link()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Символические ссылки в Windows требуют отдельного права.");
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links on Windows require a separate privilege.");
         var modifiedAt = DateTime.UtcNow.AddHours(-1);
         foreach (var version in new[] { "v1", "v2" })
         {

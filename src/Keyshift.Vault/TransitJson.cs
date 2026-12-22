@@ -6,18 +6,18 @@ using System.Text.Json;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Запросы и ответы Transit без промежуточных строк для ключа данных.</summary>
+/// <summary>Transit requests and responses without intermediate strings for the data key.</summary>
 internal static class TransitJson
 {
     public const int DataKeySize = SecretKey.Size;
 
     private static readonly JsonWriterOptions WriterOptions = new()
     {
-        // Обёртка заранее проверена на видимые символы ASCII, HTML-экранирование для неё не нужно.
+        // The wrapped key is validated in advance for visible ASCII characters, so it needs no HTML escaping.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>Тело <c>encrypt</c>: ключ данных и необязательная привязка.</summary>
+    /// <summary>The <c>encrypt</c> body: the data key and an optional binding.</summary>
     public static SensitiveBytes CreateEncryptRequest(ReadOnlySpan<byte> dataKey, ReadOnlySpan<byte> binding)
     {
         var writer = new FixedBufferWriter(256);
@@ -32,10 +32,10 @@ internal static class TransitJson
         return writer.ToSensitiveBytes();
     }
 
-    /// <summary>Тело <c>decrypt</c> и <c>rewrap</c>: обёртка и необязательная привязка.</summary>
+    /// <summary>The <c>decrypt</c> and <c>rewrap</c> body: the wrapped key and an optional binding.</summary>
     public static SensitiveBytes CreateCiphertextRequest(ReadOnlySpan<byte> wrappedKey, ReadOnlySpan<byte> binding)
     {
-        // Обратная косая черта и кавычка занимают два байта, остальные видимые символы ASCII — один.
+        // Backslash and quote take two bytes, other visible ASCII characters take one.
         var writer = new FixedBufferWriter(256 + (6 * wrappedKey.Length));
         using (var json = new Utf8JsonWriter(writer, WriterOptions))
         {
@@ -48,8 +48,8 @@ internal static class TransitJson
         return writer.ToSensitiveBytes();
     }
 
-    /// <summary>Читает <c>data.ciphertext</c>.</summary>
-    /// <exception cref="KeyProviderException">Ответ некорректен.</exception>
+    /// <summary>Reads <c>data.ciphertext</c>.</summary>
+    /// <exception cref="KeyProviderException">The response is invalid.</exception>
     public static byte[] ReadCiphertext(ReadOnlySpan<byte> response)
     {
         var reader = FindDataProperty(response, "ciphertext"u8);
@@ -59,10 +59,10 @@ internal static class TransitJson
         return IsWrappedKey(result) ? result.ToArray() : throw Invalid();
     }
 
-    /// <summary>Читает <c>data.plaintext</c> и декодирует ровно 32 байта.</summary>
-    /// <param name="response">Тело ответа.</param>
-    /// <param name="destination">Буфер ключа, 32 байта.</param>
-    /// <exception cref="KeyProviderException">Ответ некорректен или длина ключа другая.</exception>
+    /// <summary>Reads <c>data.plaintext</c> and decodes exactly 32 bytes.</summary>
+    /// <param name="response">Response body.</param>
+    /// <param name="destination">Key buffer, 32 bytes.</param>
+    /// <exception cref="KeyProviderException">The response is invalid or the key length differs.</exception>
     public static void ReadPlaintext(ReadOnlySpan<byte> response, Span<byte> destination)
     {
         var reader = FindDataProperty(response, "plaintext"u8);
@@ -71,7 +71,7 @@ internal static class TransitJson
         Span<byte> decoded = stackalloc byte[encodedSize];
         try
         {
-            // Экранированное значение длиннее, но после раскрытия обязано занять ровно 44 символа Base64.
+            // The escaped value is longer, but after unescaping it must be exactly 44 Base64 characters.
             if (reader.ValueSpan.Length is < encodedSize or > 6 * encodedSize)
             {
                 throw Invalid();
@@ -107,11 +107,11 @@ internal static class TransitJson
         }
     }
 
-    /// <summary>Проверяет форму <c>vault:vN:…</c>: только видимые символы ASCII.</summary>
+    /// <summary>Checks the <c>vault:vN:…</c> form: visible ASCII characters only.</summary>
     public static bool IsWrappedKey(ReadOnlySpan<byte> value) =>
         value.Length <= 16384 && !value.ContainsAnyExceptInRange((byte)'!', (byte)'~') && !GetVersion(value).IsEmpty;
 
-    /// <summary>Возвращает номер версии ключа из обёртки или пустой срез.</summary>
+    /// <summary>Returns the key version number from the wrapped key, or an empty span.</summary>
     public static ReadOnlySpan<byte> GetVersion(ReadOnlySpan<byte> wrappedKey)
     {
         var prefix = "vault:v"u8;
@@ -135,7 +135,7 @@ internal static class TransitJson
         }
     }
 
-    /// <summary>Возвращает ридер, стоящий на строковом значении <c>data.{name}</c>.</summary>
+    /// <summary>Returns a reader positioned on the string value of <c>data.{name}</c>.</summary>
     private static Utf8JsonReader FindDataProperty(ReadOnlySpan<byte> response, ReadOnlySpan<byte> name)
     {
         try
@@ -170,7 +170,7 @@ internal static class TransitJson
         }
         catch (JsonException)
         {
-            // Исходное исключение не прикладывается: оно может указывать на содержимое ответа.
+            // The original exception is not attached: it may point to the response contents.
             throw Invalid();
         }
 
@@ -178,9 +178,9 @@ internal static class TransitJson
     }
 
     private static KeyProviderException Invalid() =>
-        new(KeyshiftErrorCode.ProviderRejected, "KMS вернул некорректный ответ.");
+        new(KeyshiftErrorCode.ProviderRejected, "the KMS returned an invalid response.");
 
-    /// <summary>Писатель в один массив заранее известного размера: при росте не остаются неочищенные копии.</summary>
+    /// <summary>Writer into a single array of a known size: growing leaves no uncleared copies behind.</summary>
     private sealed class FixedBufferWriter(int capacity) : IBufferWriter<byte>
     {
         private readonly byte[] _buffer = new byte[capacity];
@@ -197,8 +197,8 @@ internal static class TransitJson
 }
 
 /// <summary>
-/// Массив с секретом. Не берётся из пула: после отмены транспорт может ещё читать его, и возврат в пул отдал бы
-/// память другому владельцу.
+/// Array holding a secret. Not taken from the pool: after cancellation the transport may still read it, and returning
+/// it to the pool would hand the memory to another owner.
 /// </summary>
 internal sealed class SensitiveBytes(byte[] buffer, int length) : IDisposable
 {

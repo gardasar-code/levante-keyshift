@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 namespace Levante.Keyshift.Vault;
 
 /// <summary>
-/// Токен из файла Vault Agent. Время изменения проверяется раз в интервал, содержимое сравнивается по хешу.
-/// <see cref="FileSystemWatcher"/> не используется: замену символической ссылки в Kubernetes он пропускает.
+/// Token from a Vault Agent file. The modification time is checked once per interval, contents are compared by hash.
+/// <see cref="FileSystemWatcher"/> is not used: it misses symbolic link replacement in Kubernetes.
 /// </summary>
 internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, TimeProvider timeProvider)
 {
@@ -13,8 +13,8 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
     private readonly Lock _gate = new();
     private State? _state;
 
-    /// <summary>Возвращает текущий токен.</summary>
-    /// <exception cref="KeyProviderException">Файл недоступен или пуст, а прежнего токена нет.</exception>
+    /// <summary>Returns the current token.</summary>
+    /// <exception cref="KeyProviderException">The file is unavailable or empty, and there is no prior token.</exception>
     public string GetToken()
     {
         var state = Volatile.Read(ref _state);
@@ -37,16 +37,16 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
             }
             catch (KeyProviderException) when (state is not null)
             {
-                // Файл может быть недоступен в момент замены. Прежний токен остаётся рабочим до отказа сервера.
+                // The file may be unavailable while being replaced. The prior token works until the server rejects it.
                 Volatile.Write(ref _state, state with { CheckedAt = timeProvider.GetTimestamp() });
                 return state.Token;
             }
         }
     }
 
-    /// <summary>Перечитывает файл после ответа 403.</summary>
-    /// <param name="rejectedToken">Токен, который отклонил сервер.</param>
-    /// <returns><see langword="true"/>, если теперь доступен другой токен.</returns>
+    /// <summary>Rereads the file after a 403 response.</summary>
+    /// <param name="rejectedToken">The token the server rejected.</param>
+    /// <returns><see langword="true"/> if a different token is now available.</returns>
     public bool TryRefresh(string rejectedToken)
     {
         lock (_gate)
@@ -85,7 +85,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
                     return Save(previous with { CheckedAt = checkedAt, ModifiedAt = modifiedAt });
                 }
 
-                // Допустимы только видимые символы ASCII: иначе значение могло бы внедрить заголовок HTTP.
+                // Only visible ASCII characters are allowed: otherwise the value could inject an HTTP header.
                 if (content.IsEmpty || length == MaxTokenFileSize || content.ContainsAnyExceptInRange((byte)'!', (byte)'~'))
                 {
                     throw Unavailable(null);
@@ -104,7 +104,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
         }
     }
 
-    /// <summary>Время изменения самой ссылки не меняется, поэтому берётся конечный файл.</summary>
+    /// <summary>The modification time of the link itself does not change, so the final target file is used.</summary>
     private string ResolvePath() => File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
 
     private State Save(State state)
@@ -114,7 +114,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
     }
 
     private static KeyProviderException Unavailable(Exception? exception) => new(
-        KeyshiftErrorCode.ProviderUnavailable, "файл токена недоступен или некорректен.", isTransient: true, exception);
+        KeyshiftErrorCode.ProviderUnavailable, "the token file is unavailable or invalid.", isTransient: true, exception);
 
     private sealed record State(string Token, byte[] Hash, DateTime ModifiedAt, long CheckedAt)
     {

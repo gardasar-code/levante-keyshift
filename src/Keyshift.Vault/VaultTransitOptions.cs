@@ -1,69 +1,69 @@
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Подключение к одному серверу Transit. Читается один раз при старте, кроме содержимого файла токена.</summary>
+/// <summary>Connection to a single Transit server. Read once at startup, except for the token file contents.</summary>
 public sealed class VaultTransitOptions
 {
-    /// <summary>Адрес сервера без пути, например <c>https://vault.example.invalid:8200</c>.</summary>
+    /// <summary>Server address without a path, for example <c>https://vault.example.invalid:8200</c>.</summary>
     public Uri? Address { get; set; }
 
-    /// <summary>Путь монтирования Transit.</summary>
+    /// <summary>Transit mount path.</summary>
     public string Mount { get; set; } = "transit";
 
-    /// <summary>Необязательный namespace, передаётся в <c>X-Vault-Namespace</c>.</summary>
+    /// <summary>Optional namespace, sent in <c>X-Vault-Namespace</c>.</summary>
     public string? Namespace { get; set; }
 
-    /// <summary>Файл с токеном, которым управляет Vault Agent.</summary>
+    /// <summary>Token file managed by Vault Agent.</summary>
     public string TokenFile { get; set; } = string.Empty;
 
-    /// <summary>Как часто проверять изменение файла токена. После ответа 403 файл перечитывается сразу.</summary>
+    /// <summary>How often to check the token file for changes. After a 403 response it is reread at once.</summary>
     public TimeSpan TokenRefreshInterval { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// PEM-файл с корневыми сертификатами. Если задан, системное хранилище не используется. Отзыв сертификатов при
-    /// этом не проверяется.
+    /// PEM file with root certificates. If set, the system store is not used. Certificate revocation is
+    /// not checked in that case.
     /// </summary>
     public string? CaCertificateFile { get; set; }
 
-    /// <summary>Разрешает HTTP без TLS. Только для изолированного тестового окружения.</summary>
+    /// <summary>Allows HTTP without TLS. Only for an isolated test environment.</summary>
     public bool AllowInsecureHttp { get; set; }
 
     /// <summary>
-    /// Разрешает обновление обёрток после ротации ключа. Включайте только у роли миграции: приложению это право не
-    /// нужно.
+    /// Allows rewrapping after key rotation. Enable it only for the migration role: the application does not need
+    /// this permission.
     /// </summary>
     public bool EnableRewrap { get; set; }
 
-    /// <summary>Соответствие логических имён ключам Transit. Ключ вне списка недоступен.</summary>
+    /// <summary>Mapping of logical names to Transit keys. A key outside the list is unavailable.</summary>
     public IList<VaultTransitKeyOptions> Keys { get; } = [];
 
-    /// <summary>Общий дедлайн операции: очередь, все попытки и паузы между ними.</summary>
+    /// <summary>Overall operation deadline: the queue, all attempts and the delays between them.</summary>
     public TimeSpan OperationTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>Число повторов после 429, 502, 503, 504 и сбоя соединения.</summary>
+    /// <summary>Number of retries after 429, 502, 503, 504 and a connection failure.</summary>
     public int MaxRetries { get; set; } = 2;
 
-    /// <summary>Основа экспоненциальной паузы между попытками. К паузе применяется полный jitter.</summary>
+    /// <summary>Base of the exponential delay between attempts. Full jitter is applied to the delay.</summary>
     public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>Наибольшее число одновременных операций.</summary>
+    /// <summary>Maximum number of concurrent operations.</summary>
     public int MaxConcurrency { get; set; } = 64;
 
-    /// <summary>Длина очереди сверх <see cref="MaxConcurrency"/>. При переполнении операция сразу отклоняется.</summary>
+    /// <summary>Queue length beyond <see cref="MaxConcurrency"/>. When full, operations are rejected at once.</summary>
     public int MaxQueueLength { get; set; } = 256;
 }
 
-/// <summary>Соответствие логического имени ключу Transit.</summary>
+/// <summary>Mapping of a logical name to a Transit key.</summary>
 public sealed class VaultTransitKeyOptions
 {
-    /// <summary>Логическое имя из политики. Может содержать <c>{tenant}</c>.</summary>
+    /// <summary>Logical name from the policy. May contain <c>{tenant}</c>.</summary>
     public string KeyId { get; set; } = string.Empty;
 
-    /// <summary>Имя ключа Transit. Содержит <c>{tenant}</c> тогда же, когда и <see cref="KeyId"/>.</summary>
+    /// <summary>Transit key name. Contains <c>{tenant}</c> exactly when <see cref="KeyId"/> does.</summary>
     public string TransitKeyName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Передавать привязку к контексту в <c>associated_data</c>. Нельзя менять для ключа, которым уже записаны данные:
-    /// заведите новый <see cref="KeyId"/> и выполните миграцию.
+    /// Send the context binding in <c>associated_data</c>. Must not be changed for a key that already has data written:
+    /// create a new <see cref="KeyId"/> and migrate.
     /// </summary>
     public bool ContextBinding { get; set; } = true;
 }

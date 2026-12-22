@@ -7,9 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Benchmarks;
 
-/// <summary>Стоимость самого ядра: KMS в памяти, сети нет. Пропускную способность системы не показывает.</summary>
+/// <summary>Cost of the core itself: in-memory KMS, no network. Does not show system throughput.</summary>
 [MemoryDiagnoser]
-[SuppressMessage("Design", "CA1001", Justification = "Поля освобождает GlobalCleanup.")]
+[SuppressMessage("Design", "CA1001", Justification = "GlobalCleanup disposes the fields.")]
 public class EnvelopeBenchmarks
 {
     private readonly EncryptionContext _context = EncryptionContext.Create(Guid.NewGuid(), "profile.email", "profile-1");
@@ -51,7 +51,7 @@ public class EnvelopeBenchmarks
         _services.Dispose();
     }
 
-    [Benchmark(Baseline = true, Description = "AES-256-GCM без SDK")]
+    [Benchmark(Baseline = true, Description = "AES-256-GCM without SDK")]
     public void RawAes() => _aes.Encrypt(_nonce, _plaintext, _ciphertext, _tag);
 
     [Benchmark]

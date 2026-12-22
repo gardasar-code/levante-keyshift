@@ -1,7 +1,7 @@
 [extend]
 useDefault = true
 
-# Эталон формата содержит намеренно опубликованные ключи. Вне тестов они запрещены.
+# The format reference vector contains deliberately published keys. They are forbidden outside tests.
 [allowlist]
-description = "Публичные ключи эталонных векторов"
+description = "Public keys of the reference vectors"
 paths = ['''^tests/vectors/''', '''^docs/design/original/tests/''']

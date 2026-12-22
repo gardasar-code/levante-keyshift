@@ -4,16 +4,16 @@ using System.Security.Cryptography;
 namespace Levante.Keyshift;
 
 /// <summary>
-/// Базовый тип всех отказов SDK. Сообщение начинается с кода <c>LKS####</c> и не содержит ключей, токенов и
-/// значений контекста.
+/// Base type of all SDK failures. The message starts with the <c>LKS####</c> code and contains no keys, tokens or
+/// context values.
 /// </summary>
 public abstract class KeyshiftException : CryptographicException
 {
-    /// <summary>Создаёт исключение.</summary>
-    /// <param name="code">Причина отказа.</param>
-    /// <param name="message">Описание без секретов и значений контекста.</param>
-    /// <param name="isTransient">Имеет ли смысл повторить операцию позже.</param>
-    /// <param name="innerException">Исходное исключение.</param>
+    /// <summary>Creates the exception.</summary>
+    /// <param name="code">Failure reason.</param>
+    /// <param name="message">Description without secrets or context values.</param>
+    /// <param name="isTransient">Whether retrying the operation later makes sense.</param>
+    /// <param name="innerException">The original exception.</param>
     protected KeyshiftException(
         KeyshiftErrorCode code, string message, bool isTransient = false, Exception? innerException = null)
         : base(string.Create(CultureInfo.InvariantCulture, $"LKS{(int)code:D4}: {message}"), innerException)
@@ -22,39 +22,39 @@ public abstract class KeyshiftException : CryptographicException
         IsTransient = isTransient;
     }
 
-    /// <summary>Причина отказа.</summary>
+    /// <summary>Failure reason.</summary>
     public KeyshiftErrorCode Code { get; }
 
-    /// <summary>Имеет ли смысл повторить операцию позже. SDK уже исчерпал собственные повторы.</summary>
+    /// <summary>Whether retrying the operation later makes sense. The SDK has already used up its own retries.</summary>
     public bool IsTransient { get; }
 }
 
-/// <summary>Контейнер повреждён или имеет неподдерживаемый формат.</summary>
-/// <param name="code"><see cref="KeyshiftErrorCode.InvalidEnvelope"/> или <see cref="KeyshiftErrorCode.UnsupportedFormat"/>.</param>
-/// <param name="message">Описание без секретов.</param>
+/// <summary>The container is corrupted or has an unsupported format.</summary>
+/// <param name="code"><see cref="KeyshiftErrorCode.InvalidEnvelope"/> or <see cref="KeyshiftErrorCode.UnsupportedFormat"/>.</param>
+/// <param name="message">Description without secrets.</param>
 public sealed class EnvelopeFormatException(KeyshiftErrorCode code, string message)
     : KeyshiftException(code, message);
 
-/// <summary>Проверка подлинности не пройдена: данные изменены либо контекст или ключ другие.</summary>
-/// <param name="message">Описание без секретов.</param>
+/// <summary>Authentication failed: the data was modified, or the context or key differs.</summary>
+/// <param name="message">Description without secrets.</param>
 public sealed class EnvelopeAuthenticationException(string message)
     : KeyshiftException(KeyshiftErrorCode.AuthenticationFailed, message);
 
-/// <summary>Операция запрещена политикой. Обращения к KMS не было.</summary>
-/// <param name="message">Описание без секретов.</param>
+/// <summary>The operation is forbidden by the policy. The KMS was not called.</summary>
+/// <param name="message">Description without secrets.</param>
 public sealed class KeyshiftPolicyException(string message)
     : KeyshiftException(KeyshiftErrorCode.PolicyViolation, message);
 
-/// <summary>Отказ провайдера ключей. Это исключение бросают реализации <see cref="IKeyWrappingProvider"/>.</summary>
-/// <param name="code">Один из кодов <c>30##</c>.</param>
-/// <param name="message">Описание без имён ключей, адресов и токенов.</param>
-/// <param name="isTransient">Имеет ли смысл повторить операцию позже.</param>
-/// <param name="innerException">Исходное исключение. Не должно содержать секретов.</param>
+/// <summary>Key provider failure. Thrown by <see cref="IKeyWrappingProvider"/> implementations.</summary>
+/// <param name="code">One of the <c>30##</c> codes.</param>
+/// <param name="message">Description without key names, addresses or tokens.</param>
+/// <param name="isTransient">Whether retrying the operation later makes sense.</param>
+/// <param name="innerException">The original exception. Must not contain secrets.</param>
 public sealed class KeyProviderException(
     KeyshiftErrorCode code, string message, bool isTransient = false, Exception? innerException = null)
     : KeyshiftException(code, message, isTransient, innerException);
 
-/// <summary>Локальный ограничитель нагрузки отклонил обращение к KMS.</summary>
-/// <param name="message">Описание без секретов.</param>
+/// <summary>The local load limiter rejected the KMS call.</summary>
+/// <param name="message">Description without secrets.</param>
 public sealed class KeyshiftOverloadedException(string message)
     : KeyshiftException(KeyshiftErrorCode.Overloaded, message, isTransient: true);

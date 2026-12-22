@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Сюда стенд кладёт сертификат CA и файлы токенов, как это делал бы Vault Agent. Каталог исключён из git.
+// The stand puts the CA certificate and token files here, as Vault Agent would. The directory is excluded from git.
 var runtimeDirectory = Path.GetFullPath(
     builder.Configuration["Keyshift:RuntimeDirectory"] ?? Path.Combine(builder.AppHostDirectory, ".run"));
 var tls = StandTls.Create(runtimeDirectory);

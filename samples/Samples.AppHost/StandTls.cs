@@ -5,8 +5,8 @@ using System.Security.Cryptography.X509Certificates;
 namespace Levante.Keyshift.Samples.AppHost;
 
 /// <summary>
-/// CA на время запуска стенда и сертификаты серверов. Закрытые ключи остаются в памяти и попадают только в контейнеры.
-/// На диск записывается лишь открытый сертификат CA: его указывают приложения в <c>CaCertificateFile</c>.
+/// CA for the lifetime of the stand run and server certificates. Private keys stay in memory and go only into the containers.
+/// Only the public CA certificate is written to disk: applications specify it in <c>CaCertificateFile</c>.
 /// </summary>
 internal sealed class StandTls
 {
@@ -18,12 +18,12 @@ internal sealed class StandTls
         CaCertificateFile = caCertificateFile;
     }
 
-    /// <summary>PEM-файл с сертификатом CA стенда.</summary>
+    /// <summary>PEM file with the stand CA certificate.</summary>
     public string CaCertificateFile { get; }
 
     public string CaCertificatePem => _authority.ExportCertificatePem();
 
-    /// <summary>Создаёт CA и записывает его сертификат в <paramref name="directory"/>.</summary>
+    /// <summary>Creates the CA and writes its certificate to <paramref name="directory"/>.</summary>
     public static StandTls Create(string directory)
     {
         var now = DateTimeOffset.UtcNow;
@@ -33,7 +33,7 @@ internal sealed class StandTls
         request.CertificateExtensions.Add(
             new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
-        // Начало раньше просроченного сертификата: выданный сертификат не может быть старше CA.
+        // Starts before the expired certificate: an issued certificate cannot be older than the CA.
         var authority = request.CreateSelfSigned(now.AddDays(-3), now.AddDays(2));
 
         Directory.CreateDirectory(directory);
@@ -42,15 +42,15 @@ internal sealed class StandTls
         return new StandTls(authority, file);
     }
 
-    /// <summary>Действующий сертификат на имена, по которым к серверу обращаются хост и соседние контейнеры.</summary>
+    /// <summary>Valid certificate for the names the host and neighboring containers use to reach the server.</summary>
     public PemPair IssueValid(string containerName) =>
         Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), "localhost", containerName);
 
-    /// <summary>Сертификат с истёкшим сроком на те же имена.</summary>
+    /// <summary>Expired certificate for the same names.</summary>
     public PemPair IssueExpired(string containerName) =>
         Issue(TimeSpan.FromDays(-2), TimeSpan.FromDays(-1), "localhost", containerName);
 
-    /// <summary>Действующий сертификат на имя, которого нет в адресе сервера.</summary>
+    /// <summary>Valid certificate for a name that is not in the server address.</summary>
     public PemPair IssueForOtherName() => Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), "keyshift.invalid");
 
     private PemPair Issue(TimeSpan notBefore, TimeSpan notAfter, params string[] dnsNames)
@@ -64,7 +64,7 @@ internal sealed class StandTls
             names.AddDnsName(name);
         }
 
-        // Адреса только у сертификатов на localhost: у сертификата на чужое имя их быть не должно.
+        // Only localhost certificates have addresses: a certificate for a different name must not have them.
         if (dnsNames[0] == "localhost")
         {
             names.AddIpAddress(IPAddress.Loopback);
@@ -82,9 +82,9 @@ internal sealed class StandTls
     }
 }
 
-/// <summary>Сертификат и закрытый ключ в PEM.</summary>
+/// <summary>Certificate and private key in PEM.</summary>
 internal sealed record PemPair(string Certificate, string PrivateKey)
 {
-    /// <summary>Ключ не должен попасть в журнал или исключение через автоматический <c>ToString</c>.</summary>
+    /// <summary>The key must not get into a log or an exception through the automatic <c>ToString</c>.</summary>
     public override string ToString() => nameof(PemPair);
 }

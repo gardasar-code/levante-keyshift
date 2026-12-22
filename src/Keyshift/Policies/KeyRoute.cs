@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Levante.Keyshift.Policies;
 
-/// <summary>Маршрут после подстановки арендатора.</summary>
+/// <summary>Route after tenant substitution.</summary>
 internal sealed record ResolvedRoute(IKeyWrappingProvider Provider, string KeyId, int AlgorithmId)
 {
     public bool Matches(ReadOnlySpan<byte> providerId, ReadOnlySpan<byte> keyId, int algorithmId) =>
@@ -10,11 +10,11 @@ internal sealed record ResolvedRoute(IKeyWrappingProvider Provider, string KeyId
         && Ascii.Equals(providerId, Provider.ProviderId)
         && Ascii.Equals(keyId, KeyId);
 
-    /// <summary>Возвращает постоянную строку: имена ключей не должны попадать в журналы.</summary>
+    /// <summary>Returns a constant string: key names must not appear in logs.</summary>
     public override string ToString() => nameof(ResolvedRoute);
 }
 
-/// <summary>Маршрут политики. Имя ключа может зависеть от арендатора.</summary>
+/// <summary>Policy route. The key name may depend on the tenant.</summary>
 internal sealed class KeyRoute(IKeyWrappingProvider provider, string keyId, int algorithmId)
 {
     public const string TenantMarker = "{tenant}";

@@ -1,15 +1,15 @@
 namespace Levante.Keyshift;
 
-/// <summary>Общие сведения о формате Wire v1.</summary>
+/// <summary>Common information about the Wire v1 format.</summary>
 public static class EnvelopeFormat
 {
-    /// <summary>Наибольшая длина открытых данных: 16 MiB.</summary>
+    /// <summary>Maximum plaintext length: 16 MiB.</summary>
     public const int MaxPlaintextSize = 16 * 1024 * 1024;
 
-    /// <summary>Наибольшая длина контейнера: 17 MiB.</summary>
+    /// <summary>Maximum envelope length: 17 MiB.</summary>
     public const int MaxEnvelopeSize = 17 * 1024 * 1024;
 
-    /// <summary>Идентификатор алгоритма AES-256-GCM с тегом 128 бит.</summary>
+    /// <summary>Identifier of the AES-256-GCM algorithm with a 128-bit tag.</summary>
     public const int Aes256Gcm = 1;
 
     internal const uint FormatVersion = 1;
@@ -19,17 +19,17 @@ public static class EnvelopeFormat
     internal const int TagSize = 16;
     internal const int CommitmentSize = 32;
 
-    /// <summary>Сигнатура: «KS», мажорная версия, резерв.</summary>
+    /// <summary>Signature: "KS", major version, reserved.</summary>
     internal static ReadOnlySpan<byte> Prefix => [0x4B, 0x53, 0x01, 0x00];
 
     /// <summary>
-    /// Проверяет сигнатуру Wire v1 без разбора и без исключений. Отличает контейнер от старых открытых данных.
+    /// Checks the Wire v1 signature without parsing and without exceptions. Distinguishes an envelope from legacy plaintext.
     /// </summary>
-    /// <param name="data">Начало данных или данные целиком.</param>
-    /// <returns><see langword="true"/>, если данные начинаются с сигнатуры. Корректность контейнера не проверяется.</returns>
+    /// <param name="data">The beginning of the data or the whole data.</param>
+    /// <returns><see langword="true"/> if the data starts with the signature. Envelope validity is not checked.</returns>
     public static bool IsEnvelope(ReadOnlySpan<byte> data) => data.StartsWith(Prefix);
 
-    /// <summary>Проверяет имя провайдера или ключа: ASCII <c>[a-z][a-z0-9-]{0,62}</c>.</summary>
+    /// <summary>Validates a provider or key name: ASCII <c>[a-z][a-z0-9-]{0,62}</c>.</summary>
     internal static bool IsValidId(ReadOnlySpan<byte> id)
     {
         if (id.Length is 0 or > MaxIdSize || !char.IsAsciiLetterLower((char)id[0]))

@@ -3,19 +3,19 @@ using System.Security.Cryptography;
 namespace Levante.Keyshift.Testing;
 
 /// <summary>
-/// Контрактные тесты адаптера KMS. Не зависят от тестового фреймворка: каждая проверка бросает
-/// <see cref="ContractViolationException"/> при нарушении.
+/// KMS adapter contract tests. Independent of the test framework: each check throws
+/// <see cref="ContractViolationException"/> on violation.
 /// </summary>
-/// <param name="provider">Проверяемый адаптер.</param>
-/// <param name="keyId">Существующий логический ключ.</param>
-/// <param name="unknownKeyId">Логический ключ, которого в адаптере нет.</param>
+/// <param name="provider">The adapter under test.</param>
+/// <param name="keyId">An existing logical key.</param>
+/// <param name="unknownKeyId">A logical key that the adapter does not have.</param>
 public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, string keyId, string unknownKeyId)
 {
     private const int MaxWrappedKeySize = 16384;
 
-    /// <summary>Выполняет все проверки по очереди.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
-    /// <exception cref="ContractViolationException">Адаптер нарушает контракт.</exception>
+    /// <summary>Runs all checks in sequence.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
     public async Task VerifyAllAsync(CancellationToken cancellationToken = default)
     {
         await VerifyRoundTripAsync(cancellationToken).ConfigureAwait(false);
@@ -27,52 +27,52 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         await VerifyConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Обёртка раскрывается в тот же ключ, имеет допустимую длину и не содержит открытый ключ.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>A wrapped key unwraps to the same key, has a valid length and lacks the plaintext key.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyRoundTripAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
         var before = Copy(key);
         var wrapped = await provider.WrapAsync(key, CreateContext(1), cancellationToken).ConfigureAwait(false);
 
-        Require(wrapped is { Length: > 0 and <= MaxWrappedKeySize }, "длина обёртки должна быть от 1 до 16384 байт");
-        Require(wrapped.AsSpan().IndexOf(before) < 0, "обёртка содержит открытый ключ");
-        Require(key.HasValue && before.AsSpan().SequenceEqual(Copy(key)), "адаптер изменил или освободил чужой ключ");
+        Require(wrapped is { Length: > 0 and <= MaxWrappedKeySize }, "wrapped key length must be 1 to 16384 bytes");
+        Require(wrapped.AsSpan().IndexOf(before) < 0, "wrapped key contains the plaintext key");
+        Require(key.HasValue && before.AsSpan().SequenceEqual(Copy(key)), "adapter changed or disposed a foreign key");
 
         using var unwrapped = await UnwrapAsync(wrapped, CreateContext(1), cancellationToken).ConfigureAwait(false);
-        Require(before.AsSpan().SequenceEqual(Copy(unwrapped)), "раскрыт другой ключ");
+        Require(before.AsSpan().SequenceEqual(Copy(unwrapped)), "a different key was unwrapped");
     }
 
-    /// <summary>Изменённая обёртка отклоняется без записи ключа.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>A modified wrapped key is rejected without writing the key.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyTamperedKeyIsRejectedAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
         var wrapped = await provider.WrapAsync(key, CreateContext(1), cancellationToken).ConfigureAwait(false);
         wrapped[^5] ^= 1;
         await RequireRejectedAsync(
-            () => UnwrapAsync(wrapped, CreateContext(1), cancellationToken), "изменённая обёртка").ConfigureAwait(false);
+            () => UnwrapAsync(wrapped, CreateContext(1), cancellationToken), "tampered wrapped key").ConfigureAwait(false);
         await RequireRejectedAsync(
-            () => UnwrapAsync(new byte[] { 0 }, CreateContext(1), cancellationToken), "мусор вместо обёртки")
+            () => UnwrapAsync(new byte[] { 0 }, CreateContext(1), cancellationToken), "garbage as a wrapped key")
             .ConfigureAwait(false);
     }
 
-    /// <summary>Неизвестный ключ отклоняется при записи и чтении.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>An unknown key is rejected on write and on read.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyUnknownKeyIsRejectedAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
         var context = CreateContext(1);
         var unknown = context with { KeyId = unknownKeyId };
         var wrapped = await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false);
-        await RequireRejectedAsync(() => provider.WrapAsync(key, unknown, cancellationToken), "запись неизвестным ключом")
+        await RequireRejectedAsync(() => provider.WrapAsync(key, unknown, cancellationToken), "wrap with unknown key")
             .ConfigureAwait(false);
-        await RequireRejectedAsync(() => UnwrapAsync(wrapped, unknown, cancellationToken), "чтение неизвестным ключом")
+        await RequireRejectedAsync(() => UnwrapAsync(wrapped, unknown, cancellationToken), "unwrap with unknown key")
             .ConfigureAwait(false);
     }
 
-    /// <summary>При объявленной возможности обёртка не раскрывается с другой привязкой.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>When the capability is declared, a wrapped key does not unwrap with a different binding.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyContextBindingAsync(CancellationToken cancellationToken = default)
     {
         if (!provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding))
@@ -82,12 +82,12 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
 
         using var key = SecretKey.Generate();
         var wrapped = await provider.WrapAsync(key, CreateContext(1), cancellationToken).ConfigureAwait(false);
-        await RequireRejectedAsync(() => UnwrapAsync(wrapped, CreateContext(2), cancellationToken), "чужая привязка")
+        await RequireRejectedAsync(() => UnwrapAsync(wrapped, CreateContext(2), cancellationToken), "foreign binding")
             .ConfigureAwait(false);
     }
 
-    /// <summary>При объявленной возможности обновление сохраняет ключ данных, а без ротации ничего не меняет.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>When the capability is declared, rewrap keeps the data key and changes nothing without rotation.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyRewrapAsync(CancellationToken cancellationToken = default)
     {
         if (!provider.Capabilities.HasFlag(ProviderCapabilities.Rewrap))
@@ -99,13 +99,13 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         var context = CreateContext(1);
         var wrapped = await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false);
         var result = await provider.RewrapAsync(wrapped, context, cancellationToken).ConfigureAwait(false);
-        Require(!result.IsChanged, "обёртка последней версии не должна меняться, иначе миграция не идемпотентна");
+        Require(!result.IsChanged, "latest-version wrapped key must not change, else migration is not idempotent");
         using var unwrapped = await UnwrapAsync(wrapped, context, cancellationToken).ConfigureAwait(false);
-        Require(Copy(key).AsSpan().SequenceEqual(Copy(unwrapped)), "обновление изменило ключ данных");
+        Require(Copy(key).AsSpan().SequenceEqual(Copy(unwrapped)), "rewrapping changed the data key");
     }
 
-    /// <summary>Отмена вызывающего кода пробрасывается как <see cref="OperationCanceledException"/>.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>Cancellation by the caller propagates as <see cref="OperationCanceledException"/>.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyCancellationAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
@@ -120,11 +120,11 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
             return;
         }
 
-        throw new ContractViolationException("отменённая операция завершилась успешно");
+        throw new ContractViolationException("a canceled operation completed successfully");
     }
 
-    /// <summary>Параллельные вызовы не смешивают ключи.</summary>
-    /// <param name="cancellationToken">Отмена.</param>
+    /// <summary>Concurrent calls do not mix up keys.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyConcurrencyAsync(CancellationToken cancellationToken = default) =>
         await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => VerifyRoundTripAsync(cancellationToken))).ConfigureAwait(false);
 
@@ -156,10 +156,10 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             throw new ContractViolationException(
-                $"{scenario}: ожидался KeyshiftException, получен {exception.GetType().Name}", exception);
+                $"{scenario}: expected KeyshiftException, got {exception.GetType().Name}", exception);
         }
 
-        throw new ContractViolationException($"{scenario}: операция завершилась успешно");
+        throw new ContractViolationException($"{scenario}: the operation completed successfully");
     }
 
     private WrapContext CreateContext(byte seed) => new(
@@ -173,21 +173,21 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         try
         {
             await provider.UnwrapAsync(wrapped, destination, context, cancellationToken).ConfigureAwait(false);
-            Require(destination.HasValue, "адаптер не записал ключ");
+            Require(destination.HasValue, "adapter did not write the key");
             return destination;
         }
         catch
         {
             var isFilled = destination.HasValue;
             destination.Dispose();
-            Require(!isFilled, "адаптер записал ключ и сообщил об отказе");
+            Require(!isFilled, "adapter wrote the key and reported a failure");
             throw;
         }
     }
 }
 
-/// <summary>Адаптер нарушает контракт <see cref="IKeyWrappingProvider"/>.</summary>
-/// <param name="message">Описание нарушения.</param>
-/// <param name="innerException">Исходное исключение.</param>
+/// <summary>The adapter violates the <see cref="IKeyWrappingProvider"/> contract.</summary>
+/// <param name="message">Violation description.</param>
+/// <param name="innerException">The original exception.</param>
 public sealed class ContractViolationException(string message, Exception? innerException = null)
     : Exception(message, innerException);

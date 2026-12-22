@@ -1,8 +1,8 @@
 namespace Levante.Keyshift.Format;
 
 /// <summary>
-/// Положение полей в проверенном контейнере. Хранит только смещения, поэтому может пережить <c>await</c> и не
-/// копирует данные.
+/// Field positions in a validated envelope. Stores only offsets, so it can survive an <c>await</c> and does not
+/// copy data.
 /// </summary>
 internal readonly record struct EnvelopeLayout(
     int AlgorithmId,

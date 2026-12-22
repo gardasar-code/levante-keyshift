@@ -107,7 +107,7 @@ public sealed class TransitErrorTests
 
         var error = await Assert.ThrowsAsync<KeyProviderException>(() => WrapAsync(fixture));
 
-        // Windows повторяет SYN несколько секунд, и раньше отказа в соединении срабатывает дедлайн операции.
+        // Windows retries SYN for several seconds, and the operation deadline fires before the connection is refused.
         Assert.True(error.IsTransient);
         Assert.Contains(error.Code, new[] { KeyshiftErrorCode.ProviderUnavailable, KeyshiftErrorCode.ProviderTimeout });
     }
@@ -247,7 +247,7 @@ public sealed class TransitErrorTests
         }
         catch (OperationCanceledException)
         {
-            // Клиент закрыл соединение, как и ожидалось.
+            // The client closed the connection, as expected.
         }
 
         return true;

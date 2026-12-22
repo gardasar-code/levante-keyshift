@@ -10,7 +10,7 @@
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
 
-  <!-- Метаданные NuGet, SourceLink и символы. -->
+  <!-- NuGet metadata, SourceLink and symbols. -->
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -26,8 +26,8 @@
   </PropertyGroup>
 
   <!--
-    Package validation на каждом pack. Базовой версии пока нет: пакеты ещё не опубликованы. После первого
-    выпуска здесь задаётся последняя опубликованная версия, и pack падает при несовместимом изменении
+    Package validation on every pack. There is no baseline version yet: the packages are not published. After the first
+    release, the latest published version is set here, and pack fails on an incompatible change
     (docs/development/release.md).
   -->
   <PropertyGroup>
@@ -43,7 +43,7 @@
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
-  <!-- Внутренние типы видны тестам. -->
+  <!-- Internal types are visible to tests. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Abstractions" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Core" />

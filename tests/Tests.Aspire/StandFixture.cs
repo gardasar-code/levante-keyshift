@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>Один стенд на сборку: Vault, OpenBao, их Agent и демо. Каждый тест создаёт собственные ключи и токены.</summary>
+/// <summary>One stand per assembly: Vault, OpenBao, their Agents and the demo. Each test creates its own keys and tokens.</summary>
 public sealed class StandFixture : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
@@ -29,7 +29,7 @@ public sealed class StandFixture : IAsyncLifetime
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<TransitServerResource>(
             [$"--Keyshift:RuntimeDirectory={_runtime.FullName}"], timeout.Token);
 
-        // Серверы в режиме разработки печатают корневой токен, поэтому их журнал не должен попасть в вывод CI.
+        // Dev-mode servers print the root token, so their log must not get into CI output.
         builder.Services.AddLogging(static logging => logging.AddFilter(
             static (category, level) => level >= LogLevel.Warning
                 && !(category?.Contains(".Resources.", StringComparison.Ordinal) ?? false)));
@@ -50,19 +50,19 @@ public sealed class StandFixture : IAsyncLifetime
         _runtime.Delete(recursive: true);
     }
 
-    /// <summary>Сертификат CA стенда, которым подписаны сертификаты серверов.</summary>
+    /// <summary>The stand CA certificate that signs the server certificates.</summary>
     internal string CaCertificateFile => Path.Combine(RuntimeDirectory, "ca.crt");
 
-    /// <summary>Адрес HTTPS с действующим сертификатом.</summary>
+    /// <summary>HTTPS address with a valid certificate.</summary>
     internal Uri GetAddress(string server) => GetAddress(server, TransitServerResource.HttpsEndpointName);
 
     internal Uri GetAddress(string server, string endpoint) =>
         new(App.GetEndpoint(server, endpoint).GetLeftPart(UriPartial.Authority));
 
-    /// <summary>Файл, в который пишет токен Agent этого сервера.</summary>
+    /// <summary>File the Agent of this server writes the token to.</summary>
     internal string GetAgentTokenFile(string server) => Path.Combine(RuntimeDirectory, $"{server}-agent", "app.token");
 
-    /// <summary>Администратор стенда. Ходит по HTTP: это подготовка стенда, а не путь SDK.</summary>
+    /// <summary>Stand administrator. Uses HTTP: this is stand preparation, not the SDK path.</summary>
     internal async Task<TransitAdmin> CreateAdminAsync(string server, CancellationToken ct, string? @namespace = null)
     {
         var resource = App.Services.GetRequiredService<DistributedApplicationModel>().Resources

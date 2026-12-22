@@ -2,7 +2,7 @@ using Levante.Keyshift.Testing;
 
 namespace Levante.Keyshift.Tests.Contract;
 
-/// <summary>Оба тестовых KMS проходят общий набор проверок.</summary>
+/// <summary>Both test KMSs pass the shared set of checks.</summary>
 public sealed class FakeProviderContractTests
 {
     [Fact]

@@ -50,7 +50,7 @@ public sealed class PolicyReloadTests
         await stop.CancelAsync();
         var used = (await Task.WhenAll(workers)).SelectMany(static x => x).ToHashSet();
 
-        // Смешанный снимок дал бы сочетания kms-a/key-b или kms-b/key-a.
+        // A mixed snapshot would yield the combinations kms-a/key-b or kms-b/key-a.
         Assert.Subset(new HashSet<string> { "kms-a/key-a", "kms-b/key-b" }, used);
         Assert.Equal(2, used.Count);
     }
@@ -78,7 +78,7 @@ public sealed class PolicyReloadTests
         Assert.Contains(code, record.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("marker", record.Message, StringComparison.Ordinal);
 
-        // Исправленная конфигурация применяется без перезапуска.
+        // The fixed configuration is applied without a restart.
         configuration["Policies:0:Tenants:Mode"] = "Any";
         configuration["Policies:0:MaxPlaintextSize"] = "1000";
         Switch(configuration, ("kms-b", "key-b"));

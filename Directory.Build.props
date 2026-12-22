@@ -1,5 +1,5 @@
 <Project>
-  <!-- Имя сборки src собирается как $(Company).$(MSBuildProjectName): Keyshift.Vault → Levante.Keyshift.Vault. -->
+  <!-- An src assembly name is $(Company).$(MSBuildProjectName): Keyshift.Vault → Levante.Keyshift.Vault. -->
   <PropertyGroup>
     <Company>Levante</Company>
     <Authors>Sergey Lapshin</Authors>
@@ -9,8 +9,8 @@
 
   <PropertyGroup>
     <!--
-      net10.0 (LTS) и net11.0. Один TFM задают проекты, чьи зависимости не поддерживают оба: примеры и стенд Aspire,
-      бенчмарки, тесты пакетов. Для этого в проекте пара <TargetFrameworks /> и <TargetFramework>.
+      net10.0 (LTS) and net11.0. A single TFM is set by projects whose dependencies do not support both: the samples
+      and the Aspire stand, the benchmarks, the package tests. They use the pair <TargetFrameworks /> and <TargetFramework>.
     -->
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>14</LangVersion>
@@ -26,7 +26,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Уязвимость в любой, в том числе транзитивной, зависимости ломает restore. -->
+  <!-- A vulnerability in any dependency, transitive ones included, fails restore. -->
   <PropertyGroup>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
@@ -34,24 +34,24 @@
   </PropertyGroup>
 
   <!--
-    Все пакеты выпускаются одной версией: ядро и Testing используют internal-члены Abstractions.
-    Версия выводится из git-тега (MinVer), а не хранится в файлах:
-      • тег v0.1.0 на HEAD                 → 0.1.0                  (выпуск)
-      • тег v0.1.0-preview.1 на HEAD       → 0.1.0-preview.1        (preview)
-      • 5 коммитов после v0.1.0            → 0.1.1-alpha.0.5        (промежуточная сборка)
-      • 3 коммита после v0.1.0-preview.1   → 0.1.0-preview.1.3      (preview и высота)
-      • тегов ещё нет                      → 0.1.0-alpha.0.<высота> (MinVerMinimumMajorMinor)
+    All packages are released with one version: the core and Testing use internal members of Abstractions.
+    The version comes from the git tag (MinVer) and is not stored in files:
+      • tag v0.1.0 on HEAD                 → 0.1.0                  (release)
+      • tag v0.1.0-preview.1 on HEAD       → 0.1.0-preview.1        (preview)
+      • 5 commits after v0.1.0             → 0.1.1-alpha.0.5        (intermediate build)
+      • 3 commits after v0.1.0-preview.1   → 0.1.0-preview.1.3      (preview plus height)
+      • no tags yet                        → 0.1.0-alpha.0.<height> (MinVerMinimumMajorMinor)
 
-    Идентификатор по умолчанию alpha.0 не меняется: части prerelease сравниваются посимвольно, поэтому
-    alpha < preview < rc, и промежуточная сборка не окажется старше preview.
-    Для MinVer нужна полная история с тегами: в CI checkout с fetch-depth: 0.
+    The default identifier alpha.0 is kept: prerelease parts are compared lexically, so alpha < preview < rc,
+    and an intermediate build never sorts above a preview.
+    MinVer needs the full history with tags: CI checks out with fetch-depth: 0.
   -->
   <PropertyGroup>
     <MinVerTagPrefix>v</MinVerTagPrefix>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
   </PropertyGroup>
 
-  <!-- SHA коммита в InformationalVersion: build metadata не влияет на сравнение версий и не попадает в имя пакета. -->
+  <!-- Commit SHA in InformationalVersion: build metadata does not affect version comparison or the package file name. -->
   <PropertyGroup Condition="'$(GITHUB_SHA)' != ''">
     <MinVerBuildMetadata>$(GITHUB_SHA.Substring(0, 7))</MinVerBuildMetadata>
   </PropertyGroup>

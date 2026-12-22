@@ -1,8 +1,8 @@
 namespace Levante.Keyshift.Format;
 
 /// <summary>
-/// Строгий ридер Wire v1. Не выделяет память и, в отличие от обычного парсера protobuf, отклоняет дубликаты,
-/// неизвестные поля и неминимальные varint.
+/// Strict Wire v1 reader. Does not allocate and, unlike a regular protobuf parser, rejects duplicates,
+/// unknown fields, and non-minimal varints.
 /// </summary>
 internal static class EnvelopeReader
 {
@@ -10,15 +10,15 @@ internal static class EnvelopeReader
     private const int WireLengthDelimited = 2;
     private const int MaxVarintSize = 5;
 
-    /// <summary>Обязательны все поля, кроме 7 (ciphertext). Бит соответствует номеру поля.</summary>
+    /// <summary>All fields except 7 (ciphertext) are required. The bit corresponds to the field number.</summary>
     private const int RequiredFields = 0b11_0111_1110;
 
-    /// <exception cref="EnvelopeFormatException">Контейнер некорректен или не поддерживается.</exception>
+    /// <exception cref="EnvelopeFormatException">The envelope is invalid or not supported.</exception>
     public static EnvelopeLayout Read(ReadOnlySpan<byte> envelope)
     {
         if (envelope.Length > EnvelopeFormat.MaxEnvelopeSize)
         {
-            throw Invalid("контейнер больше 17 MiB");
+            throw Invalid("envelope is larger than 17 MiB");
         }
 
         ReadPrefix(envelope);
@@ -36,19 +36,19 @@ internal static class EnvelopeReader
             var field = header >> 3;
             if (field is 0 or > 9)
             {
-                throw Invalid("неизвестное поле");
+                throw Invalid("unknown field");
             }
 
             var bit = 1 << (int)field;
             if ((seen & bit) != 0)
             {
-                throw Invalid("поле повторяется");
+                throw Invalid("duplicate field");
             }
 
             seen |= bit;
             if ((header & 7) != (field <= 2 ? WireVarint : WireLengthDelimited))
             {
-                throw Invalid("неверный тип поля");
+                throw Invalid("wrong field type");
             }
 
             switch (field)
@@ -84,21 +84,21 @@ internal static class EnvelopeReader
             }
         }
 
-        // Версия и алгоритм проверяются раньше полноты: у будущей версии набор полей может быть другим.
+        // Version and algorithm are checked before completeness: a future version may have a different set of fields.
         if (version != 0 && version != EnvelopeFormat.FormatVersion)
         {
-            throw Unsupported("версия формата не поддерживается");
+            throw Unsupported("format version is not supported");
         }
 
         if (algorithm is not (0 or EnvelopeFormat.Aes256Gcm))
         {
-            throw Unsupported("алгоритм не поддерживается");
+            throw Unsupported("algorithm is not supported");
         }
 
-        // Явно записанный ноль неотличим по смыслу от отсутствия поля в proto3 и тоже отклоняется.
+        // An explicitly written zero is semantically indistinguishable from an absent field in proto3 and is rejected too.
         if ((seen & RequiredFields) != RequiredFields || version == 0 || algorithm == 0)
         {
-            throw Invalid("нет обязательного поля");
+            throw Invalid("required field is missing");
         }
 
         return new EnvelopeLayout((int)algorithm, provider, key, wrapped, nonce, ciphertext, tag, commitment);
@@ -113,8 +113,8 @@ internal static class EnvelopeReader
         }
 
         throw envelope.Length >= prefix.Length && envelope.StartsWith(prefix[..2])
-            ? Unsupported("версия контейнера не поддерживается")
-            : Invalid("нет сигнатуры контейнера");
+            ? Unsupported("envelope version is not supported")
+            : Invalid("envelope signature is missing");
     }
 
     private static uint ReadVarint(ReadOnlySpan<byte> envelope, ref int position)
@@ -124,7 +124,7 @@ internal static class EnvelopeReader
         {
             if (position >= envelope.Length)
             {
-                throw Invalid("контейнер оборван");
+                throw Invalid("envelope is truncated");
             }
 
             var current = envelope[position++];
@@ -136,13 +136,13 @@ internal static class EnvelopeReader
 
             if (index > 0 && current == 0)
             {
-                throw Invalid("число записано в неминимальной форме");
+                throw Invalid("number is encoded in non-minimal form");
             }
 
-            return value <= uint.MaxValue ? (uint)value : throw Invalid("число больше uint32");
+            return value <= uint.MaxValue ? (uint)value : throw Invalid("number exceeds uint32");
         }
 
-        throw Invalid("число длиннее 5 байт");
+        throw Invalid("number is longer than 5 bytes");
     }
 
     private static Range ReadBytes(ReadOnlySpan<byte> envelope, ref int position, int minimum, int maximum)
@@ -150,12 +150,12 @@ internal static class EnvelopeReader
         var length = ReadVarint(envelope, ref position);
         if (length < (uint)minimum || length > (uint)maximum)
         {
-            throw Invalid("недопустимая длина поля");
+            throw Invalid("invalid field length");
         }
 
         if (length > (uint)(envelope.Length - position))
         {
-            throw Invalid("контейнер оборван");
+            throw Invalid("envelope is truncated");
         }
 
         var start = position;
@@ -166,11 +166,11 @@ internal static class EnvelopeReader
     private static Range ReadId(ReadOnlySpan<byte> envelope, ref int position)
     {
         var range = ReadBytes(envelope, ref position, 1, EnvelopeFormat.MaxIdSize);
-        return EnvelopeFormat.IsValidId(envelope[range]) ? range : throw Invalid("недопустимое имя маршрута");
+        return EnvelopeFormat.IsValidId(envelope[range]) ? range : throw Invalid("invalid route name");
     }
 
     private static EnvelopeFormatException Invalid(string reason) =>
-        new(KeyshiftErrorCode.InvalidEnvelope, $"некорректный контейнер: {reason}.");
+        new(KeyshiftErrorCode.InvalidEnvelope, $"invalid envelope: {reason}.");
 
     private static EnvelopeFormatException Unsupported(string reason) =>
         new(KeyshiftErrorCode.UnsupportedFormat, $"{reason}.");

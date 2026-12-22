@@ -55,7 +55,7 @@ public sealed class TlsTests : IDisposable
         using var issued = request.Create(authority, now.AddHours(-1), now.AddHours(1), RandomNumberGenerator.GetBytes(8));
         using var withKey = issued.CopyWithPrivateKey(key);
 
-        // Повторная загрузка из PFX нужна Windows: SChannel не принимает эфемерный ключ.
+        // Windows needs a reload from PFX: SChannel does not accept an ephemeral key.
         return (authority.ExportCertificatePem(), X509CertificateLoader.LoadPkcs12(withKey.Export(X509ContentType.Pfx), null));
     }
 

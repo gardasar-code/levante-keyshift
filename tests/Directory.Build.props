@@ -6,9 +6,9 @@
     <RootNamespace>$(AssemblyName)</RootNamespace>
     <OutputType>Exe</OutputType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- CA1707: подчёркивания в именах тестов Should_X_When_Y. CA2007: у тестов нет контекста синхронизации.
-         CA1861/CA1859/CA1822: микрооптимизации в тестах не нужны. CA2000: ресурсы освобождает тестовый хост.
-         CA1711: суффиксы Collection требует xUnit. -->
+    <!-- CA1707: underscores in Should_X_When_Y test names. CA2007: tests have no synchronization context.
+         CA1861/CA1859/CA1822: micro-optimizations are not needed in tests. CA2000: the test host disposes resources.
+         CA1711: xUnit requires the Collection suffixes. -->
     <NoWarn>$(NoWarn);CA1707;CA2007;CA1861;CA1859;CA1822;CA2000;CA1711</NoWarn>
   </PropertyGroup>
 </Project>

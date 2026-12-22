@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Shared.Vault;
 
-/// <summary>Сервер, файл токена и провайдер, собранный через публичную регистрацию.</summary>
+/// <summary>Server, token file and a provider built through the public registration.</summary>
 internal sealed class TransitFixture : IAsyncDisposable
 {
     public const string KeyId = "profile-key";

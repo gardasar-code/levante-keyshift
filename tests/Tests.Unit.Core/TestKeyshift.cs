@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Unit.Core;
 
-/// <summary>Ядро с двумя независимыми тестовыми KMS: <c>kms-a</c> (полный) и <c>kms-b</c> (минимальный).</summary>
+/// <summary>Core with two independent test KMSs: <c>kms-a</c> (full) and <c>kms-b</c> (minimal).</summary>
 internal sealed class TestKeyshift : IDisposable
 {
     public const string Purpose = "profile.email";

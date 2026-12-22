@@ -2,7 +2,7 @@ using Levante.Keyshift.Testing;
 
 namespace Levante.Keyshift.Tests.Unit.Testing;
 
-/// <summary>Контрактные тесты обязаны находить нарушения, иначе их успех ничего не значит.</summary>
+/// <summary>Contract tests must detect violations, otherwise their passing means nothing.</summary>
 public sealed class KeyWrappingProviderContractTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -27,7 +27,7 @@ public sealed class KeyWrappingProviderContractTests
 
     private static KeyWrappingProviderContract Contract(IKeyWrappingProvider provider) => new(provider, "key", "missing");
 
-    /// <summary>Хранит ключ открытым, не проверяет имя, привязку и отмену, всегда меняет обёртку.</summary>
+    /// <summary>Keeps the key in the clear, does not check the name, binding or cancellation, always changes the wrap.</summary>
     private sealed class BrokenProvider : IKeyWrappingProvider
     {
         public string ProviderId => "broken";

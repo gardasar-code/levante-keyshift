@@ -1,4 +1,4 @@
-"""Публичные детерминированные эталоны. Эти ключи и nonce запрещено использовать в приложениях."""
+"""Public deterministic test vectors. These keys and nonces must not be used in applications."""
 import base64
 import hashlib
 import hmac
