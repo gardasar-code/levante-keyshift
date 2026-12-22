@@ -23,6 +23,8 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
+    <!-- Транзитивная зависимость Aspire. 18.1.0 уязвима (GHSA-r5w3-c3gf-w53h), закреплена исправленная версия. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
     <PackageVersion Include="Grpc.Tools" Version="2.86.0" />

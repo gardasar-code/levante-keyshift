@@ -75,10 +75,18 @@ public sealed class TelemetryTests
         ];
 
         Assert.All(errors, static x => Assert.IsType<KeyshiftException>(x, exactMatch: false));
-        captured.AddRange(errors.Select(static x => x!.ToString()));
-        captured.AddRange(durations.GetMeasurementSnapshot().Select(static x => string.Join(' ', x.Tags)));
-        Assert.True(captured.Count >= 13, $"Перехвачено {captured.Count} записей.");
-        Assert.All(captured, static x =>
+
+        // Слушатель глобальный: спаны параллельных тестов приходят и во время проверки, поэтому берётся копия.
+        List<string> observed;
+        lock (captured)
+        {
+            observed = [.. captured];
+        }
+
+        observed.AddRange(errors.Select(static x => x!.ToString()));
+        observed.AddRange(durations.GetMeasurementSnapshot().Select(static x => string.Join(' ', x.Tags)));
+        Assert.True(observed.Count >= 13, $"Перехвачено {observed.Count} записей.");
+        Assert.All(observed, static x =>
         {
             Assert.DoesNotContain("marker", x, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("deadbeef", x, StringComparison.OrdinalIgnoreCase);
