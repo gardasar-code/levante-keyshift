@@ -5,15 +5,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-/// <summary>Регистрация адаптера Transit.</summary>
+/// <summary>Transit adapter registration.</summary>
 public static class KeyshiftVaultServiceCollectionExtensions
 {
-    /// <summary>Добавляет провайдер Transit. Вызывается по одному разу на каждый сервер.</summary>
-    /// <param name="services">Коллекция служб.</param>
-    /// <param name="providerId">Логическое имя, на которое ссылаются политики.</param>
-    /// <param name="configure">Настройка подключения.</param>
-    /// <returns>Та же коллекция.</returns>
-    /// <remarks>Настройки проверяются при старте хоста вместе с политиками.</remarks>
+    /// <summary>Adds a Transit provider. Called once per server.</summary>
+    /// <param name="services">Service collection.</param>
+    /// <param name="providerId">Logical name referenced by policies.</param>
+    /// <param name="configure">Connection setup.</param>
+    /// <returns>The same collection.</returns>
+    /// <remarks>The options are validated at host startup together with the policies.</remarks>
     public static IServiceCollection AddKeyshiftVaultTransit(
         this IServiceCollection services, string providerId, Action<VaultTransitOptions> configure)
     {
@@ -21,7 +21,7 @@ public static class KeyshiftVaultServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrEmpty(providerId);
         ArgumentNullException.ThrowIfNull(configure);
 
-        // У каждого провайдера собственный HTTP-клиент: токены, заголовки и доверие TLS не могут смешаться.
+        // Each provider has its own HTTP client: tokens, headers and TLS trust cannot mix.
         return services.AddSingleton<IKeyWrappingProvider>(provider =>
         {
             var options = new VaultTransitOptions();
@@ -34,11 +34,11 @@ public static class KeyshiftVaultServiceCollectionExtensions
         });
     }
 
-    /// <summary>Добавляет провайдер Transit с настройками из конфигурации.</summary>
-    /// <param name="services">Коллекция служб.</param>
-    /// <param name="providerId">Логическое имя, на которое ссылаются политики.</param>
-    /// <param name="configuration">Секция с настройками <see cref="VaultTransitOptions"/>.</param>
-    /// <returns>Та же коллекция.</returns>
+    /// <summary>Adds a Transit provider with options from configuration.</summary>
+    /// <param name="services">Service collection.</param>
+    /// <param name="providerId">Logical name referenced by policies.</param>
+    /// <param name="configuration">Section with <see cref="VaultTransitOptions"/> settings.</param>
+    /// <returns>The same collection.</returns>
     public static IServiceCollection AddKeyshiftVaultTransit(
         this IServiceCollection services, string providerId, IConfiguration configuration)
     {

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Один TFM: стенд Aspire собирается под один TFM. -->
+    <!-- Single TFM: the Aspire stand builds for a single TFM. -->
     <TargetFrameworks />
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>

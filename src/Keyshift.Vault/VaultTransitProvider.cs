@@ -4,14 +4,14 @@ using Microsoft.Extensions.Options;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Провайдер ключей на Transit HashiCorp Vault или OpenBao.</summary>
+/// <summary>Key provider on HashiCorp Vault or OpenBao Transit.</summary>
 internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
 {
     private readonly TransitKeyMap _keys;
     private readonly VaultTelemetry _telemetry;
     private readonly TransitClient _client;
 
-    /// <exception cref="OptionsValidationException">Настройки некорректны.</exception>
+    /// <exception cref="OptionsValidationException">The options are invalid.</exception>
     public VaultTransitProvider(
         string providerId, VaultTransitOptions options, IMeterFactory? meterFactory, TimeProvider timeProvider)
     {
@@ -57,7 +57,7 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
     {
         if (!Capabilities.HasFlag(ProviderCapabilities.Rewrap))
         {
-            throw new NotSupportedException("LKS5414: обновление обёртки выключено настройкой EnableRewrap.");
+            throw new NotSupportedException("LKS5414: rewrapping is disabled by the EnableRewrap setting.");
         }
 
         var key = _keys.Get(context.KeyId);
@@ -65,7 +65,7 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
             ? await RewrapLocallyAsync(key, wrappedKey, context, cancellationToken).ConfigureAwait(false)
             : await RewrapOnServerAsync(key, wrappedKey, cancellationToken).ConfigureAwait(false);
 
-        // Transit каждый раз возвращает новые байты. Без сравнения версий повторная миграция не была бы идемпотентной.
+        // Transit returns new bytes every time. Without comparing versions, a repeated migration is not idempotent.
         return TransitJson.GetVersion(updated).SequenceEqual(TransitJson.GetVersion(wrappedKey.Span))
             ? RewrapResult.Unchanged
             : RewrapResult.Changed(updated);
@@ -81,7 +81,7 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         !key.ContextBinding
             ? default
             : context.Binding.IsEmpty
-                ? throw new ArgumentException("LKS5415: для ключа с привязкой не передан контекст.", nameof(context))
+                ? throw new ArgumentException("LKS5415: no context was passed for a key with binding.", nameof(context))
                 : context.Binding;
 
     private static SensitiveBytes CreateEncryptRequest(SecretKey dataKey, ReadOnlyMemory<byte> binding)
@@ -123,13 +123,13 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
     {
         if (!TransitJson.IsWrappedKey(wrappedKey))
         {
-            throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "обёртка не похожа на шифротекст Transit.");
+            throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the wrapped key does not look like a Transit ciphertext.");
         }
     }
 
     /// <summary>
-    /// Сервер не принимает <c>associated_data</c> в <c>rewrap</c> (ADR-013), поэтому ключ с привязкой обновляется парой
-    /// <c>decrypt</c> и <c>encrypt</c>.
+    /// The server does not accept <c>associated_data</c> in <c>rewrap</c> (ADR-013), so a key with binding is
+    /// rewrapped with a <c>decrypt</c> and <c>encrypt</c> pair.
     /// </summary>
     private async Task<byte[]> RewrapLocallyAsync(
         TransitKey key, ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken)
@@ -139,7 +139,7 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         return await EncryptAsync(key, request, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Ключ данных не покидает KMS.</summary>
+    /// <summary>The data key never leaves the KMS.</summary>
     private async Task<byte[]> RewrapOnServerAsync(
         TransitKey key, ReadOnlyMemory<byte> wrappedKey, CancellationToken cancellationToken)
     {

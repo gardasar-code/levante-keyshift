@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Levante.Keyshift</RootNamespace>
-    <Description>Порты, контекст и исключения Levante.Keyshift. Зависит только от BCL. / Ports, context and exceptions for Levante.Keyshift KMS adapters.</Description>
+    <Description>Ports, context and exceptions for Levante.Keyshift KMS adapters. Depends only on the BCL.</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Levante.Keyshift" />

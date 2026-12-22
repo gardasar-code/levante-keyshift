@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Один TFM: стенд запускается как приложение, демо он запускает тоже на net10.0. -->
+    <!-- Single TFM: the stand runs as an application and also runs the demo on net10.0. -->
     <TargetFrameworks />
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
@@ -8,7 +8,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Aspire 17: AppHost на обычном SDK, демо добавляется путём через AddDotnetProject. -->
+    <!-- Aspire 17: AppHost on the regular SDK, the demo is added by path via AddDotnetProject. -->
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
   </ItemGroup>

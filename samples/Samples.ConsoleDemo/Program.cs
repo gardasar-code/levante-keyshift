@@ -10,7 +10,7 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
     ContentRootPath = AppContext.BaseDirectory,
 });
 
-// Последний источник перекрывает файл. Через него демо изображает смену маршрута оператором.
+// The last source overrides the file. The demo uses it to simulate an operator changing the route.
 builder.Configuration.AddInMemoryCollection();
 builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 foreach (var provider in builder.Configuration.GetSection("Providers").GetChildren())
@@ -30,21 +30,21 @@ const string profileId = "profile-1";
 const string email = "user@example.invalid";
 
 var envelope = await profiles.ProtectEmailAsync(tenantId, profileId, email, ct);
-Console.WriteLine($"1. Записано через vault-a, контейнер {envelope.Length} байт.");
+Console.WriteLine($"1. Written via vault-a, envelope of {envelope.Length} bytes.");
 await CheckAsync(envelope);
 
-// Оператор меняет маршрут записи. Приложение не перезапускается, код сервиса прежний.
+// The operator changes the write route. The application is not restarted, the service code is unchanged.
 builder.Configuration["Keyshift:Policies:0:Write:ProviderId"] = "openbao-b";
 ((IConfigurationRoot)builder.Configuration).Reload();
-Console.WriteLine("2. Маршрут записи переключён на openbao-b, старая запись читается.");
+Console.WriteLine("2. Write route switched to openbao-b, the old record is still readable.");
 await CheckAsync(envelope);
 
 var first = await migrator.MigrateAsync(envelope, ProfileService.CreateContext(tenantId, profileId), ct);
-Console.WriteLine($"3. Миграция: {first.Action}, данные не перешифрованы.");
+Console.WriteLine($"3. Migration: {first.Action}, data not re-encrypted.");
 await CheckAsync(first.Envelope);
 
 var second = await migrator.MigrateAsync(first.Envelope, ProfileService.CreateContext(tenantId, profileId), ct);
-Console.WriteLine($"4. Повторная миграция: {second.Action}.");
+Console.WriteLine($"4. Repeated migration: {second.Action}.");
 
 await host.StopAsync();
 return first.Action == MigrationAction.Rewrapped && second.Action == MigrationAction.Unchanged ? 0 : 1;
@@ -53,6 +53,6 @@ async Task CheckAsync(ReadOnlyMemory<byte> value)
 {
     if (await profiles.ReadEmailAsync(tenantId, profileId, value, ct) != email)
     {
-        throw new InvalidOperationException("Прочитанные данные не совпали с записанными.");
+        throw new InvalidOperationException("The data read does not match the data written.");
     }
 }

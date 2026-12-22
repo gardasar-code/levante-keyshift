@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Levante.Keyshift.Samples.ConsoleDemo;
 
-/// <summary>Бизнес-код. Не знает ни алгоритма, ни KMS, ни имени ключа.</summary>
+/// <summary>Business code. Knows neither the algorithm, nor the KMS, nor the key name.</summary>
 internal sealed class ProfileService(IEnvelopeEncryptor encryptor)
 {
     private const string Purpose = "profile.email";

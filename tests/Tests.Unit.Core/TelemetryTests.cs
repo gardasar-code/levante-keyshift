@@ -76,7 +76,7 @@ public sealed class TelemetryTests
 
         Assert.All(errors, static x => Assert.IsType<KeyshiftException>(x, exactMatch: false));
 
-        // Слушатель глобальный: спаны параллельных тестов приходят и во время проверки, поэтому берётся копия.
+        // The listener is global: spans of parallel tests also arrive during the check, so a copy is taken.
         List<string> observed;
         lock (captured)
         {
@@ -85,7 +85,7 @@ public sealed class TelemetryTests
 
         observed.AddRange(errors.Select(static x => x!.ToString()));
         observed.AddRange(durations.GetMeasurementSnapshot().Select(static x => string.Join(' ', x.Tags)));
-        Assert.True(observed.Count >= 13, $"Перехвачено {observed.Count} записей.");
+        Assert.True(observed.Count >= 13, $"Captured {observed.Count} records.");
         Assert.All(observed, static x =>
         {
             Assert.DoesNotContain("marker", x, StringComparison.OrdinalIgnoreCase);

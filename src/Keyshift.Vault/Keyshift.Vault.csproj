@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Адаптер Levante.Keyshift для Transit в HashiCorp Vault и OpenBao. / HashiCorp Vault and OpenBao Transit adapter for Levante.Keyshift.</Description>
+    <Description>HashiCorp Vault and OpenBao Transit adapter for Levante.Keyshift.</Description>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
   <ItemGroup>

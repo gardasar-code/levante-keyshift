@@ -77,7 +77,7 @@ public sealed class EnvelopeMigratorTests : IDisposable
         var concurrent = await _stand.EncryptAsync(updated, Ct);
         _stand.KmsB.Before = _ =>
         {
-            // Приложение успевает обновить запись, пока задача миграции ждёт KMS.
+            // The application manages to update the record while the migration job waits for the KMS.
             _stand.KmsB.Before = null;
             Assert.True(store.TryReplace(1, concurrent));
             return Task.CompletedTask;
@@ -97,7 +97,7 @@ public sealed class EnvelopeMigratorTests : IDisposable
         var original = store.Read();
         _stand.WriteTo("kms-b");
 
-        // Обёртка у цели создана, но процесс завершился до сохранения: результат потерян.
+        // The wrap at the target was created, but the process exited before saving: the result is lost.
         _ = await _stand.MigrateAsync(original.Envelope, Ct);
 
         Assert.Equal(original, store.Read());
@@ -139,7 +139,7 @@ public sealed class EnvelopeMigratorTests : IDisposable
     }
 
     private static Task Fail(CancellationToken cancellationToken) =>
-        throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "выключен.");
+        throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "disabled.");
 
     private static void AssertSamePayload(byte[] expected, byte[] actual)
     {
@@ -152,7 +152,7 @@ public sealed class EnvelopeMigratorTests : IDisposable
         Assert.NotEqual(expected[before.WrappedKey], actual[after.WrappedKey]);
     }
 
-    /// <summary>Цикл задачи миграции из руководства: читать, мигрировать, записать условно, при конфликте повторить.</summary>
+    /// <summary>Migration job loop from the guide: read, migrate, write conditionally, retry on conflict.</summary>
     private async Task<int> MigrateRecordAsync(CasStore store)
     {
         for (var attempt = 1; ; attempt++)
@@ -166,7 +166,7 @@ public sealed class EnvelopeMigratorTests : IDisposable
         }
     }
 
-    /// <summary>Хранилище одной записи с условной заменой по ревизии.</summary>
+    /// <summary>Single-record store with conditional replacement by revision.</summary>
     private sealed class CasStore(ReadOnlyMemory<byte> envelope)
     {
         private Record _record = new(1, envelope);

@@ -9,7 +9,7 @@
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
-    <!-- Эталонный protobuf-кодек нужен только для перекрёстной проверки собственного ридера. -->
+    <!-- The reference protobuf codec is needed only to cross-check our own reader. -->
     <Protobuf Include="..\..\contracts\envelope.proto" ProtoRoot="..\..\contracts" GrpcServices="None" Access="Internal" />
     <None Include="..\vectors\*.json" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

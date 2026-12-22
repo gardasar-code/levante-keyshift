@@ -3,10 +3,10 @@ using System.Collections.Frozen;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Ключ Transit, выбранный по логическому имени.</summary>
+/// <summary>Transit key selected by logical name.</summary>
 internal readonly record struct TransitKey(string Name, bool ContextBinding);
 
-/// <summary>Сопоставляет логические имена ключам Transit. Имя из контейнера само по себе в URL не попадает.</summary>
+/// <summary>Maps logical names to Transit keys. A name from the container never reaches the URL by itself.</summary>
 internal sealed class TransitKeyMap
 {
     private const int TenantLength = 32;
@@ -31,7 +31,7 @@ internal sealed class TransitKeyMap
         ];
     }
 
-    /// <exception cref="KeyProviderException">Ключ не описан в настройках. Обращения к серверу не было.</exception>
+    /// <exception cref="KeyProviderException">The key is not in the options. The server was not called.</exception>
     public TransitKey Get(string keyId)
     {
         if (_exact.TryGetValue(keyId, out var key))
@@ -58,6 +58,6 @@ internal sealed class TransitKeyMap
             }
         }
 
-        throw new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "ключ не описан в настройках провайдера.");
+        throw new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "the key is not configured in the provider options.");
     }
 }

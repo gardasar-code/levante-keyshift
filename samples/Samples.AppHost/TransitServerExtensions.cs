@@ -4,12 +4,12 @@ namespace Levante.Keyshift.Samples.AppHost;
 
 internal static class TransitServerExtensions
 {
-    /// <summary>Каталог файлов стенда внутри контейнеров.</summary>
+    /// <summary>Stand files directory inside the containers.</summary>
     private const string ContainerDirectory = "/keyshift";
 
     /// <summary>
-    /// Поднимает сервер со случайным корневым токеном и готовит Transit: ключ, политику, файл токена приложения и
-    /// AppRole для Agent.
+    /// Starts a server with a random root token and prepares Transit: key, policy, application token file and
+    /// AppRole for the Agent.
     /// </summary>
     public static IResourceBuilder<TransitServerResource> AddTransitServer(
         this IDistributedApplicationBuilder builder,
@@ -50,7 +50,7 @@ internal static class TransitServerExtensions
     }
 
     /// <summary>
-    /// Поднимает Agent рядом с сервером. Agent подключается к серверу по TLS и кладёт токен в каталог на хосте.
+    /// Starts an Agent next to the server. The Agent connects to the server over TLS and puts the token into a directory on the host.
     /// </summary>
     public static IResourceBuilder<TransitAgentResource> AddTransitAgent(
         this IDistributedApplicationBuilder builder,
@@ -60,8 +60,8 @@ internal static class TransitServerExtensions
         string runtimeDirectory,
         StandTls tls)
     {
-        // Agent в контейнере работает под своим пользователем, поэтому каталог открыт на запись всем. Это допустимо
-        // только во временном каталоге стенда: в рабочем развёртывании каталог доступен лишь приложению и Agent.
+        // The Agent in the container runs as its own user, so the directory is world-writable. This is acceptable
+        // only in the stand's temporary directory: in a production deployment the directory is accessible only to the application and the Agent.
         var sinkDirectory = Path.Combine(runtimeDirectory, $"{server.Resource.Name}-agent");
         Directory.CreateDirectory(sinkDirectory);
         if (!OperatingSystem.IsWindows())
@@ -77,9 +77,9 @@ internal static class TransitServerExtensions
             .WithBindMount(sinkDirectory, "/sink")
             .WithContainerFiles(ContainerDirectory, (_, _) =>
             {
-                // Учётные данные появляются после подготовки сервера, а файлы создаются уже после ожидания.
+                // Credentials appear after the server is prepared, and the files are created only after the wait.
                 var (roleId, secretId) = server.Resource.AgentCredentials
-                    ?? throw new InvalidOperationException("Сервер стенда не выдал учётные данные AppRole.");
+                    ?? throw new InvalidOperationException("The stand server did not issue AppRole credentials.");
                 return Task.FromResult<IEnumerable<ContainerFileSystemItem>>(
                 [
                     Item("agent.hcl", CreateAgentConfig(server.Resource.Name)),
@@ -91,7 +91,7 @@ internal static class TransitServerExtensions
             .WaitFor(server);
     }
 
-    /// <summary>Передаёт проекту адрес HTTPS, CA и файл токена. Сам токен в переменные окружения не попадает.</summary>
+    /// <summary>Passes the HTTPS address, CA and token file to the project. The token itself does not go into environment variables.</summary>
     public static IResourceBuilder<T> WithTransit<T>(
         this IResourceBuilder<T> builder, string providerId, IResourceBuilder<TransitServerResource> server, StandTls tls)
         where T : IResourceWithEnvironment, IResourceWithWaitSupport =>
@@ -104,7 +104,7 @@ internal static class TransitServerExtensions
     private static async Task BootstrapAsync(TransitServerResource resource, CancellationToken cancellationToken)
     {
         var rootToken = await resource.RootToken.GetValueAsync(cancellationToken)
-            ?? throw new InvalidOperationException("Корневой токен стенда не создан.");
+            ?? throw new InvalidOperationException("The stand root token has not been created.");
         using var admin = new TransitAdmin(new Uri(resource.Endpoint.Url), rootToken);
         await admin.EnableTransitAsync(cancellationToken);
         await admin.CreateKeyAsync(TransitServerResource.KeyName, cancellationToken);
@@ -163,7 +163,7 @@ internal static class TransitServerExtensions
     private static ContainerFile[] Pair(string name, PemPair pair) =>
         [Item($"{name}.crt", pair.Certificate), Item($"{name}.key", pair.PrivateKey)];
 
-    /// <summary>Файлы читает пользователь сервера в контейнере, поэтому они открыты на чтение. Хост их не видит.</summary>
+    /// <summary>The files are read by the server user in the container, so they are world-readable. The host does not see them.</summary>
     private static ContainerFile Item(string name, string contents) =>
         new() { Name = name, Contents = contents, Mode = (UnixFileMode)0b100_100_100 };
 }

@@ -4,15 +4,15 @@ using Microsoft.Extensions.Primitives;
 namespace Levante.Keyshift.Policies;
 
 /// <summary>
-/// Источник настроек. Заменяет <c>IOptionsMonitor</c>: тот при невалидном обновлении бросает исключение в потоке
-/// перезагрузки конфигурации и теряет предыдущее значение.
+/// Options source. Replaces <c>IOptionsMonitor</c>: on an invalid update it throws an exception on the configuration
+/// reload thread and loses the previous value.
 /// </summary>
 internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<KeyshiftOptions>? configure)
 {
     public KeyshiftOptions Load()
     {
         var options = new KeyshiftOptions();
-        // Без оператора ?. — генератор привязки (AOT) не перехватывает условный вызов.
+        // No ?. operator: the binding source generator (AOT) does not intercept a conditional call.
         if (section is not null)
         {
             section.Bind(options);

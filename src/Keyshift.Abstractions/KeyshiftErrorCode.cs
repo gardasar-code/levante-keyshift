@@ -1,35 +1,35 @@
 namespace Levante.Keyshift;
 
-/// <summary>Причина отказа. Числовое значение входит в сообщение исключения как <c>LKS####</c>.</summary>
+/// <summary>Failure reason. The numeric value appears in the exception message as <c>LKS####</c>.</summary>
 public enum KeyshiftErrorCode
 {
-    /// <summary>Код не задан. SDK это значение не использует.</summary>
+    /// <summary>No code set. The SDK does not use this value.</summary>
     None = 0,
 
-    /// <summary>Данные не являются корректным контейнером.</summary>
+    /// <summary>The data is not a valid container.</summary>
     InvalidEnvelope = 1001,
 
-    /// <summary>Версия формата или алгоритм не поддерживаются этой сборкой.</summary>
+    /// <summary>The format version or algorithm is not supported by this build.</summary>
     UnsupportedFormat = 1002,
 
-    /// <summary>Данные изменены либо контекст или ключ не соответствуют контейнеру.</summary>
+    /// <summary>The data was modified, or the context or key does not match the container.</summary>
     AuthenticationFailed = 1003,
 
-    /// <summary>Политика запрещает операцию или маршрут.</summary>
+    /// <summary>The policy forbids the operation or route.</summary>
     PolicyViolation = 2001,
 
-    /// <summary>Ключ отсутствует или недоступен. Причины намеренно не различаются.</summary>
+    /// <summary>The key is missing or unavailable. The causes are deliberately not distinguished.</summary>
     KeyUnavailable = 3001,
 
-    /// <summary>KMS недоступен.</summary>
+    /// <summary>The KMS is unavailable.</summary>
     ProviderUnavailable = 3002,
 
-    /// <summary>KMS не ответил за отведённое время.</summary>
+    /// <summary>The KMS did not respond within the allotted time.</summary>
     ProviderTimeout = 3003,
 
-    /// <summary>KMS отклонил запрос или вернул некорректный ответ.</summary>
+    /// <summary>The KMS rejected the request or returned an invalid response.</summary>
     ProviderRejected = 3004,
 
-    /// <summary>Локальная очередь обращений к KMS переполнена.</summary>
+    /// <summary>The local queue of KMS calls is full.</summary>
     Overloaded = 4001,
 }

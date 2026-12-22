@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Unit.Core;
 
-/// <summary>Два KMS с одинаковым именем ключа и политика, маршрут записи которой переключается на ходу.</summary>
+/// <summary>Two KMSs with the same key name and a policy whose write route switches on the fly.</summary>
 internal sealed class MigrationStand : IDisposable
 {
     private const string Policy = "Policies:0";

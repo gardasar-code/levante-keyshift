@@ -1,43 +1,43 @@
 namespace Levante.Keyshift.Samples.AppHost;
 
 /// <summary>
-/// Vault или OpenBao в режиме разработки: хранение в памяти, TLS от CA стенда. Только для стенда.
-/// HTTP-адрес оставлен для подготовки стенда и проверки готовности, приложения подключаются по HTTPS.
+/// Vault or OpenBao in dev mode: in-memory storage, TLS from the stand CA. Stand only.
+/// The HTTP address is kept for stand preparation and readiness checks; applications connect over HTTPS.
 /// </summary>
 internal sealed class TransitServerResource(string name, ParameterResource rootToken, string tokenDirectory)
     : ContainerResource(name)
 {
-    /// <summary>HTTP без TLS: только для подготовки стенда.</summary>
+    /// <summary>HTTP without TLS: only for stand preparation.</summary>
     public const string EndpointName = "http";
 
-    /// <summary>HTTPS с действующим сертификатом от CA стенда.</summary>
+    /// <summary>HTTPS with a valid certificate from the stand CA.</summary>
     public const string HttpsEndpointName = "https";
 
-    /// <summary>HTTPS с истёкшим сертификатом.</summary>
+    /// <summary>HTTPS with an expired certificate.</summary>
     public const string ExpiredEndpointName = "https-expired";
 
-    /// <summary>HTTPS с сертификатом на чужое имя.</summary>
+    /// <summary>HTTPS with a certificate for a different name.</summary>
     public const string OtherNameEndpointName = "https-other-name";
 
-    /// <summary>Порт HTTPS внутри сети контейнеров. Порты кластера заняты следующими номерами, поэтому шаг 10.</summary>
+    /// <summary>HTTPS port inside the container network. The cluster ports take the next numbers, hence the step of 10.</summary>
     public const int HttpsPort = 8300;
 
     public const int ExpiredPort = 8310;
 
     public const int OtherNamePort = 8320;
 
-    /// <summary>Ключ, которым пользуется приложение.</summary>
+    /// <summary>Key used by the application.</summary>
     public const string KeyName = "profile";
 
-    /// <summary>Политика приложения: только <c>encrypt</c> и <c>decrypt</c> на <see cref="KeyName"/>.</summary>
+    /// <summary>Application policy: only <c>encrypt</c> and <c>decrypt</c> on <see cref="KeyName"/>.</summary>
     public const string AppPolicy = "keyshift-app";
 
-    /// <summary>Роль AppRole, под которой входит Vault Agent.</summary>
+    /// <summary>AppRole role the Vault Agent logs in with.</summary>
     public const string AgentRole = "keyshift-agent";
 
     /// <summary>
-    /// Срок жизни токена Agent. Короткий, чтобы тесты видели замену токена за секунды. Продление дальше него
-    /// невозможно, поэтому Agent каждый раз входит заново и пишет новый токен.
+    /// Agent token TTL. Short, so that tests see the token replaced within seconds. Renewal beyond it
+    /// is impossible, so the Agent logs in again each time and writes a new token.
     /// </summary>
     public static readonly TimeSpan AgentTokenTtl = TimeSpan.FromSeconds(15);
 
@@ -47,9 +47,9 @@ internal sealed class TransitServerResource(string name, ParameterResource rootT
 
     public EndpointReference HttpsEndpoint => field ??= new EndpointReference(this, HttpsEndpointName);
 
-    /// <summary>Токен приложения с политикой <see cref="AppPolicy"/>.</summary>
+    /// <summary>Application token with the policy <see cref="AppPolicy"/>.</summary>
     public string AppTokenFile => Path.Combine(tokenDirectory, Name, "app.token");
 
-    /// <summary>Учётные данные AppRole для Agent. Появляются после подготовки сервера.</summary>
+    /// <summary>AppRole credentials for the Agent. Appear after the server is prepared.</summary>
     public (string RoleId, string SecretId)? AgentCredentials { get; set; }
 }

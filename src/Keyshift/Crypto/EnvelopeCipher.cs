@@ -3,10 +3,10 @@ using Levante.Keyshift.Format;
 
 namespace Levante.Keyshift.Crypto;
 
-/// <summary>AES-256-GCM и key commitment поверх размеченного контейнера.</summary>
+/// <summary>AES-256-GCM and key commitment over a laid-out envelope.</summary>
 internal static class EnvelopeCipher
 {
-    /// <summary>Создаёт nonce, шифрует данные прямо в контейнер и записывает тег и commitment.</summary>
+    /// <summary>Generates a nonce, encrypts the data directly into the envelope, and writes the tag and commitment.</summary>
     public static void Seal(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> plaintext, Span<byte> envelope, EnvelopeLayout layout)
     {
@@ -14,13 +14,13 @@ internal static class EnvelopeCipher
         SealWithExistingNonce(key, associatedData, plaintext, envelope, layout);
     }
 
-    /// <summary>Проверяет commitment и тег и расшифровывает данные.</summary>
-    /// <param name="key">Раскрытый DEK.</param>
-    /// <param name="associatedData">Ожидаемый контекст.</param>
-    /// <param name="envelope">Контейнер.</param>
-    /// <param name="layout">Разметка контейнера.</param>
-    /// <param name="plaintext">Буфер длины шифротекста. При отказе обнуляется.</param>
-    /// <exception cref="EnvelopeAuthenticationException">Проверка не пройдена.</exception>
+    /// <summary>Verifies the commitment and the tag and decrypts the data.</summary>
+    /// <param name="key">Unwrapped DEK.</param>
+    /// <param name="associatedData">Expected context.</param>
+    /// <param name="envelope">Envelope.</param>
+    /// <param name="layout">Envelope layout.</param>
+    /// <param name="plaintext">Buffer of ciphertext length. Zeroed on failure.</param>
+    /// <exception cref="EnvelopeAuthenticationException">Verification failed.</exception>
     public static void Open(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout, Span<byte> plaintext)
     {
@@ -52,7 +52,7 @@ internal static class EnvelopeCipher
         });
     }
 
-    /// <summary>Шифрует с nonce, уже записанным в контейнер. Напрямую вызывается только при сверке с эталоном.</summary>
+    /// <summary>Encrypts with a nonce already written to the envelope. Called directly only for known-answer tests.</summary>
     internal static void SealWithExistingNonce(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> plaintext, Span<byte> envelope, EnvelopeLayout layout)
     {
@@ -70,9 +70,9 @@ internal static class EnvelopeCipher
         });
     }
 
-    // Причина намеренно не уточняется: одинаковый ответ на неверный ключ, контекст и повреждение.
+    // The reason is deliberately not specified: the same response for a wrong key, a wrong context, and corruption.
     private static EnvelopeAuthenticationException Failed() =>
-        new("проверка подлинности не пройдена: данные изменены либо контекст или ключ не соответствуют контейнеру.");
+        new("authentication failed: the data was modified, or the context or key does not match the envelope.");
 
     private readonly ref struct SealOperation(
         AssociatedData associatedData, ReadOnlySpan<byte> plaintext, Span<byte> envelope, EnvelopeLayout layout)

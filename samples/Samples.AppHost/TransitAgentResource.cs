@@ -1,14 +1,14 @@
 namespace Levante.Keyshift.Samples.AppHost;
 
-/// <summary>Vault Agent или OpenBao Agent: входит по AppRole и пишет токен в файл, как в рабочем развёртывании.</summary>
+/// <summary>Vault Agent or OpenBao Agent: logs in via AppRole and writes the token to a file, as in a production deployment.</summary>
 internal sealed class TransitAgentResource(string name, TransitServerResource server, string sinkDirectory)
     : ContainerResource(name)
 {
     public TransitServerResource Server => server;
 
-    /// <summary>Каталог на хосте, куда Agent пишет токен.</summary>
+    /// <summary>Directory on the host where the Agent writes the token.</summary>
     public string SinkDirectory => sinkDirectory;
 
-    /// <summary>Файл токена, который читает SDK.</summary>
+    /// <summary>Token file read by the SDK.</summary>
     public string TokenFile => Path.Combine(sinkDirectory, "app.token");
 }

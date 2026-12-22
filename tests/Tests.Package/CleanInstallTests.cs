@@ -51,7 +51,7 @@ public sealed class CleanInstallTests : IDisposable
             using Levante.Keyshift.Testing;
             using Microsoft.Extensions.DependencyInjection;
 
-            // Ключ «KMS» приходит извне и переживает процесс, сам SDK состояния не хранит.
+            // The "KMS" key comes from outside and outlives the process; the SDK itself keeps no state.
             var kms = new InMemoryKeyWrappingProvider("kms").AddKey("key", File.ReadAllBytes("kms.bin"));
             var services = new ServiceCollection().AddSingleton<IKeyWrappingProvider>(kms).AddKeyshift(options =>
                 options.Policies.Add(new PolicyOptions

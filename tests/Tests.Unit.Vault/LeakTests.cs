@@ -71,7 +71,7 @@ public sealed class LeakTests
             Capture($"exception {error}");
         }
 
-        // Слушатели общие на процесс: параллельные тесты продолжают писать в список, поэтому проверяется снимок.
+        // Listeners are process-wide: parallel tests keep writing to the list, so a snapshot is checked.
         string[] snapshot;
         lock (captured)
         {

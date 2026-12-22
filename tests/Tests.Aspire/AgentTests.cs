@@ -3,12 +3,12 @@ using Levante.Keyshift.Vault;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>Токен приходит от настоящего Agent, который входит по AppRole и заменяет токен по истечении срока.</summary>
+/// <summary>The token comes from a real Agent that logs in via AppRole and replaces the token when it expires.</summary>
 public sealed class AgentTests(StandFixture stand)
 {
     private static readonly byte[] Plaintext = [1, 2, 3];
 
-    /// <summary>Запас на вход Agent и истечение нескольких сроков токена.</summary>
+    /// <summary>Margin for the Agent login and several token expirations.</summary>
     private static readonly TimeSpan WaitLimit = TransitServerResource.AgentTokenTtl * 4;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -35,7 +35,7 @@ public sealed class AgentTests(StandFixture stand)
     {
         var first = await WaitForTokenAsync(server, static _ => true);
 
-        // Плановое перечитывание выключено: новый токен SDK может узнать только после отказа сервера.
+        // Scheduled rereading is disabled: the SDK can learn about the new token only after the server rejects the old one.
         await using var host = new KeyshiftHost(("kms", x =>
         {
             Configure(server, x);
