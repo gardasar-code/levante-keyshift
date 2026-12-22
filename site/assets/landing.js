@@ -6,10 +6,54 @@ const BLUE = [[36, 54, 232], [86, 150, 255], [70, 60, 200]];
 const GREEN = [[0, 128, 108], [120, 200, 90], [0, 150, 160]];
 const CORAL = [[36, 54, 232], [240, 90, 50], [255, 160, 110]];
 
+// Three ways a ring reacts to an attack. The first two hold, the third one breaks.
+const splash = { out: 0, z: 0, cut: false };
+const noise = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+const around = a => Math.atan2(Math.sin(a), Math.cos(a));
+const bell = (d, w) => Math.exp(-d * d / (2 * w * w));
+
+// Hits throw a crown of threads outwards, and ripples run away from it.
+function crown(th, p, k, time, r) {
+  for (let j = 0; j < 3; j++) {
+    const at = time * 0.4 + j / 3, n = Math.floor(at), age = at - n;
+    const power = age < 0.12 ? age / 0.12 : Math.exp(-(age - 0.12) * 4.5);
+    const d = around(th - noise(n * 3 + j) * TAU), face = Math.max(0, Math.cos(p));
+    r.out += face * (power * bell(d, 0.17) * (0.3 + 0.35 * noise(k + n * 5)) + (1 - age) * 0.13 * bell(Math.abs(d) - age * 2, 0.09));
+  }
+}
+
+// Two swells run around the ring towards each other and pass through.
+function swell(th, p, k, time, r) {
+  for (const way of [1, -1]) {
+    const g = 0.27 * bell(around(th - way * time * 0.8 - 0.9), 0.34);
+    r.out += g * Math.cos(p) + g * 0.35 * Math.sin(3 * p); r.z += g * Math.sin(p);
+  }
+}
+
+// The ring tears: one wide gap, then three, then small cracks all over.
+const CRACKS = 6;
+const TEARS = [[0.6, 0, 0, 0, 0, 0], [0.2, 0, 0.34, 0, 0.26, 0], [0.13, 0.1, 0.15, 0.11, 0.14, 0.1]];
+const crackAt = (j, time) => j / CRACKS * TAU - 0.5 + time * 0.05;
+function crack(j, time) {
+  const at = time * 0.17, n = Math.floor(at), s = Math.min(1, Math.max(0, (at - n - 0.6) / 0.4));
+  const from = TEARS[n % 3][j], to = TEARS[(n + 1) % 3][j];
+  return from + (to - from) * s * s * (3 - 2 * s);
+}
+function shatter(th, p, k, time, r) {
+  for (let j = 0; j < CRACKS; j++) {
+    const w = crack(j, time);
+    if (w < 0.01) continue;
+    const d = Math.abs(around(th - crackAt(j, time)));
+    if (d < w * (0.7 + 0.6 * noise(k * 7 + j))) { r.cut = true; return; }
+    const loose = Math.exp(-Math.max(0, d - w) * 8) * Math.min(1, w * 4);
+    r.out += loose * 0.3 * Math.sin(k * 2.4 + time * 1.7); r.z += loose * 0.3 * Math.cos(k * 1.7 + time * 1.3);
+  }
+}
+
 // A ring wound from threads on a torus. Every number in "to" is a target: "now" follows it smoothly.
 function ring(canvas, options) {
   const c = canvas.getContext('2d');
-  const base = { mix: 0, wind: 1, open: 0, size: 0.99, tube: 0.23, tiltX: 0, tiltY: 0, threads: 26, points: 240, turns: [5, 9], a: BLUE, b: GREEN, speed: 1, depth: 1 };
+  const base = { mix: 0, wind: 1, burst: null, size: 0.99, tube: 0.23, tiltX: 0, tiltY: 0, threads: 26, points: 240, turns: [5, 9], a: BLUE, b: GREEN, speed: 1, depth: 1 };
   const now = { ...base, ...options };
   const to = { ...now };
   const pointer = { x: 0, y: 0, on: 0, want: 0 };
@@ -31,19 +75,24 @@ function ring(canvas, options) {
     const near = (Math.abs(sx) + Math.abs(sy)) * 0.75 + now.tube * 0.5;
     const scale = half * now.size / (1 + now.tube * 0.8) * (3.4 - near) / 3.4;
     const paths = Array.from({ length: layers }, () => new Path2D());
-    const gap = now.open * 0.42, count = Math.round(now.points), mix = now.mix;
+    const count = Math.round(now.points), mix = now.mix;
     const px = half + pointer.x * half, py = half + pointer.y * half, reach = width * 0.13;
     for (let k = 0; k < now.threads; k++) {
       const phase = k / now.threads * TAU;
-      let oldX = 0, oldY = 0;
+      let oldX = 0, oldY = 0, down = false;
       for (let i = 0; i <= count; i++) {
         const part = i / count;
-        const th = -0.6 + gap + part * (TAU - 2 * gap);
-        const edge = now.open * Math.exp(-Math.min(part, 1 - part) * 11);
-        const tube = now.tube * now.wind * (1 + 0.16 * Math.sin(3 * th + time * 0.5) + edge * (1.1 + 0.9 * Math.sin(k * 2.4 + time * 1.7)));
+        const th = -0.6 + part * TAU;
+        const tube = now.tube * now.wind * (1 + 0.16 * Math.sin(3 * th + time * 0.5));
         const p1 = now.turns[0] * th + phase + time * 0.22, p2 = now.turns[1] * th - phase * 2 - time * 0.3;
-        const out = big + tube * (Math.cos(p1) * (1 - mix) + Math.cos(p2) * mix);
-        const z0 = tube * (Math.sin(p1) * (1 - mix) + Math.sin(p2) * mix);
+        let out = big + tube * (Math.cos(p1) * (1 - mix) + Math.cos(p2) * mix);
+        let z0 = tube * (Math.sin(p1) * (1 - mix) + Math.sin(p2) * mix);
+        if (now.burst) {
+          splash.out = 0; splash.z = 0; splash.cut = false;
+          now.burst(th, p1, k, time, splash);
+          if (splash.cut) { down = false; continue; }
+          out += splash.out; z0 += splash.z;
+        }
         const x0 = out * Math.cos(th), y0 = out * Math.sin(th);
         const y1 = y0 * cx - z0 * sx, z1 = y0 * sx + z0 * cx;
         const x1 = x0 * cy + z1 * sy, z2 = z1 * cy - x0 * sy;
@@ -54,11 +103,21 @@ function ring(canvas, options) {
           const push = pointer.on * 0.55 * Math.exp(-(dx * dx + dy * dy) / (2 * reach * reach));
           x += dx * push; y += dy * push;
         }
-        if (i) {
+        if (down) {
           const layer = Math.max(0, Math.min(layers - 1, Math.floor((z2 / (now.tube + Math.abs(sx) * 0.6 + Math.abs(sy) * 0.6 + 0.02) * 0.5 + 0.5) * layers)));
           paths[layer].moveTo(oldX, oldY); paths[layer].lineTo(x, y);
         }
-        oldX = x; oldY = y;
+        oldX = x; oldY = y; down = true;
+      }
+    }
+    if (now.burst === shatter) {
+      for (let s = 0; s < 44; s++) {
+        const j = s % CRACKS, w = crack(j, time), life = (time * 0.32 + noise(s)) % 1;
+        if (w < 0.06) continue;
+        const th = crackAt(j, time) + (noise(s + 50) - 0.5) * 2 * w, far = big + (noise(s + 90) - 0.3) * (0.15 + life * 0.75);
+        const x = half + Math.cos(th) * far * cy * scale, y = half + Math.sin(th) * far * cx * scale, long = width * 0.03 * (1 - life), turn = th + s + life * 2;
+        const path = paths[Math.max(0, Math.round((layers - 1) * (1 - life)))];
+        path.moveTo(x, y); path.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long);
       }
     }
     const tone = c.createConicGradient(time * 0.12 - 2.4, half, half);
@@ -77,7 +136,7 @@ function ring(canvas, options) {
     const step = Math.min(0.05, (at - last) / 1000 || 0.016); last = at;
     time += step * now.speed;
     const ease = 1 - Math.exp(-step * 3.2);
-    for (const key of ['mix', 'wind', 'open', 'tiltX', 'tiltY', 'speed', 'depth']) now[key] += (to[key] - now[key]) * ease;
+    for (const key of ['mix', 'wind', 'tiltX', 'tiltY', 'speed', 'depth']) now[key] += (to[key] - now[key]) * ease;
     pointer.on += (pointer.want - pointer.on) * ease;
     draw();
     requestAnimationFrame(frame);
@@ -137,9 +196,9 @@ function start(page) {
   }));
 
   ring(one('world'), { turns: [7, 9], tube: 0.19, threads: 34, points: 340, b: CORAL, a: CORAL, speed: 0.8 });
-  ring(one('data'), { size: 0.92, turns: [4, 9], threads: 16, points: 130, tiltX: -0.5, tiltY: 0.2 });
-  ring(one('key'), { size: 0.92, turns: [7, 9], threads: 16, points: 170, tiltX: -0.5, tiltY: -0.2 });
-  ring(one('tls'), { size: 0.92, turns: [5, 9], threads: 14, points: 150, tiltX: -0.4, tiltY: 0.1, open: 1, speed: 1.5, a: [[210, 60, 23], [255, 140, 90], [230, 90, 50]] });
+  ring(one('data'), { size: 0.76, turns: [4, 9], threads: 20, points: 220, tiltX: -0.4, tiltY: 0.2, burst: crown, a: [[36, 54, 232], [30, 170, 255], [60, 90, 240]] });
+  ring(one('key'), { size: 0.76, turns: [7, 9], threads: 18, points: 240, tiltX: -0.4, tiltY: -0.2, burst: swell, a: [[110, 40, 220], [225, 90, 220], [70, 60, 230]] });
+  ring(one('tls'), { size: 0.76, turns: [5, 9], threads: 20, points: 260, tiltX: -0.35, tiltY: 0.1, burst: shatter, speed: 1.2, a: [[214, 40, 40], [255, 165, 40], [240, 80, 60]] });
   ring(one('end'), { turns: [9, 9], tube: 0.16, threads: 36, points: 400, speed: 0.7, b: GREEN, a: [[36, 54, 232], [0, 150, 140], [70, 60, 200]] });
 
   // Write and read, step by step.
