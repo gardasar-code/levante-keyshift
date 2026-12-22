@@ -1,0 +1,54 @@
+/* Documentation theme on top of the DocFX "modern" template. The landing page uses the same colors: ../../assets/landing.css. */
+@import url(../assets/fonts.css);
+
+:root,
+[data-bs-theme=light] {
+  --bs-font-sans-serif: Onest, system-ui, sans-serif;
+  --bs-font-monospace: "JetBrains Mono", ui-monospace, monospace;
+  --bs-body-bg: #f8f8fc;
+  --bs-body-bg-rgb: 248, 248, 252;
+  --bs-body-color: #15162e;
+  --bs-body-color-rgb: 21, 22, 46;
+  --bs-border-color: #dcdeea;
+  --bs-tertiary-bg: #fff;
+  --bs-primary: #2436e8;
+  --bs-primary-rgb: 36, 54, 232;
+  --bs-link-color: #2436e8;
+  --bs-link-color-rgb: 36, 54, 232;
+  --bs-link-hover-color: #15162e;
+  --bs-link-hover-color-rgb: 21, 22, 46;
+  --bs-code-color: #15162e;
+}
+
+[data-bs-theme=dark] {
+  --bs-body-bg: #12132a;
+  --bs-body-bg-rgb: 18, 19, 42;
+  --bs-body-color: #e4e6f5;
+  --bs-body-color-rgb: 228, 230, 245;
+  --bs-border-color: #30335a;
+  --bs-tertiary-bg: #1a1c38;
+  --bs-primary: #9aa8ff;
+  --bs-primary-rgb: 154, 168, 255;
+  --bs-link-color: #9aa8ff;
+  --bs-link-color-rgb: 154, 168, 255;
+  --bs-link-hover-color: #fff;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+  --bs-code-color: #e4e6f5;
+}
+
+[data-bs-theme=dark] #logo { filter: brightness(2.1) saturate(.6); }
+
+.navbar-brand { font-weight: 500; letter-spacing: -.03em; }
+#logo { width: 30px; height: 30px; margin-right: 8px; }
+
+article h1, article h2 { font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
+article h1 { font-size: clamp(34px, 4vw, 48px); }
+article h2 { font-size: clamp(26px, 2.6vw, 34px); margin-top: 2em; }
+article h3, article h4 { font-weight: 500; letter-spacing: -.015em; }
+article pre { border: 1px solid var(--bs-border-color); border-radius: 18px; overflow: hidden; }
+article pre > code,
+article pre > code.hljs,
+[data-bs-theme=dark] article pre > code.hljs { display: block; padding: 20px 24px; overflow-x: auto; background: var(--bs-tertiary-bg); }
+article code { font-variant-ligatures: none; }
+article :not(pre) > code { padding: .1em .35em; border-radius: 6px; background: rgba(var(--bs-primary-rgb), .08); }
+:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; }

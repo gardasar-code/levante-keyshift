@@ -7,6 +7,8 @@ SDK для .NET 10 и .NET 11: envelope encryption, при котором алг
 
 > **Preview.** Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.
 
+Сайт и документация: [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/ru/).
+
 ## Что даёт
 
 - Каждая запись шифруется своим ключом AES-256-GCM, а этот ключ хранится в записи обёрнутым в KMS.

@@ -1,0 +1,73 @@
+- name: Architecture
+  expanded: true
+  items:
+    - name: Overview
+      href: ../../docs/architecture/overview.md
+    - name: Threat model
+      href: ../../docs/architecture/threat-model.md
+    - name: Decisions
+      href: ../../docs/architecture/decisions/README.md
+      items:
+        - href: ../../docs/architecture/decisions/adr-001-application-envelope-encryption.md
+          name: "ADR-001. Application-level envelope encryption"
+        - href: ../../docs/architecture/decisions/adr-002-minimal-provider-port.md
+          name: "ADR-002. Minimal provider port"
+        - href: ../../docs/architecture/decisions/adr-003-vault-transit-first.md
+          name: "ADR-003. First adapter: Vault Transit"
+        - href: ../../docs/architecture/decisions/adr-004-versioned-protobuf.md
+          name: "ADR-004. Versioned Protobuf and independent AAD"
+        - href: ../../docs/architecture/decisions/adr-005-separate-rotation.md
+          name: "ADR-005. Separate algorithm, DEK and KEK changes"
+        - href: ../../docs/architecture/decisions/adr-006-one-write-many-read.md
+          name: "ADR-006. One write path and several read paths"
+        - href: ../../docs/architecture/decisions/adr-007-fail-closed.md
+          name: "ADR-007. Fail closed"
+        - href: ../../docs/architecture/decisions/adr-008-context-in-aad.md
+          name: "ADR-008. Context bound to data through AAD"
+        - href: ../../docs/architecture/decisions/adr-009-policy-routing.md
+          name: "ADR-009. Policy routing by purpose"
+        - href: ../../docs/architecture/decisions/adr-010-exceptions-only.md
+          name: "ADR-010. Single exception-based error model"
+        - href: ../../docs/architecture/decisions/adr-011-buffers-and-key-ownership.md
+          name: "ADR-011. Buffer API and DEK ownership"
+        - href: ../../docs/architecture/decisions/adr-012-wire-prefix-and-commitment.md
+          name: "ADR-012. Format prefix and key commitment"
+        - href: ../../docs/architecture/decisions/adr-013-wrap-context-binding.md
+          name: "ADR-013. Binding the wrapped key to the context"
+        - href: ../../docs/architecture/decisions/adr-014-package-layout.md
+          name: "ADR-014. Package layout"
+        - href: ../../docs/architecture/decisions/adr-015-token-in-memory.md
+          name: "ADR-015. The Vault token stays a string"
+- name: Reference
+  expanded: true
+  items:
+    - name: Configuration
+      href: ../../docs/reference/configuration.md
+    - name: Errors
+      href: ../../docs/reference/errors.md
+    - name: Telemetry
+      href: ../../docs/reference/telemetry.md
+    - name: Format
+      href: ../../docs/reference/format.md
+- name: Operations
+  expanded: true
+  items:
+    - name: Vault setup
+      href: ../../docs/operations/vault.md
+    - name: Migration
+      href: ../../docs/operations/migration.md
+    - name: Security and limits
+      href: ../../docs/operations/security.md
+- name: Development
+  expanded: true
+  items:
+    - name: Acceptance
+      href: ../../docs/development/acceptance.md
+    - name: Performance
+      href: ../../docs/development/performance.md
+    - name: Audit preparation
+      href: ../../docs/development/audit.md
+    - name: Release
+      href: ../../docs/development/release.md
+- name: Changelog
+  href: ../../CHANGELOG.md

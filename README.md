@@ -7,6 +7,8 @@ rewriting business code. The first adapter is Transit in HashiCorp Vault and Ope
 
 > **Preview.** No independent audit has been done. Do not protect production data with it without your own review.
 
+Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/).
+
 ## What it gives you
 
 - Each record is encrypted with its own AES-256-GCM key, and that key is stored in the record wrapped by the KMS.

@@ -1,0 +1,91 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../src",
+          "files": [
+            "*/*.csproj"
+          ]
+        }
+      ],
+      "output": "obj/api",
+      "properties": {
+        "TargetFramework": "net10.0"
+      }
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "toc.yml",
+          "docs/toc.yml",
+          "ru/toc.yml",
+          "ru/docs/toc.yml"
+        ]
+      },
+      {
+        "src": "../docs",
+        "dest": "docs",
+        "files": [
+          "architecture/**.md",
+          "development/*.md",
+          "operations/*.md",
+          "reference/*.md"
+        ]
+      },
+      {
+        "src": "..",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.ru.md"
+        ]
+      },
+      {
+        "src": "obj/api",
+        "dest": "api",
+        "files": [
+          "*.yml"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "index.html",
+          "ru/index.html",
+          "assets/**"
+        ]
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern",
+      "template"
+    ],
+    "sitemap": {
+      "baseUrl": "https://dargan.org/levante-keyshift/",
+      "changefreq": "weekly"
+    },
+    "globalMetadata": {
+      "_appName": "Keyshift",
+      "_appTitle": "Levante.Keyshift",
+      "_appLogoPath": "assets/logo.svg",
+      "_appFaviconPath": "assets/logo.svg",
+      "_enableSearch": true,
+      "_lang": "en",
+      "_appFooter": "© 2026 Sergey Lapshin <a class=\"ms-3\" href=\"https://www.linkedin.com/in/splapshin\" rel=\"me\">LinkedIn</a> <a class=\"ms-3\" href=\"https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE\">Apache-2.0</a>",
+      "_gitContribute": {
+        "repo": "https://github.com/gardasar-code/levante-keyshift",
+        "branch": "main"
+      }
+    },
+    "fileMetadata": {
+      "_lang": {
+        "../**/*.ru.md": "ru"
+      }
+    }
+  }
+}

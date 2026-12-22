@@ -32,6 +32,21 @@ dotnet test --project tests/Tests.Package -c Release            # install from a
 - Tests: xUnit v3, names `Should_X_When_Y`, a separate project per package and kind of test.
 - Keys and tokens in tests are created for the duration of the run. The exception is the public keys in `tests/vectors`.
 
+## Website
+
+[dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) is built from `site/` (landing pages, menu, theme), `docs/`
+and the XML docs of the packages. A merge to `main` publishes it.
+
+```bash
+build/site.sh                                    # needs Python 3, the result is in site/_site
+python3 -m http.server --directory site/_site    # http://localhost:8000
+```
+
+- A new document is added to the menu in both languages: `site/docs/toc.yml` and `site/ru/docs/toc.yml`.
+- The landing pages `site/index.html` and `site/ru/index.html` repeat the quick start and the limits. When these change in
+  the README or `docs/`, change both pages.
+- A broken link or anchor fails the build.
+
 ## Branches and pull requests
 
 - A task is a GitHub issue. Branch from `main`: `feature/<issue number>-<short>`, for example `feature/4-release`.
