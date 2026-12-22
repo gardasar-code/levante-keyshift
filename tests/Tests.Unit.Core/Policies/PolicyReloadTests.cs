@@ -60,6 +60,8 @@ public sealed class PolicyReloadTests
 
     [Theory]
     [InlineData("Policies:0:Write:ProviderId", "marker-unknown", "LKS5214")]
+    [InlineData("Policies:0:Write:KeyId", "marker-unknown", "LKS5219")]
+    [InlineData("Policies:0:Read:0:KeyId", "marker-unknown", "LKS5219")]
     [InlineData("Policies:0:Tenants:Mode", "marker-unknown", "LKS5217")]
     [InlineData("Policies:0:MaxPlaintextSize", "marker-unknown", "LKS5217")]
     public async Task Should_Keep_Previous_Policy_And_Notify_Operator_When_Update_Is_Invalid(
@@ -84,6 +86,7 @@ public sealed class PolicyReloadTests
         // The fixed configuration is applied without a restart.
         configuration["Policies:0:Tenants:Mode"] = "Any";
         configuration["Policies:0:MaxPlaintextSize"] = "1000";
+        configuration["Policies:0:Read:0:KeyId"] = "key-a";
         Switch(configuration, ("kms-b", "key-b"));
         envelope = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
         Assert.Equal("kms-b", Text(envelope[EnvelopeReader.Read(envelope).ProviderId]));
@@ -91,15 +94,34 @@ public sealed class PolicyReloadTests
         Assert.Contains(logs.GetSnapshot(), static x => x is { Level: LogLevel.Information, Message: "Keyshift policy reloaded." });
     }
 
-    [Fact]
-    public async Task Should_Fail_On_Start_When_Initial_Configuration_Is_Invalid()
+    [Theory]
+    [InlineData("Policies:0:Write:KeyId", "a/b", "LKS5215")]
+    [InlineData("Policies:0:Write:KeyId", "unknown", "LKS5219")]
+    [InlineData("Policies:0:Read:0:KeyId", "unknown", "LKS5219")]
+    public async Task Should_Fail_On_Start_When_Initial_Configuration_Is_Invalid(string key, string value, string code)
     {
         using var host = CreateHost(out var configuration, out _);
-        configuration["Policies:0:Write:KeyId"] = "a/b";
+        configuration[key] = value;
 
         var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
-        Assert.Contains("LKS5215", error.Message, StringComparison.Ordinal);
+        Assert.Contains(code, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Should_Read_Old_Records_When_Update_Points_To_Unknown_Key()
+    {
+        using var host = CreateHost(out var configuration, out _);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        var old = await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct);
+
+        // The old route is no longer in Read, so an applied policy would make the record unreadable.
+        configuration["Policies:0:Read:0:KeyId"] = "unknown";
+        Switch(configuration, ("kms-a", "unknown"));
+
+        using var plaintext = await encryptor.DecryptAsync(old, TestKeyshift.Context, Ct);
+        Assert.Equal("data", Text(plaintext.Span));
     }
 
     [Fact]

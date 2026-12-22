@@ -38,6 +38,8 @@
           name: "ADR-014. Package layout"
         - href: ../../docs/architecture/decisions/adr-015-token-in-memory.md
           name: "ADR-015. The Vault token stays a string"
+        - href: ../../docs/architecture/decisions/adr-016-local-route-check.md
+          name: "ADR-016. Local check of policy routes"
 - name: Reference
   expanded: true
   items:

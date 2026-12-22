@@ -29,7 +29,7 @@ Transit отвечает `400` и на подмену, и на чужой кон
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Контекст |
 | 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
-| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
+| 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
 | 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
 | 5401–5413 | `OptionsValidationException` | Адаптер Transit |

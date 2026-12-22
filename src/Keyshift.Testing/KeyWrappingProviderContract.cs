@@ -18,6 +18,7 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
     /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
     public async Task VerifyAllAsync(CancellationToken cancellationToken = default)
     {
+        VerifyRouteCheck();
         await VerifyRoundTripAsync(cancellationToken).ConfigureAwait(false);
         await VerifyTamperedKeyIsRejectedAsync(cancellationToken).ConfigureAwait(false);
         await VerifyUnknownKeyIsRejectedAsync(cancellationToken).ConfigureAwait(false);
@@ -26,6 +27,13 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         await VerifyCancellationAsync(cancellationToken).ConfigureAwait(false);
         await VerifyConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// When <see cref="IKeyRouteValidator"/> is implemented, it accepts the existing key. Otherwise a working policy would
+    /// be rejected.
+    /// </summary>
+    public void VerifyRouteCheck() =>
+        Require(provider is not IKeyRouteValidator validator || validator.CanServe(keyId), "route check rejects an existing key");
 
     /// <summary>A wrapped key unwraps to the same key, has a valid length and lacks the plaintext key.</summary>
     /// <param name="cancellationToken">Cancellation.</param>

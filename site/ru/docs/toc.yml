@@ -38,6 +38,8 @@
           name: "ADR-014. Состав пакетов"
         - href: ../../../docs/architecture/decisions/adr-015-token-in-memory.ru.md
           name: "ADR-015. Токен Vault остаётся строкой"
+        - href: ../../../docs/architecture/decisions/adr-016-local-route-check.ru.md
+          name: "ADR-016. Локальная проверка маршрутов политики"
 - name: Справочник
   expanded: true
   items:

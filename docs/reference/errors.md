@@ -29,7 +29,7 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Context |
 | 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
-| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
+| 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
 | 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
 | 5401–5413 | `OptionsValidationException` | Transit adapter |
