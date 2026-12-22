@@ -10,6 +10,9 @@ namespace Levante.Keyshift.Samples.AppHost;
 /// </summary>
 internal sealed class StandTls
 {
+    private const string ServerUsage = "1.3.6.1.5.5.7.3.1";
+    private const string ClientUsage = "1.3.6.1.5.5.7.3.2";
+
     private readonly X509Certificate2 _authority;
 
     private StandTls(X509Certificate2 authority, string caCertificateFile)
@@ -44,16 +47,19 @@ internal sealed class StandTls
 
     /// <summary>Valid certificate for the names the host and neighboring containers use to reach the server.</summary>
     public PemPair IssueValid(string containerName) =>
-        Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), "localhost", containerName);
+        Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), ServerUsage, "localhost", containerName);
 
     /// <summary>Expired certificate for the same names.</summary>
     public PemPair IssueExpired(string containerName) =>
-        Issue(TimeSpan.FromDays(-2), TimeSpan.FromDays(-1), "localhost", containerName);
+        Issue(TimeSpan.FromDays(-2), TimeSpan.FromDays(-1), ServerUsage, "localhost", containerName);
 
     /// <summary>Valid certificate for a name that is not in the server address.</summary>
-    public PemPair IssueForOtherName() => Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), "keyshift.invalid");
+    public PemPair IssueForOtherName() => Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), ServerUsage, "keyshift.invalid");
 
-    private PemPair Issue(TimeSpan notBefore, TimeSpan notAfter, params string[] dnsNames)
+    /// <summary>Valid client certificate.</summary>
+    public PemPair IssueClient() => Issue(TimeSpan.FromMinutes(-5), TimeSpan.FromDays(1), ClientUsage, "keyshift-client");
+
+    private PemPair Issue(TimeSpan notBefore, TimeSpan notAfter, string usage, params string[] dnsNames)
     {
         var now = DateTimeOffset.UtcNow;
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -74,7 +80,7 @@ internal sealed class StandTls
         request.CertificateExtensions.Add(names.Build());
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
-        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage)], false));
         request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(_authority, true, false));
         using var issued = request.Create(
             _authority, now.Add(notBefore), now.Add(notAfter), RandomNumberGenerator.GetBytes(16));

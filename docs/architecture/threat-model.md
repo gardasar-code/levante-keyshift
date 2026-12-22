@@ -12,7 +12,7 @@ audit. A short version for users is in [security.md](../operations/security.md),
 |---|---|
 | Application data | Process memory; in storage only as ciphertext |
 | Data key (DEK) | Process memory for one operation; wrapped in the container |
-| KMS token | File, process memory, HTTP header |
+| KMS token and client certificate key | Files and process memory; the token is also in the HTTP header |
 | Policy and KMS address | Application configuration |
 | Packages on nuget.org | GitHub Actions and the owner's account |
 
@@ -88,7 +88,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I5 | The caller forgets to release `SensitiveBuffer` | None: there is no finalizer, the data stays until garbage collection | Accepted |
 | I6 | A proxy reads the traffic (B5) | The system proxy is used, including from `HTTPS_PROXY`. With HTTPS it sees only the KMS name. **With `AllowInsecureHttp` it sees the token and the DEK** | Partial, R7 |
 | I7 | Learning the reason of a refusal from the error (B1) | All authentication failures look the same. The codes for format, policy and KMS differ: do not return them to an external user | Partial |
-| I8 | The token is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
+| I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
 
 ### D. Denial of service
 

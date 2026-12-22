@@ -6,8 +6,8 @@ Run on 22 December 2026: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 
 
 | Suite | Command | Docker | Result |
 |---|---|---|---|
-| Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 281 on `net10.0` and `net11.0`: 280 passed, 1 skipped on macOS (reading a CRL) |
-| Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 53 of 53 |
+| Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | 298 on `net10.0` and `net11.0`: 297 passed, 1 skipped on macOS (reading a CRL) |
+| Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | 59 of 59 |
 | Packages | `dotnet test --project tests/Tests.Package -c Release` | No | 8 of 8 |
 | Mutations | `dotnet stryker` in `tests/Tests.Unit.Core` | No | 95% for the format, cryptography and policies, threshold 90% |
 
@@ -41,6 +41,7 @@ On real servers all checks run over TLS with a CA created for the duration of th
 | Verified | Where |
 |---|---|
 | Connection with a certificate from the configured CA; rejection without the CA, with a foreign CA, with an expired certificate, with a certificate for another name, with `https` to an HTTP port | `TlsTests` on real servers; `TlsTests` in `Tests.Unit.Vault` on an in-process server |
+| Client certificate (mTLS): connection, rejection without it and with a certificate from a foreign CA; replacing the files without a restart | `TlsTests` on real servers; `ClientCertificateTests` on an in-process server |
 | Vault Agent logs in with AppRole, replaces the expired token, the SDK keeps reading | `AgentTests` |
 | `X-Vault-Namespace`: key in a namespace, rejection without a namespace, nested namespace | `NamespaceTests` on OpenBao |
 
@@ -48,8 +49,7 @@ On real servers all checks run over TLS with a CA created for the duration of th
 
 - Migration was tested on PostgreSQL 18 only, on small tables. Other databases and long runs were not tested.
 - The real servers ran in development mode: in-memory storage, no audit. TLS is on; the stand CA publishes
-  neither CRL nor OCSP, so revocation by CRL is tested only on a fake server, and OCSP is not tested. The SDK does not
-  support client certificates (mTLS).
+  neither CRL nor OCSP, so revocation by CRL is tested only on a fake server, and OCSP is not tested.
 - Namespaces were tested on OpenBao. The SDK was not tested against Vault Enterprise.
 - Clearing of copies made by the garbage collector, HTTP and TLS is not verified.
 - There has been no independent security audit.

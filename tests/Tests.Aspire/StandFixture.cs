@@ -93,11 +93,17 @@ public sealed class StandFixture : IAsyncLifetime
     /// <summary>Stand administrator. Uses HTTP: this is stand preparation, not the SDK path.</summary>
     internal async Task<TransitAdmin> CreateAdminAsync(string server, CancellationToken ct, string? @namespace = null)
     {
-        var resource = App.Services.GetRequiredService<DistributedApplicationModel>().Resources
-            .OfType<TransitServerResource>().Single(x => x.Name == server);
+        var resource = GetServer(server);
         return new TransitAdmin(
             GetAddress(server, TransitServerResource.EndpointName), (await resource.RootToken.GetValueAsync(ct))!, @namespace);
     }
+
+    /// <summary>CA of the given server, to issue certificates in a test.</summary>
+    internal StandTls GetTls(string server) => GetServer(server).Tls;
+
+    private TransitServerResource GetServer(string server) =>
+        App.Services.GetRequiredService<DistributedApplicationModel>().Resources
+            .OfType<TransitServerResource>().Single(x => x.Name == server);
 
     private string SourceDirectory => Path.Combine(RuntimeDirectory, "source");
 

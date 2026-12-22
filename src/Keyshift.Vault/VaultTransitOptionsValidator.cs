@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 
@@ -41,6 +42,15 @@ internal static partial class VaultTransitOptionsValidator
             options.CertificateRevocationMode is X509RevocationMode.Online or X509RevocationMode.Offline or X509RevocationMode.NoCheck,
             "LKS5416: CertificateRevocationMode is unknown.");
         Check(
+            options.ClientCertificateFile is null == options.ClientCertificateKeyFile is null,
+            "LKS5417: ClientCertificateFile and ClientCertificateKeyFile must be set together.");
+        Check(
+            options.ClientCertificateFile is null || options.ClientCertificateKeyFile is null || IsClientCertificateValid(options),
+            "LKS5418: ClientCertificateFile and ClientCertificateKeyFile must contain a PEM certificate and its unencrypted key.");
+        Check(
+            options.ClientCertificateFile is null || !options.AllowInsecureHttp,
+            "LKS5419: ClientCertificateFile requires HTTPS and is not compatible with AllowInsecureHttp.");
+        Check(
             options.OperationTimeout > TimeSpan.Zero
             && options.OperationTimeout <= TimeSpan.FromMinutes(5)
             && options.TokenRefreshInterval >= TimeSpan.Zero
@@ -70,6 +80,20 @@ internal static partial class VaultTransitOptionsValidator
             options.Keys.Select(static x => x.KeyId).Distinct(StringComparer.Ordinal).Count() == options.Keys.Count,
             "LKS5413: Keys contains duplicate KeyId values.");
         return errors;
+    }
+
+    private static bool IsClientCertificateValid(VaultTransitOptions options)
+    {
+        try
+        {
+            ClientCertificate.LoadIfChanged(options.ClientCertificateFile!, options.ClientCertificateKeyFile!, null)!.Dispose();
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or CryptographicException or ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static int CountMarkers(string name) => name.Split(TenantMarker).Length - 1;

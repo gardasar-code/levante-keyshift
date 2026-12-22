@@ -4,7 +4,7 @@ namespace Levante.Keyshift.Samples.AppHost;
 /// Vault or OpenBao in dev mode: in-memory storage, TLS from the stand CA. Stand only.
 /// The HTTP address is kept for stand preparation and readiness checks; applications connect over HTTPS.
 /// </summary>
-internal sealed class TransitServerResource(string name, ParameterResource rootToken, string tokenDirectory)
+internal sealed class TransitServerResource(string name, ParameterResource rootToken, string tokenDirectory, StandTls tls)
     : ContainerResource(name)
 {
     /// <summary>HTTP without TLS: only for stand preparation.</summary>
@@ -19,12 +19,17 @@ internal sealed class TransitServerResource(string name, ParameterResource rootT
     /// <summary>HTTPS with a certificate for a different name.</summary>
     public const string OtherNameEndpointName = "https-other-name";
 
+    /// <summary>HTTPS with a valid certificate that requires a client certificate from the stand CA.</summary>
+    public const string ClientCertificateEndpointName = "https-client-certificate";
+
     /// <summary>HTTPS port inside the container network. The cluster ports take the next numbers, hence the step of 10.</summary>
     public const int HttpsPort = 8300;
 
     public const int ExpiredPort = 8310;
 
     public const int OtherNamePort = 8320;
+
+    public const int ClientCertificatePort = 8330;
 
     /// <summary>Key used by the application.</summary>
     public const string KeyName = "profile";
@@ -42,6 +47,9 @@ internal sealed class TransitServerResource(string name, ParameterResource rootT
     public static readonly TimeSpan AgentTokenTtl = TimeSpan.FromSeconds(15);
 
     public ParameterResource RootToken => rootToken;
+
+    /// <summary>CA that issued the server certificates and whose client certificates the server accepts.</summary>
+    public StandTls Tls => tls;
 
     public EndpointReference Endpoint => field ??= new EndpointReference(this, EndpointName);
 

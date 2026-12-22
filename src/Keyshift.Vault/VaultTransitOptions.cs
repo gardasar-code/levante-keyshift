@@ -2,7 +2,9 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Levante.Keyshift.Vault;
 
-/// <summary>Connection to a single Transit server. Read once at startup, except for the token file contents.</summary>
+/// <summary>
+/// Connection to a single Transit server. Read once at startup, except for the contents of the token and client certificate files.
+/// </summary>
 public sealed class VaultTransitOptions
 {
     /// <summary>Server address without a path, for example <c>https://vault.example.invalid:8200</c>.</summary>
@@ -17,7 +19,9 @@ public sealed class VaultTransitOptions
     /// <summary>Token file managed by Vault Agent.</summary>
     public string TokenFile { get; set; } = string.Empty;
 
-    /// <summary>How often to check the token file for changes. After a 403 response it is reread at once.</summary>
+    /// <summary>
+    /// How often to check the token and client certificate files for changes. After a 403 response the token is reread at once.
+    /// </summary>
     public TimeSpan TokenRefreshInterval { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -32,6 +36,18 @@ public sealed class VaultTransitOptions
     /// publishes neither CRL nor OCSP. For such a CA set <see cref="X509RevocationMode.NoCheck"/> explicitly.
     /// </summary>
     public X509RevocationMode CertificateRevocationMode { get; set; } = X509RevocationMode.Online;
+
+    /// <summary>
+    /// PEM file with the certificate the SDK presents to the server (mTLS), followed by its intermediates if any. Set together
+    /// with <see cref="ClientCertificateKeyFile"/>. The files are picked up again after a change, without a restart.
+    /// </summary>
+    public string? ClientCertificateFile { get; set; }
+
+    /// <summary>
+    /// PEM file with the unencrypted private key of <see cref="ClientCertificateFile"/>. It must be readable only by the
+    /// application user.
+    /// </summary>
+    public string? ClientCertificateKeyFile { get; set; }
 
     /// <summary>Allows HTTP without TLS. Only for an isolated test environment.</summary>
     public bool AllowInsecureHttp { get; set; }

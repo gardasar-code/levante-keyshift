@@ -91,6 +91,24 @@ off explicitly:
 A revoked certificate is then accepted until it expires, so issue short-lived ones. On macOS .NET checks revocation only through
 OCSP: a certificate that has only a CRL is refused there.
 
+### Client certificate
+
+If the server requires one (`tls_require_and_verify_client_cert`), set both files. Vault Agent and cert-manager write them in this
+form:
+
+```json
+{
+  "ClientCertificateFile": "/run/tls/tls.crt",
+  "ClientCertificateKeyFile": "/run/tls/tls.key"
+}
+```
+
+- The certificate file may also contain intermediates; they are sent to the server.
+- The key must not be encrypted. Make it readable only by the application user.
+- The files are checked once per `TokenRefreshInterval`. After a change new requests use new connections, and running ones finish on
+  the old ones. If the new files are missing or do not match each other, the previous pair stays in use: watch the expiry date.
+- The certificate only opens the connection. The token is still required: the SDK does not log in with the certificate.
+
 ## Namespaces
 
 `Namespace` is passed in the `X-Vault-Namespace` header. A nested namespace is specified by its full path, for example

@@ -18,6 +18,10 @@ Levante.Keyshift.Vault.VaultTransitOptions.CaCertificateFile.get -> string?
 Levante.Keyshift.Vault.VaultTransitOptions.CaCertificateFile.set -> void
 Levante.Keyshift.Vault.VaultTransitOptions.CertificateRevocationMode.get -> System.Security.Cryptography.X509Certificates.X509RevocationMode
 Levante.Keyshift.Vault.VaultTransitOptions.CertificateRevocationMode.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.ClientCertificateFile.get -> string?
+Levante.Keyshift.Vault.VaultTransitOptions.ClientCertificateFile.set -> void
+Levante.Keyshift.Vault.VaultTransitOptions.ClientCertificateKeyFile.get -> string?
+Levante.Keyshift.Vault.VaultTransitOptions.ClientCertificateKeyFile.set -> void
 Levante.Keyshift.Vault.VaultTransitOptions.EnableRewrap.get -> bool
 Levante.Keyshift.Vault.VaultTransitOptions.EnableRewrap.set -> void
 Levante.Keyshift.Vault.VaultTransitOptions.Keys.get -> System.Collections.Generic.IList<Levante.Keyshift.Vault.VaultTransitKeyOptions!>!
