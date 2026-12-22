@@ -21,6 +21,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
   English and Russian, search and the API reference. The packages link to it as the project page (#42, #46, #48).
+- **Landing page:** live diagrams show how a record is encrypted, where keys live, how services reach them, what a second
+  layer gives and how to prepare for quantum computers (#72).
 - **Search:** website pages tell search engines their description, address and language version, and the package
   descriptions and tags name HashiCorp Vault, AES-GCM and key rotation (#69).
 - **Samples:** `Samples.PackageDemo` uses the packages from nuget.org and runs without Docker (#43).
