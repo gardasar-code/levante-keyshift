@@ -63,15 +63,14 @@ GitHub Release.
 nuget.org принимает пакеты по Trusted Publishing: `NuGet/login` меняет OIDC-токен прогона на ключ, который живёт
 около часа. Долгоживущих API-ключей в секретах нет.
 
-Разовая настройка владельцем:
+В GitHub уже настроено: environment `nuget` с обязательным подтверждением владельца и деплоем только с тегов `v*`,
+правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.md#ветки-и-pr)).
+
+Осталось настроить владельцу:
 
 1. На nuget.org: **Trusted Publishing → Add policy**, владелец репозитория `gardasar-code`, репозиторий
    `levante-keyshift`, workflow `release.yml`, environment `nuget`.
 2. На nuget.org: резерв префикса `Levante.Keyshift` (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
    нашими.
-3. В GitHub: **Settings → Environments → New environment** `nuget`, обязательный reviewer — владелец, deployment
-   tags — `v*`.
-4. В GitHub: **Settings → Secrets and variables → Actions → Variables**, переменная `NUGET_USER` — имя профиля
+3. В GitHub: **Settings → Secrets and variables → Actions → Variables**, переменная `NUGET_USER` — имя профиля
    nuget.org.
-5. В GitHub: правило для `main` — изменения только через PR с зелёным CI; правило для тегов `v*` — создавать может
-   только владелец.
