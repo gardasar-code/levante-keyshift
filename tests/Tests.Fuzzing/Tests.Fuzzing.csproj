@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Single TFM: the parsers have no per-platform code, and one instrumented build is enough for the fuzzer. -->
+    <TargetFrameworks />
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <PackageReference Include="SharpFuzz" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <Compile Include="..\Shared\Fuzzing\*.cs" LinkBase="Shared" />
+    <Protobuf Include="..\..\contracts\envelope.proto" ProtoRoot="..\..\contracts" GrpcServices="None" Access="Internal" />
+    <None Include="..\vectors\*.json" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

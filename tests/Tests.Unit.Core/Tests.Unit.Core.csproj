@@ -9,6 +9,7 @@
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\Fuzzing\FuzzInvariantException.cs;..\Shared\Fuzzing\EnvelopeTarget.cs;..\Shared\Fuzzing\Mutator.cs" LinkBase="Shared" />
     <!-- The reference protobuf codec is needed only to cross-check our own reader. -->
     <Protobuf Include="..\..\contracts\envelope.proto" ProtoRoot="..\..\contracts" GrpcServices="None" Access="Internal" />
     <None Include="..\vectors\*.json" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />

@@ -7,5 +7,6 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <Compile Include="..\Shared\Vault\*.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\Fuzzing\FuzzInvariantException.cs;..\Shared\Fuzzing\TransitTarget.cs;..\Shared\Fuzzing\Mutator.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>
