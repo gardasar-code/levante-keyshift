@@ -44,6 +44,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### CI and infrastructure
 
+- **Supply chain:** actions are pinned by SHA, the gitleaks image by digest, permissions are granted only per job.
+  Dependabot proposes grouped NuGet and actions updates weekly, CodeQL checks the package code on PRs and weekly (#3).
 - **Release:** the `release.yml` workflow runs on a tag: gates (tag on `main`, CHANGELOG section, empty
   `PublicAPI.Unshipped` for a stable version), the full test suite, build provenance attestation, publishing to
   nuget.org via Trusted Publishing after owner approval, a GitHub Release with the text from the CHANGELOG (#4).
