@@ -29,6 +29,10 @@ The migration job runs under a separate role with `EnableRewrap = true`. Its per
 | `true` | `encrypt` and `decrypt` | The data key is briefly exposed in the job's memory |
 | `false` | `rewrap` | On the server; the data key never leaves it |
 
+This is for rotation of the same key. If one provider has keys both with and without binding, the role also needs `decrypt` on the
+keys without binding. To move records to another key, grant `decrypt` on the old key, `encrypt` and `decrypt` on the new one:
+the SDK verifies the new wrapping before returning the result.
+
 Server-side `rewrap` does not accept `associated_data`, so it is impossible for keys with binding
 ([ADR-013](../architecture/decisions/adr-013-wrap-context-binding.md)).
 

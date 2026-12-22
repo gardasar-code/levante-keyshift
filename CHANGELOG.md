@@ -29,6 +29,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Fixed
 
+- **Migration:** the new wrapped key is unwrapped and compared with the record before the result is returned. Before, a
+  faulty KMS or adapter could replace a readable record with an unreadable one. The migration role needs `decrypt` on the
+  new key (#34).
 - **Policies:** a `KeyId` that starts with `{tenant}` is rejected at startup with `LKS5215`. Before, with a third-party
   provider, data of tenants whose id starts with a digit was encrypted but could not be read (#32).
 - **Policies:** a configuration change made while the policy is loaded at startup is no longer lost (#32).

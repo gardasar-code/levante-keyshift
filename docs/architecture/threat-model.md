@@ -66,7 +66,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | T4 | One container that opens with two keys (B3) | `key_commitment` is checked before decryption | Closed |
 | T5 | Returning an old version of the same record (B3) | None: an old container is valid. The revision must be stored separately | Accepted |
 | T6 | Two parsers read one container differently (B3) | Strict reader: no duplicates, unknown fields or non-minimal numbers. Fuzzing against `Google.Protobuf` | Closed |
-| T7 | The KMS or adapter returns a wrapped key that cannot be unwrapped (B2, B5) | Only size and format are checked. **The record is written but cannot be read; during migration it replaces a readable one** | Partial, R2 |
+| T7 | The KMS or adapter returns a wrapped key that cannot be unwrapped (B2, B5) | Migration unwraps the new key and compares it with the commitment, the previous record stays intact. `EnvelopeMigratorTests`. On an ordinary write and on a rewrap inside the KMS only size and format are checked | Partial, R2 |
 | T8 | Changing the policy, the KMS address or the CA file (B4) | Only registered providers can be used without a restart. After a restart a changed address and CA send every new DEK to another server | Accepted, R3 |
 
 ### R. Repudiation
@@ -118,7 +118,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | ID | Risk | What to do now | What could be done in the SDK |
 |---|---|---|---|
 | R1 | A holder of `encrypt` creates a record for any context | Give `encrypt` only to writers; use a separate key per tenant (`KeyTemplate`) where tenants must not trust each other | A signature is a new format version |
-| R2 | A wrapped key is not verified before it replaces a readable one | Keep the previous record or a backup until the new one has been read | Unwrap the new key and compare it with the commitment before returning the result: one more KMS call and the `decrypt` permission on the new key |
+| R2 | A wrapped key is not verified on an ordinary write and on a rewrap inside the KMS (no `ContextBinding`) | For important data, read the record back before discarding the source; during such a rotation keep the previous record until the new one has been read | Verify there too: one more KMS call per write, and the data key would leave the KMS on a rewrap |
 | R3 | Whoever controls the configuration controls the keys | Protect configuration and the CA file like code: review, separate permissions, change log | — |
 | R4 | No access audit | Record the user, the object and the time in the application; enable the KMS audit log | An event for the application is a public API change |
 | R5 | The KMS address in the inner exception | Consider that logs contain the host and port of the KMS | Do not pass the inner exception, at the cost of diagnostics |

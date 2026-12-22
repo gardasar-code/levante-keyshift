@@ -21,17 +21,25 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
             operation.SetRoute(source.Provider.ProviderId, isWriteRoute);
 
             var associatedData = AssociatedData.Create(context, layout.AlgorithmId);
+            var target = isWriteRoute ? source : policy.ResolveWrite(context);
             var wrapped = isWriteRoute
                 ? await RefreshAsync(source, envelope[layout.WrappedKey], associatedData, cancellationToken)
                     .ConfigureAwait(false)
-                : await TransferAsync(
-                    source, policy.ResolveWrite(context), envelope, layout, associatedData, cancellationToken)
+                : await TransferAsync(source, target, envelope, layout, associatedData, cancellationToken)
                     .ConfigureAwait(false);
+
+            // Without context binding the KMS rewraps on its side: the data key stays there, and the migration role may
+            // have no permission to unwrap it.
+            if (wrapped is { } candidate
+                && (!isWriteRoute || target.Provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding)))
+            {
+                await VerifyAsync(target, candidate, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false);
+            }
 
             var result = wrapped is { } value
                 ? new MigrationResult(
                     MigrationAction.Rewrapped,
-                    ReplaceWrappedKey(envelope.Span, layout, isWriteRoute ? source : policy.ResolveWrite(context), value.Span))
+                    ReplaceWrappedKey(envelope.Span, layout, target, value.Span))
                 : new MigrationResult(MigrationAction.Unchanged, envelope);
             telemetry.RecordMigration(result.Action);
             return result;
@@ -82,6 +90,25 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         }
 
         return await ProviderCalls.WrapAsync(target, key, associatedData, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The result replaces a readable record, so the new wrapped key must unwrap to the data key of this very record.
+    /// </summary>
+    private static async Task VerifyAsync(
+        ResolvedRoute route,
+        ReadOnlyMemory<byte> wrappedKey,
+        ReadOnlyMemory<byte> envelope,
+        EnvelopeLayout layout,
+        AssociatedData associatedData,
+        CancellationToken cancellationToken)
+    {
+        using var key = await ProviderCalls.UnwrapAsync(route, wrappedKey, associatedData, cancellationToken).ConfigureAwait(false);
+        if (!EnvelopeCipher.IsCommitted(key, associatedData, envelope.Span, layout))
+        {
+            throw new KeyProviderException(
+                KeyshiftErrorCode.ProviderRejected, "the new wrapped key does not match the envelope.");
+        }
     }
 
     private static byte[] ReplaceWrappedKey(

@@ -35,6 +35,7 @@ A violation of any of them is a vulnerability.
 | 8 | The token is sent only over a verified connection, unless `AllowInsecureHttp` is on | `TransitClient` | `TlsTests` |
 | 9 | Messages, metrics and spans contain no secrets, context or key names | All of `src/` | `TelemetryTests`, `LeakTests` |
 | 10 | Migration to another key does not change the data, nonce, tag or commitment | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
+| 11 | Migration to another key returns a result only if the new wrapped key gives the DEK of the same record | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
 
 The caller must not change the passed buffers until the operation completes.
 

@@ -138,6 +138,87 @@ public sealed class EnvelopeMigratorTests : IDisposable
         Assert.Equal(0, _stand.KmsB.Calls);
     }
 
+    [Fact]
+    public async Task Should_Not_Return_Envelope_When_Target_Returns_Wrapped_Key_That_Cannot_Be_Unwrapped()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        _stand.WriteTo("kms-b");
+        _stand.KmsB.ChangeWrapped = static wrapped => [.. wrapped[..^1], (byte)(wrapped[^1] ^ 1)];
+
+        await AssertRejectedAsync(_stand, original);
+    }
+
+    [Fact]
+    public async Task Should_Not_Return_Envelope_When_Target_Returns_Wrapped_Key_Of_Another_Record()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        _stand.WriteTo("kms-b");
+        var foreign = GetWrappedKey(await _stand.EncryptAsync(Plaintext, Ct));
+        _stand.KmsB.ChangeWrapped = _ => foreign;
+
+        await AssertRejectedAsync(_stand, original);
+    }
+
+    [Fact]
+    public async Task Should_Not_Return_Envelope_When_Rotation_Returns_Wrapped_Key_Of_Another_Record()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        var foreign = GetWrappedKey(await _stand.EncryptAsync(Plaintext, Ct));
+        _stand.InnerA.RotateKey(TestKeyshift.Key);
+        _stand.KmsA.ChangeWrapped = _ => foreign;
+
+        await AssertRejectedAsync(_stand, original);
+    }
+
+    [Fact]
+    public async Task Should_Not_Return_Envelope_When_New_Key_Cannot_Be_Read_By_Migration_Role()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        _stand.WriteTo("kms-b");
+        _stand.KmsB.BeforeUnwrap = static () => throw new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "no permission.");
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => _stand.MigrateAsync(original, Ct));
+
+        Assert.Equal(KeyshiftErrorCode.KeyUnavailable, error.Code);
+    }
+
+    [Fact]
+    public async Task Should_Clear_Data_Key_When_New_Wrapped_Key_Is_Verified()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        _stand.WriteTo("kms-b");
+
+        _ = await _stand.MigrateAsync(original, Ct);
+
+        Assert.Equal(1, _stand.KmsB.Unwraps);
+        Assert.False(_stand.KmsB.LastKey!.HasValue);
+    }
+
+    /// <summary>Such a KMS rewraps on its side, and the migration role may have no permission to unwrap.</summary>
+    [Fact]
+    public async Task Should_Not_Unwrap_Data_Key_When_Provider_Rotates_Without_Context_Binding()
+    {
+        using var stand = new MigrationStand(ProviderCapabilities.Rewrap);
+        var original = await stand.EncryptAsync(Plaintext, Ct);
+        stand.InnerA.RotateKey(TestKeyshift.Key);
+
+        var migrated = await stand.MigrateAsync(original, Ct);
+
+        Assert.Equal(MigrationAction.Rewrapped, migrated.Action);
+        Assert.Equal(0, stand.KmsA.Unwraps);
+        Assert.Equal(Plaintext, await stand.ReadAsync(migrated.Envelope, Ct));
+    }
+
+    private static byte[] GetWrappedKey(byte[] envelope) => envelope[EnvelopeReader.Read(envelope).WrappedKey];
+
+    private static async Task AssertRejectedAsync(MigrationStand stand, byte[] original)
+    {
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => stand.MigrateAsync(original, Ct));
+
+        Assert.Equal((KeyshiftErrorCode.ProviderRejected, false), (error.Code, error.IsTransient));
+        Assert.Equal(Plaintext, await stand.ReadAsync(original, Ct));
+    }
+
     private static Task Fail(CancellationToken cancellationToken) =>
         throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "disabled.");
 
