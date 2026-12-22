@@ -122,6 +122,6 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | R3 | Whoever controls the configuration controls the keys | Protect configuration and the CA file like code: review, separate permissions, change log | — |
 | R4 | No access audit | Record the user, the object and the time in the application; enable the KMS audit log | An event for the application is a public API change |
 | R5 | The KMS address in the inner exception | Consider that logs contain the host and port of the KMS | Do not pass the inner exception, at the cost of diagnostics |
-| R6 | Copies of secrets in memory | Forbid memory dumps, encrypt swap, use short-lived tokens | A clearable token buffer gives only a partial gain, see issue #8 |
+| R6 | Copies of secrets in memory | Forbid memory dumps, encrypt swap, use short-lived tokens | Nothing useful for the token, see [ADR-015](decisions/adr-015-token-in-memory.md) |
 | R7 | A proxy with `AllowInsecureHttp` | Use this option only on a stand without `HTTP_PROXY` | Turn the proxy off when HTTPS is not used |
 | R8 | The project has one maintainer | Before use, verify the package with `gh attestation verify` | A second reviewer for `main` and releases |
