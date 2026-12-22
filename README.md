@@ -1,4 +1,4 @@
-[Русский](README.ru.md) | **English**
+[Русский](https://github.com/gardasar-code/levante-keyshift/blob/main/README.ru.md) | **English**
 
 # Levante.Keyshift
 
@@ -17,8 +17,10 @@ rewriting business code. The first adapter is Transit in HashiCorp Vault and Ope
 
 ## Quick start
 
-The packages are not on NuGet yet: build them with `dotnet pack Levante.Keyshift.slnx -c Release -o artifacts`.
-How versions are released: [docs/development/release.md](docs/development/release.md).
+```bash
+dotnet add package Levante.Keyshift --prerelease
+dotnet add package Levante.Keyshift.Vault --prerelease
+```
 
 ```csharp
 builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
@@ -77,11 +79,11 @@ for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `Dependency
 
 ## Documentation
 
-- [Architecture](docs/architecture/overview.md) and [decisions](docs/architecture/decisions/README.md)
-- [Configuration](docs/reference/configuration.md), [errors](docs/reference/errors.md), [telemetry](docs/reference/telemetry.md), [format](docs/reference/format.md)
-- [Vault setup](docs/operations/vault.md), [migration](docs/operations/migration.md), [security and limits](docs/operations/security.md), [threat model](docs/architecture/threat-model.md)
-- [Acceptance](docs/development/acceptance.md), [performance](docs/development/performance.md), [contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md)
+- [Architecture](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md) and [decisions](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/decisions/README.md)
+- [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md)
+- [Vault setup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md), [migration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/migration.md), [security and limits](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md), [threat model](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/threat-model.md)
+- [Acceptance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md), [performance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/performance.md), [contributing](https://github.com/gardasar-code/levante-keyshift/blob/main/CONTRIBUTING.md), [code of conduct](https://github.com/gardasar-code/levante-keyshift/blob/main/CODE_OF_CONDUCT.md)
 
 Every document has a Russian version next to it (`*.ru.md`).
 
-License: [Apache-2.0](LICENSE).
+License: [Apache-2.0](https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE).

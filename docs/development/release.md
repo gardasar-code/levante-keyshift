@@ -66,7 +66,7 @@ nuget.org accepts packages via Trusted Publishing: `NuGet/login` exchanges the r
 for about an hour. There are no long-lived API keys in secrets.
 
 Already configured in GitHub: the `nuget` environment with required owner approval and deployment only from `v*` tags,
-rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
+the `NUGET_USER` variable with the nuget.org profile name, rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
 
 Remaining for the owner to configure:
 
@@ -74,5 +74,3 @@ Remaining for the owner to configure:
    `levante-keyshift`, workflow `release.yml`, environment `nuget`.
 2. On nuget.org: reservation of the `Levante.Keyshift` prefix (ID prefix reservation), so that other people's packages
    cannot pass as ours.
-3. In GitHub: **Settings → Secrets and variables → Actions → Variables**, variable `NUGET_USER` — the nuget.org
-   profile name.

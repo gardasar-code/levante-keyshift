@@ -17,8 +17,10 @@ SDK для .NET 10 и .NET 11: envelope encryption, при котором алг
 
 ## Быстрый старт
 
-Пакеты пока не опубликованы в NuGet: соберите их командой `dotnet pack Levante.Keyshift.slnx -c Release -o artifacts`.
-Как выпускаются версии — [docs/development/release.ru.md](docs/development/release.ru.md).
+```bash
+dotnet add package Levante.Keyshift --prerelease
+dotnet add package Levante.Keyshift.Vault --prerelease
+```
 
 ```csharp
 builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
