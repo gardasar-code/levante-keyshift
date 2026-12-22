@@ -24,6 +24,8 @@ KMS независимы. Правила ведения журнала — в [C
 
 - **Выпуск:** порядок выпуска, проверки workflow и разовая настройка nuget.org и GitHub —
   [docs/development/release.md](docs/development/release.md) (#4).
+- **Участие:** кодекс поведения, шаблоны issue и PR, CODEOWNERS. Вопросы направляются в Discussions,
+  уязвимости — в приватные сообщения (#14).
 - **Vault:** пример Vault Agent с AppRole, разделы о TLS и namespaces (#1).
 
 ### Сборка

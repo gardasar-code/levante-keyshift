@@ -72,7 +72,7 @@ dotnet run --project samples/Samples.AppHost
 - [Устройство](docs/architecture/overview.md) и [решения](docs/architecture/decisions/README.md)
 - [Настройки](docs/reference/configuration.md), [ошибки](docs/reference/errors.md), [телеметрия](docs/reference/telemetry.md), [формат](docs/reference/format.md)
 - [Настройка Vault](docs/operations/vault.md), [миграция](docs/operations/migration.md), [безопасность и ограничения](docs/operations/security.md)
-- [Приёмка](docs/development/acceptance.md), [производительность](docs/development/performance.md), [участие](CONTRIBUTING.md)
+- [Приёмка](docs/development/acceptance.md), [производительность](docs/development/performance.md), [участие](CONTRIBUTING.md), [кодекс поведения](CODE_OF_CONDUCT.md)
 
 ## English
 
