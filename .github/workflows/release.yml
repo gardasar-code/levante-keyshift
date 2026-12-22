@@ -53,6 +53,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.slnx
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
@@ -96,6 +98,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          dotnet-version: 10.0.x
       - run: dotnet build tests/Tests.Aspire -c Release
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
@@ -115,7 +119,7 @@ jobs:
     steps:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-packages

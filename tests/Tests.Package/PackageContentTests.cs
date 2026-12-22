@@ -2,6 +2,21 @@ namespace Levante.Keyshift.Tests.Package;
 
 public sealed class PackageContentTests
 {
+    private static readonly string[] TargetFrameworks = ["net10.0", "net11.0"];
+
+    /// <summary>
+    /// С .NET 11 эти сборки входят в Microsoft.NETCore.App, поэтому NuGet убирает их из зависимостей группы net11.0.
+    /// </summary>
+    private static readonly string[] ProvidedByNet11 =
+    [
+        "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "Microsoft.Extensions.Logging.Abstractions",
+        "Microsoft.Extensions.Options",
+    ];
+
+    /// <summary>Целевые платформы пакетов и линейка Microsoft.Extensions.* для каждой.</summary>
+    public static TheoryData<string, string> Frameworks => new() { { "net10.0", "10.0." }, { "net11.0", "11.0." } };
+
     [Theory]
     [InlineData("Levante.Keyshift.Abstractions")]
     [InlineData(
@@ -24,10 +39,32 @@ public sealed class PackageContentTests
         var ns = metadata.Name.Namespace;
 
         Assert.Equal("Apache-2.0", metadata.Element(ns + "license")?.Value);
-        Assert.Equal(dependencies, metadata.Descendants(ns + "dependency").Select(static x => x.Attribute("id")!.Value).Order());
         Assert.Contains("README.md", files);
         Assert.Equal(
-            [$"lib/net10.0/{packageId}.dll", $"lib/net10.0/{packageId}.xml"],
+            TargetFrameworks.SelectMany(x => new[] { $"lib/{x}/{packageId}.dll", $"lib/{x}/{packageId}.xml" }).Order(),
             files.Where(static x => x.StartsWith("lib/", StringComparison.Ordinal)).Order());
+
+        var groups = metadata.Descendants(ns + "group").ToDictionary(static x => x.Attribute("targetFramework")!.Value);
+        Assert.Equal(TargetFrameworks, groups.Keys.Order());
+        foreach (var (framework, group) in groups)
+        {
+            var expected = framework == "net11.0" ? dependencies.Except(ProvidedByNet11) : dependencies;
+            Assert.Equal(expected, group.Elements(ns + "dependency").Select(static x => x.Attribute("id")!.Value).Order());
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Frameworks))]
+    public void Should_Depend_On_Extensions_Of_Same_Line_When_Target_Framework_Is_Selected(string framework, string line)
+    {
+        var (metadata, _) = PackageFeed.Open("Levante.Keyshift");
+        var ns = metadata.Name.Namespace;
+
+        var group = metadata.Descendants(ns + "group").Single(x => x.Attribute("targetFramework")!.Value == framework);
+        var versions = group.Elements(ns + "dependency")
+            .Where(static x => x.Attribute("id")!.Value.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal))
+            .Select(static x => x.Attribute("version")!.Value);
+
+        Assert.All(versions, x => Assert.StartsWith(line, x, StringComparison.Ordinal));
     }
 }

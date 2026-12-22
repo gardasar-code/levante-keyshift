@@ -1,6 +1,6 @@
 # Levante.Keyshift
 
-SDK для .NET 10: envelope encryption, при котором алгоритм и KMS меняются настройкой, а не переписыванием
+SDK для .NET 10 и .NET 11: envelope encryption, при котором алгоритм и KMS меняются настройкой, а не переписыванием
 бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
 
 > **Preview.** Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.
@@ -58,6 +58,12 @@ Use(plaintext.Span);
 dotnet run --project samples/Samples.AppHost
 ```
 
+## Платформы
+
+Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
+.NET 10, 11.0.x для .NET 11. В .NET 11 часть из них (`Options`, `DependencyInjection.Abstractions`,
+`Logging.Abstractions`) входит в саму платформу, поэтому для `net11.0` пакеты их не тянут.
+
 ## Пакеты
 
 | Пакет | Назначение |
@@ -76,7 +82,7 @@ dotnet run --project samples/Samples.AppHost
 
 ## English
 
-Levante.Keyshift is an envelope encryption SDK for .NET 10. Each record is encrypted with its own AES-256-GCM key, which
+Levante.Keyshift is an envelope encryption SDK for .NET 10 and .NET 11. Each record is encrypted with its own AES-256-GCM key, which
 is stored next to the data wrapped by a KMS. Policies choose the KMS and the key by data purpose, so you can switch the
 KMS or rotate keys without touching business code or re-encrypting payloads. The first adapter supports the Transit
 engine of HashiCorp Vault and OpenBao. **Preview: no independent security audit has been done.** Documentation is in Russian.

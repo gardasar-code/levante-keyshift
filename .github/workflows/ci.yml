@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.Tests.slnf
       - run: dotnet build Levante.Keyshift.Tests.slnf -c Release --no-restore
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
@@ -52,6 +54,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          dotnet-version: 10.0.x
       - run: dotnet restore Levante.Keyshift.slnx
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
@@ -79,6 +83,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          # SDK 11 из global.json собирает оба TFM, runtime 10 нужен тестам net10.0.
+          dotnet-version: 10.0.x
       - run: dotnet build tests/Tests.Aspire -c Release
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
 
