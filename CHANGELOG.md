@@ -18,6 +18,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Format:** Wire v1 with the `4B 53 01 00` prefix, strict parsing and key commitment.
 - **Encryption:** `IEnvelopeEncryptor` and `IEnvelopeMigrator`, policies by `purpose`, atomic policy switch.
 - **Vault:** Transit adapter for HashiCorp Vault and OpenBao.
+- **Vault:** client certificate for mTLS, `ClientCertificateFile` and `ClientCertificateKeyFile`. The files are picked up again
+  after a change without a restart (#9).
 - **Testing:** preview package with test KMSs and adapter contract tests.
 
 ### Changed

@@ -32,9 +32,11 @@ Read once at startup. Only the contents of the token file can change at runtime.
 | `Mount` | `transit` | Mount path |
 | `Namespace` | none | `X-Vault-Namespace` header |
 | `TokenFile` | — | File containing the token |
-| `TokenRefreshInterval` | 10 s | How often the file is checked. After a 403 it is read immediately |
+| `TokenRefreshInterval` | 10 s | How often the token and client certificate files are checked. After a 403 the token is read immediately |
 | `CaCertificateFile` | none | PEM root certificates instead of the system ones |
 | `CertificateRevocationMode` | `Online` | Server certificate revocation check. An unknown status refuses the connection. `NoCheck` is for a CA without CRL and OCSP |
+| `ClientCertificateFile` | none | PEM certificate presented to the server (mTLS), with its intermediates |
+| `ClientCertificateKeyFile` | none | PEM file with its unencrypted private key |
 | `AllowInsecureHttp` | `false` | HTTP without TLS, for test environments only |
 | `EnableRewrap` | `false` | Updating wrappings after rotation. For the migration job only |
 | `Keys:n:KeyId` | — | Logical name from the policy |

@@ -6,8 +6,8 @@
 
 | Набор | Команда | Docker | Результат |
 |---|---|---|---|
-| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 281 на `net10.0` и `net11.0`: 280 прошли, 1 пропущен на macOS (чтение CRL) |
-| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 53 из 53 |
+| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 298 на `net10.0` и `net11.0`: 297 прошли, 1 пропущен на macOS (чтение CRL) |
+| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 59 из 59 |
 | Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
 | Мутации | `dotnet stryker` в `tests/Tests.Unit.Core` | Нет | 95 % для формата, криптографии и политик, порог 90 % |
 
@@ -41,6 +41,7 @@
 | Проверено | Где |
 |---|---|
 | Соединение с сертификатом от настроенного CA; отказ без CA, с чужим CA, с просроченным сертификатом, с сертификатом на другое имя, при `https` на HTTP-порт | `TlsTests` на реальных серверах; `TlsTests` в `Tests.Unit.Vault` на сервере в процессе |
+| Клиентский сертификат (mTLS): соединение, отказ без него и с сертификатом чужого CA; замена файлов без перезапуска | `TlsTests` на реальных серверах; `ClientCertificateTests` на сервере в процессе |
 | Vault Agent входит по AppRole, заменяет истёкший токен, SDK продолжает читать | `AgentTests` |
 | `X-Vault-Namespace`: ключ в namespace, отказ без namespace, вложенный namespace | `NamespaceTests` на OpenBao |
 
@@ -48,7 +49,7 @@
 
 - Миграция проверена только на PostgreSQL 18 и на небольших таблицах. Другие базы и долгие прогоны не проверялись.
 - Реальные серверы работали в режиме разработки: хранение в памяти, без аудита. TLS включён. CA стенда не
-  публикует CRL и OCSP, поэтому отзыв по CRL проверен только на поддельном сервере, а OCSP не проверен. Клиентские сертификаты (mTLS) SDK не поддерживает.
+  публикует CRL и OCSP, поэтому отзыв по CRL проверен только на поддельном сервере, а OCSP не проверен.
 - Namespaces проверены на OpenBao. В Vault Enterprise SDK не проверялся.
 - Очистка копий, которые создают сборщик мусора, HTTP и TLS, не проверяется.
 - Независимого аудита безопасности не было.

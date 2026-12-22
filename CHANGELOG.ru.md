@@ -18,6 +18,8 @@ KMS независимы. Правила ведения журнала — в [C
 - **Формат:** Wire v1 с префиксом `4B 53 01 00`, строгим разбором и key commitment.
 - **Шифрование:** `IEnvelopeEncryptor` и `IEnvelopeMigrator`, политики по `purpose`, атомарная смена политики.
 - **Vault:** адаптер Transit для HashiCorp Vault и OpenBao.
+- **Vault:** клиентский сертификат для mTLS, `ClientCertificateFile` и `ClientCertificateKeyFile`. После замены файлы
+  подхватываются без перезапуска (#9).
 - **Testing:** preview-пакет с тестовыми KMS и контрактными тестами адаптера.
 
 ### Изменено

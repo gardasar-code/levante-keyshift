@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Security;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Levante.Keyshift.Vault;
 
@@ -16,7 +14,7 @@ internal sealed class TransitClient : IDisposable
     private static readonly MediaTypeHeaderValue Json = new("application/json");
 
     private readonly VaultTransitOptions _options;
-    private readonly HttpMessageInvoker _http;
+    private readonly TransitTransport _transport;
     private readonly TokenFileSource _tokens;
     private readonly Bulkhead _bulkhead;
     private readonly VaultTelemetry _telemetry;
@@ -31,7 +29,7 @@ internal sealed class TransitClient : IDisposable
         _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider);
         _bulkhead = new Bulkhead(options.MaxConcurrency, options.MaxQueueLength);
         _baseUrl = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/v1/{options.Mount}/";
-        _http = new HttpMessageInvoker(CreateHandler(options));
+        _transport = new TransitTransport(options, timeProvider);
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
@@ -68,46 +66,8 @@ internal sealed class TransitClient : IDisposable
 
     public void Dispose()
     {
-        _http.Dispose();
+        _transport.Dispose();
         _bulkhead.Dispose();
-    }
-
-    private static SocketsHttpHandler CreateHandler(VaultTransitOptions options)
-    {
-        return new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            MaxConnectionsPerServer = options.MaxConcurrency,
-
-            // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
-            ActivityHeadersPropagator = null,
-            SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = CreateChainPolicy(options) },
-        };
-    }
-
-    private static X509ChainPolicy CreateChainPolicy(VaultTransitOptions options)
-    {
-        var policy = new X509ChainPolicy
-        {
-            RevocationMode = options.CertificateRevocationMode,
-            RevocationFlag = X509RevocationFlag.ExcludeRoot,
-
-            // The handshake does not observe cancellation while it waits for a CRL or OCSP response.
-            UrlRetrievalTimeout = options.OperationTimeout,
-
-            // The issuer address comes from a certificate that is not trusted yet: whoever intercepts the connection
-            // would choose where this host sends a request.
-            DisableCertificateDownloads = true,
-        };
-        if (options.CaCertificateFile is { } file)
-        {
-            policy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-            policy.CustomTrustStore.ImportFromPemFile(file);
-        }
-
-        return policy;
     }
 
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
@@ -191,7 +151,8 @@ internal sealed class TransitClient : IDisposable
         try
         {
             using var message = CreateMessage(operation, keyName, request, token);
-            using var response = await _http.SendAsync(message, cancellationToken).ConfigureAwait(false);
+            using var connections = _transport.Acquire();
+            using var response = await connections.Http.SendAsync(message, cancellationToken).ConfigureAwait(false);
             status = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
             if (response.StatusCode == HttpStatusCode.OK)
             {

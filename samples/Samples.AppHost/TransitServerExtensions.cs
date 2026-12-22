@@ -25,7 +25,7 @@ internal static class TransitServerExtensions
         var valid = tls.IssueValid(name);
         var expired = tls.IssueExpired(name);
         var otherName = tls.IssueForOtherName();
-        return builder.AddResource(new TransitServerResource(name, rootToken.Resource, runtimeDirectory))
+        return builder.AddResource(new TransitServerResource(name, rootToken.Resource, runtimeDirectory, tls))
             .WithImage(image, tag)
             .WithImageRegistry("docker.io")
             .WithContainerRuntimeArgs("--cap-add=IPC_LOCK")
@@ -37,12 +37,16 @@ internal static class TransitServerExtensions
                     .. Pair("valid", valid),
                     .. Pair("expired", expired),
                     .. Pair("other-name", otherName),
+                    Item("ca.crt", tls.CaCertificatePem),
                 ])
             .WithHttpEndpoint(targetPort: 8200, name: TransitServerResource.EndpointName)
             .WithHttpsEndpoint(targetPort: TransitServerResource.HttpsPort, name: TransitServerResource.HttpsEndpointName)
             .WithHttpsEndpoint(targetPort: TransitServerResource.ExpiredPort, name: TransitServerResource.ExpiredEndpointName)
             .WithHttpsEndpoint(
                 targetPort: TransitServerResource.OtherNamePort, name: TransitServerResource.OtherNameEndpointName)
+            .WithHttpsEndpoint(
+                targetPort: TransitServerResource.ClientCertificatePort,
+                name: TransitServerResource.ClientCertificateEndpointName)
             .WithEnvironment($"{environmentPrefix}_DEV_ROOT_TOKEN_ID", rootToken)
             .WithEnvironment($"{environmentPrefix}_DEV_LISTEN_ADDRESS", "0.0.0.0:8200")
             .WithHttpHealthCheck("/v1/sys/health", endpointName: TransitServerResource.EndpointName)
@@ -127,14 +131,22 @@ internal static class TransitServerExtensions
 
     private static string CreateListenersConfig() => string.Join('\n', new[]
     {
-        (TransitServerResource.HttpsPort, "valid"),
-        (TransitServerResource.ExpiredPort, "expired"),
-        (TransitServerResource.OtherNamePort, "other-name"),
+        (TransitServerResource.HttpsPort, "valid", string.Empty),
+        (TransitServerResource.ExpiredPort, "expired", string.Empty),
+        (TransitServerResource.OtherNamePort, "other-name", string.Empty),
+        (
+            TransitServerResource.ClientCertificatePort,
+            "valid",
+            $"""
+              tls_require_and_verify_client_cert = true
+              tls_client_ca_file                 = "{ContainerDirectory}/ca.crt"
+            """),
     }.Select(static x => string.Create(CultureInfo.InvariantCulture, $$"""
         listener "tcp" {
           address       = "0.0.0.0:{{x.Item1}}"
           tls_cert_file = "{{ContainerDirectory}}/{{x.Item2}}.crt"
           tls_key_file  = "{{ContainerDirectory}}/{{x.Item2}}.key"
+        {{x.Item3}}
         }
         """)));
 

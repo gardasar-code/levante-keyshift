@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -34,14 +35,34 @@ internal sealed class FakeTransitServer : IAsyncDisposable
     /// <summary>Response override. Returns <see langword="true"/> if the request has already been handled.</summary>
     public Func<HttpContext, Task<bool>>? Override { get; set; }
 
-    public static async Task<FakeTransitServer> StartAsync(CancellationToken ct, X509Certificate2? certificate = null)
+    /// <summary>Client certificates presented in handshakes, each with the certificates sent after it.</summary>
+    public ConcurrentQueue<string[]> ClientCertificates { get; } = new();
+
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="certificate">Server certificate. HTTP without TLS if not set.</param>
+    /// <param name="requireClientCertificate">Refuse connections without a client certificate. Any certificate is accepted.</param>
+    public static async Task<FakeTransitServer> StartAsync(
+        CancellationToken ct, X509Certificate2? certificate = null, bool requireClientCertificate = false)
     {
+        FakeTransitServer? server = null;
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseKestrelCore().ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0, listen =>
         {
             if (certificate is not null)
             {
-                listen.UseHttps(certificate);
+                listen.UseHttps(certificate, https =>
+                {
+                    if (requireClientCertificate)
+                    {
+                        https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                        https.ClientCertificateValidation = (client, chain, _) =>
+                        {
+                            server!.ClientCertificates.Enqueue(
+                                [client.Thumbprint, .. chain!.ChainPolicy.ExtraStore.Select(static x => x.Thumbprint)]);
+                            return true;
+                        };
+                    }
+                });
             }
         }));
         if (certificate is not null)
@@ -51,7 +72,7 @@ internal sealed class FakeTransitServer : IAsyncDisposable
 
         builder.Logging.ClearProviders();
         var app = builder.Build();
-        var server = new FakeTransitServer(app);
+        server = new FakeTransitServer(app);
         app.Run(server.HandleAsync);
         await app.StartAsync(ct);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();

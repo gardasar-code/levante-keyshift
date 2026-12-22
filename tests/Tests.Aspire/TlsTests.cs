@@ -86,6 +86,53 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
         await AssertRefusedAsync(server, x => x.Address = new UriBuilder(plain) { Scheme = Uri.UriSchemeHttps }.Uri);
     }
 
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Write_And_Read_When_Server_Requires_Client_Certificate(string server)
+    {
+        using var role = await TransitRole.CreateAsync(stand, server, Ct);
+        await using var host = new KeyshiftHost(("kms", options =>
+        {
+            role.Configure(options);
+            UseClientCertificate(options, server, stand.GetTls(server));
+        }
+        ));
+
+        var envelope = await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
+
+        Assert.Equal(Plaintext, await host.ReadAsync(envelope, Ct));
+    }
+
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Refuse_When_Required_Client_Certificate_Is_Not_Configured(string server)
+    {
+        await AssertRefusedAsync(
+            server, x => x.Address = stand.GetAddress(server, TransitServerResource.ClientCertificateEndpointName));
+    }
+
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Refuse_When_Client_Certificate_Is_Issued_By_Other_Ca(string server)
+    {
+        var otherTls = StandTls.Create(Path.Combine(_directory.FullName, "other"));
+
+        await AssertRefusedAsync(server, x => UseClientCertificate(x, server, otherTls));
+    }
+
+    private void UseClientCertificate(VaultTransitOptions options, string server, StandTls tls)
+    {
+        var client = tls.IssueClient();
+        options.Address = stand.GetAddress(server, TransitServerResource.ClientCertificateEndpointName);
+        options.ClientCertificateFile = Path.Combine(_directory.FullName, "client.crt");
+        options.ClientCertificateKeyFile = Path.Combine(_directory.FullName, "client.key");
+        File.WriteAllText(options.ClientCertificateFile, client.Certificate);
+        File.WriteAllText(options.ClientCertificateKeyFile, client.PrivateKey);
+    }
+
     private async Task AssertRefusedAsync(string server, Action<VaultTransitOptions> change)
     {
         using var role = await TransitRole.CreateAsync(stand, server, Ct);

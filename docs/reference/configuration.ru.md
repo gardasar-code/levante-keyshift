@@ -32,9 +32,11 @@
 | `Mount` | `transit` | Путь монтирования |
 | `Namespace` | нет | Заголовок `X-Vault-Namespace` |
 | `TokenFile` | — | Файл с токеном |
-| `TokenRefreshInterval` | 10 с | Как часто проверять файл. После 403 он читается сразу |
+| `TokenRefreshInterval` | 10 с | Как часто проверять файлы токена и клиентского сертификата. После 403 токен читается сразу |
 | `CaCertificateFile` | нет | PEM корневых сертификатов вместо системных |
 | `CertificateRevocationMode` | `Online` | Проверка отзыва сертификата сервера. При неизвестном статусе соединения не будет. `NoCheck` — для CA без CRL и OCSP |
+| `ClientCertificateFile` | нет | PEM сертификата, который SDK предъявляет серверу (mTLS), вместе с промежуточными |
+| `ClientCertificateKeyFile` | нет | PEM его незашифрованного закрытого ключа |
 | `AllowInsecureHttp` | `false` | HTTP без TLS, только для стенда |
 | `EnableRewrap` | `false` | Обновление обёрток после ротации. Только для задачи миграции |
 | `Keys:n:KeyId` | — | Логическое имя из политики |
