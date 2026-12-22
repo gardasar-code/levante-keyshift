@@ -35,4 +35,12 @@ swap with OS facilities.
 - There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The symmetric
   AES-256 scheme with Transit does not use public keys, but TLS to the KMS does.
 - `CaCertificateFile` disables certificate revocation checking.
-- SBOM and package signing are not done yet.
+- Packages are not signed with an author certificate. Their origin is confirmed by the GitHub build attestation, their
+  contents by the CycloneDX SBOM in every GitHub Release.
+
+## Supply chain
+
+- Actions in the workflows are pinned by SHA, the gitleaks image by digest. Dependabot proposes updates weekly.
+- Each job gets only the permissions it needs; none are granted by default.
+- CodeQL (`security-extended`) checks the package code on every PR and weekly.
+- Dependencies are restored from lock files, NuGetAudit checks for known vulnerabilities.
