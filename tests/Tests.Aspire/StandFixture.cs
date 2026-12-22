@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
-/// <summary>Один стенд на сборку: Vault, OpenBao и демо. Каждый тест создаёт собственные ключи и токены.</summary>
+/// <summary>Один стенд на сборку: Vault, OpenBao, их Agent и демо. Каждый тест создаёт собственные ключи и токены.</summary>
 public sealed class StandFixture : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
@@ -50,12 +50,24 @@ public sealed class StandFixture : IAsyncLifetime
         _runtime.Delete(recursive: true);
     }
 
-    internal Uri GetAddress(string server) => new(App.GetEndpoint(server, TransitServerResource.EndpointName).GetLeftPart(UriPartial.Authority));
+    /// <summary>Сертификат CA стенда, которым подписаны сертификаты серверов.</summary>
+    internal string CaCertificateFile => Path.Combine(RuntimeDirectory, "ca.crt");
 
-    internal async Task<TransitAdmin> CreateAdminAsync(string server, CancellationToken ct)
+    /// <summary>Адрес HTTPS с действующим сертификатом.</summary>
+    internal Uri GetAddress(string server) => GetAddress(server, TransitServerResource.HttpsEndpointName);
+
+    internal Uri GetAddress(string server, string endpoint) =>
+        new(App.GetEndpoint(server, endpoint).GetLeftPart(UriPartial.Authority));
+
+    /// <summary>Файл, в который пишет токен Agent этого сервера.</summary>
+    internal string GetAgentTokenFile(string server) => Path.Combine(RuntimeDirectory, $"{server}-agent", "app.token");
+
+    /// <summary>Администратор стенда. Ходит по HTTP: это подготовка стенда, а не путь SDK.</summary>
+    internal async Task<TransitAdmin> CreateAdminAsync(string server, CancellationToken ct, string? @namespace = null)
     {
         var resource = App.Services.GetRequiredService<DistributedApplicationModel>().Resources
             .OfType<TransitServerResource>().Single(x => x.Name == server);
-        return new TransitAdmin(GetAddress(server), (await resource.RootToken.GetValueAsync(ct))!);
+        return new TransitAdmin(
+            GetAddress(server, TransitServerResource.EndpointName), (await resource.RootToken.GetValueAsync(ct))!, @namespace);
     }
 }

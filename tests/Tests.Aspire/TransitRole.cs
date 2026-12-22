@@ -58,7 +58,7 @@ internal sealed class TransitRole : IDisposable
     public void Configure(VaultTransitOptions options)
     {
         options.Address = _stand.GetAddress(Server);
-        options.AllowInsecureHttp = true;
+        options.CaCertificateFile = _stand.CaCertificateFile;
         options.TokenFile = TokenFile;
         options.TokenRefreshInterval = TimeSpan.FromHours(1);
         options.Keys.Add(new VaultTransitKeyOptions { KeyId = KeyId, TransitKeyName = KeyName, ContextBinding = ContextBinding });

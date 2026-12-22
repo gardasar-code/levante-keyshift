@@ -49,8 +49,9 @@ Use(plaintext.Span);
 
 ## Посмотреть в работе
 
-Нужны Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault, OpenBao и демо,
-которое записывает данные через Vault, переключает маршрут на OpenBao и переносит запись:
+Нужны Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault и OpenBao с TLS от
+временного CA, Vault Agent и демо, которое записывает данные через Vault, переключает маршрут на OpenBao и переносит
+запись:
 
 ```bash
 dotnet run --project samples/Samples.AppHost

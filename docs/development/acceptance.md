@@ -1,11 +1,11 @@
 # Приёмка
 
-Прогон 21 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 10.0.405, Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
+Прогон 22 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 10.0.405, Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
 
 | Набор | Команда | Docker | Результат |
 |---|---|---|---|
 | Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 240 из 240 |
-| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 17 из 17 |
+| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 37 из 37 |
 | Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 5 из 5 |
 
 Перед проверкой пакетов нужен `dotnet pack`. Один пункт можно запустить так: `-- --filter-trait "Acceptance=T10"`.
@@ -20,7 +20,7 @@
 | T06 | Чужие провайдер, ключ и пара, разделители пути: отказ до HTTP | `EnvelopeEncryptorTests`, `VaultTransitProviderTests` |
 | T07 | Обёртка из другой записи не выдаёт данные | `EnvelopeEncryptorTests` |
 | T08 | Отмена, 3xx, 400, 403, 404, 429, 5xx, тайм-аут, испорченные ответы | `TransitErrorTests` на HTTP-сервере в процессе |
-| T09 | Замена токена, два провайдера параллельно | `TokenFileTests`; `AccessTests` на реальных серверах |
+| T09 | Замена токена, два провайдера параллельно, токен от Vault Agent | `TokenFileTests`; `AccessTests`, `AgentTests` на реальных серверах |
 | T10 | Ротация ключа, данные те же побайтно | `EnvelopeMigratorTests`, `VaultTransitProviderTests`; `MigrationTests` на реальных серверах |
 | T11 | Одинаковые имена ключей, чтение без исходного KMS | `EnvelopeMigratorTests`; `MigrationTests` в обе стороны |
 | T12 | Откат записи и повторная миграция | `EnvelopeMigratorTests` |
@@ -31,11 +31,22 @@
 | T17 | Установка из локального feed, чтение в новом процессе | `CleanInstallTests` |
 | T18 | Сбой до сохранения: прежняя запись цела | `EnvelopeMigratorTests` |
 
+## Сверх T01–T18
+
+На реальных серверах все проверки идут по TLS с CA, созданным на время прогона.
+
+| Проверено | Где |
+|---|---|
+| Соединение с сертификатом от настроенного CA; отказ без CA, с чужим CA, с просроченным сертификатом, с сертификатом на другое имя, при `https` на HTTP-порт | `TlsTests` на реальных серверах; `TlsTests` в `Tests.Unit.Vault` на сервере в процессе |
+| Vault Agent входит по AppRole, заменяет истёкший токен, SDK продолжает читать | `AgentTests` |
+| `X-Vault-Namespace`: ключ в namespace, отказ без namespace, вложенный namespace | `NamespaceTests` на OpenBao |
+
 ## Границы проверки
 
 - В T11 «выключенный KMS» — это недоступный адрес. Контейнер исходного сервера не останавливался.
 - В T13 и T18 хранилище имитируется. С настоящей базой данных миграция не проверялась.
-- Реальные серверы работали в режиме разработки по HTTP. TLS с собственным CA проверен на сервере в процессе (`TlsTests`).
-- Файл токена менял тест. С самим Vault Agent и `X-Vault-Namespace` на настоящем сервере SDK не проверялся.
+- Реальные серверы работали в режиме разработки: хранение в памяти, без аудита. TLS включён, проверка отзыва
+  сертификатов не проверялась, клиентские сертификаты (mTLS) SDK не поддерживает.
+- Namespaces проверены на OpenBao. В Vault Enterprise SDK не проверялся.
 - Очистка копий, которые создают сборщик мусора, HTTP и TLS, не проверяется.
 - Независимого аудита безопасности не было.

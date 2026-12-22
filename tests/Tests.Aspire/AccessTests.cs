@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Levante.Keyshift.Samples.AppHost;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
@@ -34,7 +35,7 @@ public sealed class AccessTests(StandFixture stand)
     public async Task Should_Deny_Administration_When_Application_Token_Is_Used(string server)
     {
         using var role = await TransitRole.CreateAsync(stand, server, Ct);
-        using var http = new HttpClient { BaseAddress = stand.GetAddress(server) };
+        using var http = new HttpClient { BaseAddress = stand.GetAddress(server, TransitServerResource.EndpointName) };
         http.DefaultRequestHeaders.Add("X-Vault-Token", await File.ReadAllTextAsync(role.TokenFile, Ct));
         (HttpMethod Method, string Path)[] operations =
         [
