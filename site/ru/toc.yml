@@ -1,0 +1,8 @@
+- name: Документация
+  href: docs/
+  homepage: ../../docs/architecture/overview.ru.md
+- name: API
+  href: ../obj/api/
+  homepage: ../obj/api/Levante.Keyshift.yml
+- name: GitHub
+  href: https://github.com/gardasar-code/levante-keyshift

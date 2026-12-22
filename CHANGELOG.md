@@ -10,6 +10,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Documentation
+
+- **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
+  English and Russian, search and the API reference. The packages link to it as the project page (#42).
+
 ## [0.1.0-preview.1] - 2026-12-22
 
 ### Added

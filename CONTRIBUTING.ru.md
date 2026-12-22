@@ -31,6 +31,21 @@ dotnet test --project tests/Tests.Package -c Release            # установ
 - Тесты: xUnit v3, имена `Should_X_When_Y`, отдельный проект на каждый пакет и вид тестов.
 - Ключи и токены в тестах создаются на время прогона. Исключение — публичные ключи `tests/vectors`.
 
+## Сайт
+
+[dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/ru/) собирается из `site/` (лендинг, меню, оформление), `docs/`
+и XML-доков пакетов. Публикуется при слиянии в `main`.
+
+```bash
+build/site.sh                                    # нужен Python 3, результат в site/_site
+python3 -m http.server --directory site/_site    # http://localhost:8000
+```
+
+- Новый документ добавляется в меню на обоих языках: `site/docs/toc.yml` и `site/ru/docs/toc.yml`.
+- Страницы `site/index.html` и `site/ru/index.html` повторяют быстрый старт и ограничения. Если они меняются в README или
+  `docs/`, правятся и обе страницы.
+- Битая ссылка или якорь останавливают сборку.
+
 ## Ветки и PR
 
 - Задача — GitHub issue. Ветка от `main`: `feature/<номер issue>-<коротко>`, например `feature/4-release`.

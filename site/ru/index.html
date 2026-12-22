@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levante.Keyshift — envelope encryption для .NET</title>
+<meta name="description" content="SDK для envelope encryption в .NET: смена KMS настройкой, без перешифрования данных. Адаптеры для HashiCorp Vault Transit и OpenBao.">
+<link rel="canonical" href="https://dargan.org/levante-keyshift/ru/">
+<link rel="alternate" hreflang="en" href="https://dargan.org/levante-keyshift/">
+<link rel="alternate" hreflang="ru" href="https://dargan.org/levante-keyshift/ru/">
+<link rel="alternate" hreflang="x-default" href="https://dargan.org/levante-keyshift/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Меняйте KMS, не перешифровывая данные">
+<meta property="og:description" content="SDK для envelope encryption в .NET: смена KMS настройкой, без перешифрования данных. Адаптеры для HashiCorp Vault Transit и OpenBao.">
+<meta property="og:url" content="https://dargan.org/levante-keyshift/ru/">
+<meta property="og:image" content="https://dargan.org/levante-keyshift/assets/og-ru.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<script src="../assets/landing.js" defer></script>
+</head>
+<body>
+<div class="page" lang="ru">
+<header class="wrap nav"><a class="brand" href="#top">Keyshift</a><a href="../docs/architecture/overview.ru.html">Документация</a><a href="#quantum">Кванты</a><a href="#start">Быстрый старт</a><a href="#limits">Ограничения</a><a href="https://github.com/gardasar-code/levante-keyshift">GitHub</a><a href="../" hreflang="en" lang="en">English</a></header>
+<main class="wrap hero" id="top">
+<div>
+<h1>Меняйте KMS, не&nbsp;перешифровывая данные</h1>
+<p class="lede soft">Keyshift — SDK для envelope encryption в .NET&nbsp;10 и .NET&nbsp;11. Маршрут к ключу задаётся в настройках, поэтому переезд с Vault на OpenBao не затрагивает бизнес-код.</p>
+<div class="actions"><a class="pill full" href="#start">Начать</a><a class="pill" href="https://github.com/gardasar-code/levante-keyshift">Код на GitHub</a></div>
+<p class="preview soft"><b style="font-weight: 500; color: #15162e">Предварительная версия.</b> Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.</p>
+</div>
+<div class="demo" data-kms="a">
+<div class="stage"><div class="glow a"></div><div class="glow b"></div><canvas data-ring="hero" aria-hidden="true"></canvas>
+<div class="core"><p>Ваша запись</p><dl><div><dt>nonce</dt><dd>9f 1c 4e 07 …</dd></div><div><dt>ciphertext</dt><dd>c4 5a e1 90 …</dd></div><div><dt>tag</dt><dd>6b 02 d9 ae …</dd></div><div><dt>key_commitment</dt><dd>e7 38 0f c5 …</dd></div></dl></div></div>
+<div class="wrapping">
+<div class="choice" role="group" aria-label="Где обёрнут ключ"><button type="button" value="a" aria-pressed="true">vault-a</button><button type="button" value="b" aria-pressed="false">openbao-b</button></div>
+<dl><div><dt>provider_id</dt><dd data-a="vault-a" data-b="openbao-b">vault-a</dd></div><div><dt>key_id</dt><dd data-a="profile-key" data-b="profile-key-b">profile-key</dd></div><div><dt>wrapped_dek</dt><dd data-a="vault:v1:8SDd3WHDOjf7…" data-b="vault:v1:Kq0xT2mZr9Lw…">vault:v1:8SDd3WHDOjf7…</dd></div></dl>
+<p class="soft" aria-live="polite" data-a="Кольцо — это обёртка, запись внутри. Переключите KMS." data-b="Кольцо перевилось. Запись внутри та же, байт в байт.">Кольцо — это обёртка, запись внутри. Переключите KMS.</p>
+</div></div>
+</main>
+<section id="quantum" class="wrap">
+<div class="world"><div class="halo"></div><canvas data-ring="world" aria-hidden="true"></canvas><h2>Что квантовый компьютер меняет для ваших данных</h2></div>
+<p class="answer soft">Квантовый компьютер угрожает прежде всего криптографии с открытым ключом. Keyshift защищает записи и их ключи симметричным AES-256. NIST не ожидает, что при постквантовом переходе от симметричных стандартов придётся отказаться. <a href="https://doi.org/10.6028/NIST.IR.8547">Источник: NIST IR 8547, октябрь 2026</a></p>
+<div class="three">
+<div><canvas data-ring="data" aria-hidden="true"></canvas><p class="soft">Ваши данные</p><h3>AES-256-GCM</h3><p class="soft">Симметричный шифр. У каждой записи свой ключ.</p><p class="verdict">Замена не ожидается</p></div>
+<div><canvas data-ring="key" aria-hidden="true"></canvas><p class="soft">Ключ данных</p><h3>AES-256 в Vault Transit</h3><p class="soft">Симметричная обёртка ключом <span class="mono" style="font-size: 16px; white-space: nowrap">aes256-gcm96</span>.</p><p class="verdict">Замена не ожидается</p></div>
+<div class="open"><canvas data-ring="tls" aria-hidden="true"></canvas><p class="soft">Соединение с KMS</p><h3>TLS</h3><p class="soft">Использует открытые ключи. Здесь проходит ключ данных, поэтому записанный трафик могут вскрыть позже. Гибридный обмен ключами поможет, если его поддерживают платформа и KMS.</p><p class="verdict">Включите гибридный обмен ключами</p></div>
+</div>
+<div class="pair agile"><p><strong>Постквантовых алгоритмов в Keyshift сейчас нет.</strong> V1 поддерживает только AES-256-GCM.</p><p class="soft">В каждой записи есть версия формата и номер алгоритма. Будущая версия сможет добавить новый алгоритм, а старые записи останутся читаемыми.</p></div>
+</section>
+<section class="wrap gap">
+<h2>Как запись запечатывается и открывается</h2>
+<div class="pair flow">
+<div><p class="soft" style="margin-bottom: 26px">Один вызов KMS на каждую запись и каждое чтение. Ключ данных не кешируется.</p>
+<div class="choice" role="group" aria-label="Как запись запечатывается и открывается"><button type="button" value="write" aria-pressed="true">Запись</button><button type="button" value="read" aria-pressed="false">Чтение</button></div>
+<ol class="steps" data-mode="write"><li><button type="button" aria-pressed="false"><i></i><span>Политика по назначению данных проверяет арендатора и размер, затем даёт единственный маршрут записи.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Создаётся ключ данных. KMS возвращает его обёртку.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Данные шифруются. Вместе с ними заверяются версия, алгоритм и контекст.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Маршрут, обёртка, шифротекст и key commitment записываются в контейнер.</span></button></li></ol>
+<ol class="steps" data-mode="read"><li><button type="button" aria-pressed="false"><i></i><span>Контейнер строго разбирается, маршрут сверяется с политикой. До этого момента обращений к сети нет.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>KMS раскрывает ключ данных.</span></button></li><li><button type="button" aria-pressed="false"><i></i><span>Проверяются key commitment и тег. Только после этого ваш код получает данные.</span></button></li></ol></div>
+<div class="stage"><div class="glow a"></div><canvas data-ring="flow" aria-hidden="true"></canvas><div class="core"><span>anna@example.com</span></div></div>
+</div>
+</section>
+<section class="wrap gap quick" id="start">
+<h2 style="margin-bottom: 32px">Быстрый старт</h2>
+<div class="choice" role="group" aria-label="Быстрый старт"><button type="button" aria-pressed="true">Установка</button><button type="button" aria-pressed="false">Подключение</button><button type="button" aria-pressed="false">Настройка</button><button type="button" aria-pressed="false">Работа</button></div>
+<div class="code"><div><pre tabindex="0"><code>dotnet add package Levante.Keyshift --prerelease
+dotnet add package Levante.Keyshift.Vault --prerelease</code></pre></div><div><pre tabindex="0"><code>builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
+builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));</code></pre></div><div><pre tabindex="0"><code>{
+  "Keyshift": {
+    "Policies": [
+      { "Purpose": "profile.email", "Write": { "ProviderId": "vault-a", "KeyId": "profile-key" } }
+    ]
+  },
+  "Vault": {
+    "Address": "https://vault.example.invalid:8200",
+    "TokenFile": "/vault/secrets/token",
+    "Keys": [ { "KeyId": "profile-key", "TransitKeyName": "profile" } ]
+  }
+}</code></pre></div><div><pre tabindex="0"><code>var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
+byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+
+using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
+Use(plaintext.Span);</code></pre></div><button type="button" class="pill copy" data-done="Скопировано" data-fail="Выделите текст">Копировать</button></div>
+<p class="note soft">Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.</p>
+</section>
+<section class="wrap gap" id="limits">
+<h2>Где защита заканчивается</h2>
+<div class="pair limits"><div><h3>Защищает</h3><ul><li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2a9 9 0 1 0 .01 0Z"></path></svg><span><b>Кража хранилища или резервной копии</b><span class="soft">Без доступа к KMS данные не прочитать.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2a9 9 0 1 0 .01 0Z"></path></svg><span><b>Изменение записи</b><span class="soft">AES-256-GCM и key commitment.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2a9 9 0 1 0 .01 0Z"></path></svg><span><b>Перенос записи другому арендатору</b><span class="soft">Контекст заверяется вместе с данными.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2a9 9 0 1 0 .01 0Z"></path></svg><span><b>Подставленный адрес или ключ</b><span class="soft">Маршрут сверяется с политикой.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2a9 9 0 1 0 .01 0Z"></path></svg><span><b>Вредоносный или огромный контейнер</b><span class="soft">Размеры проверяются до выделения памяти.</span></span></li></ul></div><div class="open"><h3>Не защищает</h3><ul><li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 19.8 9"></path></svg><span><b>Скомпрометированное приложение</b><span class="soft">Оно расшифрует всё, что разрешено его токену.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 19.8 9"></path></svg><span><b>Откат записи</b><span class="soft">Старый контейнер остаётся корректным. Храните ревизию отдельно.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 19.8 9"></path></svg><span><b>Скрытие размера</b><span class="soft">Шифротекст той же длины, что и данные.</span></span></li>
+<li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M15.5 3.2A9 9 0 1 0 19.8 9"></path></svg><span><b>Неверно выбранный контекст</b><span class="soft">SDK не проверяет, что пользователь вправе его указать.</span></span></li></ul><p style="padding-top: 18px; border-top: 1px solid #dcdeea"><a href="../docs/operations/security.ru.html">Все ограничения</a></p></div></div>
+</section>
+<section class="wrap gap pair links">
+<div><h2>Пакеты</h2><a href="https://www.nuget.org/packages/Levante.Keyshift"><b class="mono" style="font-weight: 400">Levante.Keyshift</b><span>Шифрование, миграция, политики</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Vault"><b class="mono" style="font-weight: 400">Levante.Keyshift.Vault</b><span>Адаптер Transit для Vault и OpenBao</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Abstractions"><b class="mono" style="font-weight: 400">Levante.Keyshift.Abstractions</b><span>Контракты для собственных адаптеров</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Testing"><b class="mono" style="font-weight: 400">Levante.Keyshift.Testing</b><span>KMS в памяти и проверки адаптера, только для тестов</span></a></div>
+<div><h2>Документация</h2><div class="docs"><a href="../docs/architecture/overview.ru.html">Устройство</a><a href="../docs/reference/configuration.ru.html">Настройки</a><a href="../docs/operations/vault.ru.html">Настройка Vault</a><a href="../docs/operations/migration.ru.html">Миграция</a><a href="../docs/architecture/threat-model.ru.html">Модель угроз</a><a href="../docs/reference/format.ru.html">Формат</a><a href="../docs/reference/errors.ru.html">Ошибки</a><a href="../docs/reference/telemetry.ru.html">Телеметрия</a><a href="../api/Levante.Keyshift.html">Справочник API</a><a href="../CHANGELOG.ru.html">История изменений</a></div></div>
+</section>
+<div class="end"><canvas data-ring="end" aria-hidden="true"></canvas></div>
+<footer class="wrap foot"><span>© 2026 Sergey Lapshin</span><a href="https://www.linkedin.com/in/splapshin" rel="me">LinkedIn</a><a href="https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE">Лицензия Apache-2.0</a><a href="https://github.com/gardasar-code/levante-keyshift/blob/main/SECURITY.ru.md">Сообщить об уязвимости</a></footer>
+</div>
+</body>
+</html>

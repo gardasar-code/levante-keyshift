@@ -1,0 +1,161 @@
+"""Finishes the site built by DocFX and checks it.
+
+DocFX does not know that the site has two languages and that docs/ links to repository files outside the site. So:
+- links to such files point to GitHub;
+- Russian pages get the Russian menu, home link and labels;
+- the landing pages are added to the sitemap;
+- a link to a missing page, file or anchor fails the build.
+
+Usage: python3 build/site_finish.py <site directory>
+"""
+
+from __future__ import annotations
+
+import html
+import posixpath
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+REPOSITORY = Path(__file__).resolve().parent.parent
+GITHUB = "https://github.com/gardasar-code/levante-keyshift"
+SITE_URL = "https://dargan.org/levante-keyshift/"
+
+LABELS = {
+    "inThisArticle": "На этой странице",
+    "searchResultsCount": "Найдено по запросу «{query}»: {count}",
+    "searchNoResults": "По запросу «{query}» ничего не найдено",
+    "tocFilter": "Фильтр по названию",
+    "nextArticle": "Дальше",
+    "prevArticle": "Назад",
+    "pagePrev": "Назад",
+    "pageNext": "Вперёд",
+    "anchor": "Ссылка на раздел",
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная",
+    "themeAuto": "Как в системе",
+    "changeTheme": "Сменить тему",
+    "copy": "Копировать",
+}
+TEXTS = {
+    'placeholder="Search"': 'placeholder="Поиск"',
+    'aria-label="Search"': 'aria-label="Поиск"',
+    'aria-label="Close"': 'aria-label="Закрыть"',
+    'aria-label="Toggle navigation"': 'aria-label="Открыть меню"',
+    'aria-label="Show table of contents"': 'aria-label="Показать содержание"',
+    ">Table of Contents<": ">Содержание<",
+}
+
+
+class Page(HTMLParser):
+    """Collects links and anchors of a page."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.links: list[str] = []
+        self.anchors: set[str] = set()
+        self.feed(text)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if value is None:
+                continue
+            if name == "id" or (tag == "a" and name == "name"):
+                self.anchors.add(value)
+            elif name in ("href", "src"):
+                self.links.append(value)
+
+
+def is_local(link: str) -> bool:
+    parts = urlsplit(link)
+    return not parts.scheme and not parts.netloc
+
+
+def resolve(page: str, link: str) -> str:
+    """Path of the link target from the site root. An empty path is the page itself."""
+    path = unquote(urlsplit(link).path)
+    if not path:
+        return page
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(page), path))
+    return posixpath.normpath(posixpath.join(target, "index.html")) if path.endswith("/") else target
+
+
+def link_to_github(site: Path, page: str, text: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        link = html.unescape(match[1])
+        if not is_local(link):
+            return match[0]
+        target = resolve(page, link)
+        source = REPOSITORY / target
+        if target.startswith("..") or (site / target).exists() or not source.exists():
+            return match[0]
+        kind = "tree" if source.is_dir() else "blob"
+        fragment = urlsplit(link).fragment
+        url = f"{GITHUB}/{kind}/main/{target}" + (f"#{fragment}" if fragment else "")
+        return f'href="{html.escape(url)}"'
+
+    return re.sub(r'href="([^"]*)"', replace, text)
+
+
+def translate(text: str) -> str:
+    text = re.sub(r'(<meta name="docfx:navrel" content="(?:\.\./)*)toc\.html"', r'\1ru/toc.html"', text)
+    text = re.sub(r'(<a class="navbar-brand" href="(?:\.\./)*)index\.html"', r'\1ru/index.html"', text)
+    for name, label in LABELS.items():
+        text, count = re.subn(rf'(<meta name="loc:{name}" content=")[^"]*"', lambda m: f'{m[1]}{label}"', text)
+        if not count:
+            raise SystemExit(f"DocFX template has no label {name}: update build/site_finish.py.")
+    for source, label in TEXTS.items():
+        text = text.replace(source, label)
+    return text
+
+
+def add_landing_pages(sitemap: Path) -> None:
+    text = sitemap.read_text(encoding="utf-8-sig")
+    urls = "".join(f"  <url>\n    <loc>{SITE_URL}{path}</loc>\n  </url>\n" for path in ("", "ru/"))
+    head, separator, tail = text.partition("  <url>")
+    if not separator:
+        raise SystemExit("The sitemap is empty.")
+    sitemap.write_text(head + urls + separator + tail, encoding="utf-8")
+
+
+def check(site: Path, pages: dict[str, Page]) -> list[str]:
+    errors = []
+    for name, page in pages.items():
+        for link in page.links:
+            if not is_local(link):
+                continue
+            target = resolve(name, link)
+            fragment = unquote(urlsplit(link).fragment)
+            if not (site / target).is_file():
+                errors.append(f"{name}: no target for {link}")
+            elif fragment and target in pages and fragment not in pages[target].anchors:
+                errors.append(f"{name}: no anchor for {link}")
+    return errors
+
+
+def main() -> None:
+    site = Path(sys.argv[1]).resolve()
+    pages = {}
+    for path in sorted(site.rglob("*.html")):
+        name = path.relative_to(site).as_posix()
+        source = path.read_text(encoding="utf-8-sig")
+        text = link_to_github(site, name, source)
+        if name.endswith(".ru.html"):
+            text = translate(text)
+        if text != source:
+            path.write_text(text, encoding="utf-8")
+        pages[name] = Page(text)
+    add_landing_pages(site / "sitemap.xml")
+
+    errors = check(site, pages)
+    for error in errors:
+        print(f"::error::{error}")
+    if errors:
+        raise SystemExit(1)
+    print(f"Site is ready: {len(pages)} pages, all links work.")
+
+
+if __name__ == "__main__":
+    main()

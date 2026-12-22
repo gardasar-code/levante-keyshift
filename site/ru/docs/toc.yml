@@ -1,0 +1,73 @@
+- name: Архитектура
+  expanded: true
+  items:
+    - name: Обзор
+      href: ../../../docs/architecture/overview.ru.md
+    - name: Модель угроз
+      href: ../../../docs/architecture/threat-model.ru.md
+    - name: Решения
+      href: ../../../docs/architecture/decisions/README.ru.md
+      items:
+        - href: ../../../docs/architecture/decisions/adr-001-application-envelope-encryption.ru.md
+          name: "ADR-001. Прикладное envelope encryption"
+        - href: ../../../docs/architecture/decisions/adr-002-minimal-provider-port.ru.md
+          name: "ADR-002. Минимальный порт провайдера"
+        - href: ../../../docs/architecture/decisions/adr-003-vault-transit-first.ru.md
+          name: "ADR-003. Первый адаптер — Vault Transit"
+        - href: ../../../docs/architecture/decisions/adr-004-versioned-protobuf.ru.md
+          name: "ADR-004. Версионированный Protobuf и независимый AAD"
+        - href: ../../../docs/architecture/decisions/adr-005-separate-rotation.ru.md
+          name: "ADR-005. Раздельная смена алгоритма, DEK и KEK"
+        - href: ../../../docs/architecture/decisions/adr-006-one-write-many-read.ru.md
+          name: "ADR-006. Один путь записи и несколько путей чтения"
+        - href: ../../../docs/architecture/decisions/adr-007-fail-closed.ru.md
+          name: "ADR-007. Отказ без результата"
+        - href: ../../../docs/architecture/decisions/adr-008-context-in-aad.ru.md
+          name: "ADR-008. Контекст связан с данными через AAD"
+        - href: ../../../docs/architecture/decisions/adr-009-policy-routing.ru.md
+          name: "ADR-009. Маршрутизация политик по purpose"
+        - href: ../../../docs/architecture/decisions/adr-010-exceptions-only.ru.md
+          name: "ADR-010. Единая модель ошибок на исключениях"
+        - href: ../../../docs/architecture/decisions/adr-011-buffers-and-key-ownership.ru.md
+          name: "ADR-011. Буферный API и владение DEK"
+        - href: ../../../docs/architecture/decisions/adr-012-wire-prefix-and-commitment.ru.md
+          name: "ADR-012. Префикс формата и key commitment"
+        - href: ../../../docs/architecture/decisions/adr-013-wrap-context-binding.ru.md
+          name: "ADR-013. Привязка обёртки к контексту"
+        - href: ../../../docs/architecture/decisions/adr-014-package-layout.ru.md
+          name: "ADR-014. Состав пакетов"
+        - href: ../../../docs/architecture/decisions/adr-015-token-in-memory.ru.md
+          name: "ADR-015. Токен Vault остаётся строкой"
+- name: Справочник
+  expanded: true
+  items:
+    - name: Настройки
+      href: ../../../docs/reference/configuration.ru.md
+    - name: Ошибки
+      href: ../../../docs/reference/errors.ru.md
+    - name: Телеметрия
+      href: ../../../docs/reference/telemetry.ru.md
+    - name: Формат
+      href: ../../../docs/reference/format.ru.md
+- name: Эксплуатация
+  expanded: true
+  items:
+    - name: Настройка Vault
+      href: ../../../docs/operations/vault.ru.md
+    - name: Миграция
+      href: ../../../docs/operations/migration.ru.md
+    - name: Безопасность и ограничения
+      href: ../../../docs/operations/security.ru.md
+- name: Разработка
+  expanded: true
+  items:
+    - name: Приёмка
+      href: ../../../docs/development/acceptance.ru.md
+    - name: Производительность
+      href: ../../../docs/development/performance.ru.md
+    - name: Подготовка к аудиту
+      href: ../../../docs/development/audit.ru.md
+    - name: Выпуск
+      href: ../../../docs/development/release.ru.md
+- name: История изменений
+  href: ../../../CHANGELOG.ru.md

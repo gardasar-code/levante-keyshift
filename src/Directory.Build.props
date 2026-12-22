@@ -14,7 +14,7 @@
   <PropertyGroup>
     <PackageId>$(AssemblyName)</PackageId>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/gardasar-code/levante-keyshift</PackageProjectUrl>
+    <PackageProjectUrl>https://dargan.org/levante-keyshift/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/gardasar-code/levante-keyshift.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
