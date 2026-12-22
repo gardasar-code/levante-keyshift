@@ -52,6 +52,16 @@ internal static class EnvelopeCipher
         });
     }
 
+    /// <summary>Checks that the envelope was created with this key and context. The data itself is not verified.</summary>
+    public static bool IsCommitted(
+        SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
+    {
+        Span<byte> expected = stackalloc byte[EnvelopeFormat.CommitmentSize];
+        key.Read(new CommitmentOperation(associatedData, expected), static (dek, state) =>
+            HMACSHA256.HashData(dek, state.AssociatedData.CommitmentInput, state.Destination));
+        return CryptographicOperations.FixedTimeEquals(expected, envelope[layout.Commitment]);
+    }
+
     /// <summary>Encrypts with a nonce already written to the envelope. Called directly only for known-answer tests.</summary>
     internal static void SealWithExistingNonce(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> plaintext, Span<byte> envelope, EnvelopeLayout layout)
@@ -81,6 +91,12 @@ internal static class EnvelopeCipher
         public readonly ReadOnlySpan<byte> Plaintext = plaintext;
         public readonly Span<byte> Envelope = envelope;
         public readonly EnvelopeLayout Layout = layout;
+    }
+
+    private readonly ref struct CommitmentOperation(AssociatedData associatedData, Span<byte> destination)
+    {
+        public readonly AssociatedData AssociatedData = associatedData;
+        public readonly Span<byte> Destination = destination;
     }
 
     private readonly ref struct OpenOperation(

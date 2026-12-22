@@ -13,9 +13,10 @@ internal sealed class MigrationStand : IDisposable
     private readonly ServiceProvider _services;
     private readonly IConfigurationRoot _configuration;
 
-    public MigrationStand()
+    /// <param name="capabilities">Capabilities of the first KMS if they differ from the full set.</param>
+    public MigrationStand(ProviderCapabilities? capabilities = null)
     {
-        KmsA = new RecordingProvider(InnerA);
+        KmsA = new RecordingProvider(InnerA) { Capabilities = capabilities ?? InnerA.Capabilities };
         KmsB = new RecordingProvider(new KeyWrapPaddedProvider("kms-b").AddKey(TestKeyshift.Key));
         _configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {

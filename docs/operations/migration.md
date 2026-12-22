@@ -46,5 +46,12 @@ the migration. If the process crashes before saving, the previous record stays i
 When moving to another route, the data is first verified in full: a corrupted record is not moved. When rotating on the same
 route, only the wrapping is verified.
 
+The new wrapped key is unwrapped and compared with the record before the result is returned. If it does not match, the call fails
+with `ProviderRejected` and the previous record stays readable. So the migration role needs `decrypt` on the new key as well, and
+each moved record costs one more KMS call.
+
+Exception: when no key of the provider has `ContextBinding`, Transit rewraps on its side and the data key does not leave the
+KMS. The new wrapped key is not verified then, so keep the previous record or a backup until the new one has been read.
+
 Migration does not revoke access. Anyone who kept the old record and access to the old key will still be able to read it. If the data key may
 have leaked, decrypt the record and encrypt it again via `IEnvelopeEncryptor`.
