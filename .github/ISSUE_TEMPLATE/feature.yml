@@ -1,0 +1,26 @@
+name: Предложение
+description: Новая возможность, адаптер KMS или алгоритм.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу это решает
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предложение
+      description: Как это выглядело бы в API или настройках.
+    validations:
+      required: true
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Затрагивает
+      description: Такие изменения сначала согласуются и требуют ADR.
+      options:
+        - label: Публичный API
+        - label: Формат конверта Wire v1 или AAD
+        - label: Модель угроз
