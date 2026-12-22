@@ -52,6 +52,15 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
     [Theory]
     [InlineData("vault")]
     [InlineData("openbao")]
+    public async Task Should_Refuse_When_Revocation_Status_Is_Unknown(string server)
+    {
+        // The stand CA publishes neither CRL nor OCSP.
+        await AssertRefusedAsync(server, static x => x.CertificateRevocationMode = X509RevocationMode.Online);
+    }
+
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
     public async Task Should_Refuse_When_Server_Certificate_Has_Expired(string server)
     {
         await AssertRefusedAsync(

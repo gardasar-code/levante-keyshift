@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Vault;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public sealed class VaultTransitOptionsValidatorTests
         { "LKS5404", static x => x.Namespace = "a\r\nX-Evil: 1" },
         { "LKS5405", static x => x.TokenFile = " " },
         { "LKS5406", static x => x.CaCertificateFile = "/nonexistent/ca.crt" },
+        { "LKS5416", static x => x.CertificateRevocationMode = (X509RevocationMode)42 },
         { "LKS5407", static x => x.OperationTimeout = TimeSpan.Zero },
         { "LKS5407", static x => x.RetryBaseDelay = TimeSpan.FromSeconds(-1) },
         { "LKS5408", static x => x.MaxConcurrency = 0 },

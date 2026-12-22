@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Samples.AppHost;
 using Levante.Keyshift.Vault;
 
@@ -55,6 +56,7 @@ public sealed class AgentTests(StandFixture stand)
     {
         options.Address = stand.GetAddress(server);
         options.CaCertificateFile = stand.CaCertificateFile;
+        options.CertificateRevocationMode = X509RevocationMode.NoCheck;
         options.TokenFile = stand.GetAgentTokenFile(server);
         options.Keys.Add(new VaultTransitKeyOptions { KeyId = TransitRole.KeyId, TransitKeyName = TransitServerResource.KeyName });
     }

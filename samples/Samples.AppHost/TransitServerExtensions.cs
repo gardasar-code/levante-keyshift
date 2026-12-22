@@ -98,6 +98,8 @@ internal static class TransitServerExtensions
         builder
             .WithEnvironment($"Providers__{providerId}__Address", server.Resource.HttpsEndpoint)
             .WithEnvironment($"Providers__{providerId}__CaCertificateFile", tls.CaCertificateFile)
+            // The temporary stand CA publishes neither CRL nor OCSP. Keep the default with a CA that does.
+            .WithEnvironment($"Providers__{providerId}__CertificateRevocationMode", "NoCheck")
             .WithEnvironment($"Providers__{providerId}__TokenFile", server.Resource.AppTokenFile)
             .WaitFor(server);
 

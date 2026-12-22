@@ -74,7 +74,7 @@ internal sealed class TransitClient : IDisposable
 
     private static SocketsHttpHandler CreateHandler(VaultTransitOptions options)
     {
-        var handler = new SocketsHttpHandler
+        return new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
@@ -83,19 +83,31 @@ internal sealed class TransitClient : IDisposable
 
             // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
             ActivityHeadersPropagator = null,
+            SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = CreateChainPolicy(options) },
+        };
+    }
+
+    private static X509ChainPolicy CreateChainPolicy(VaultTransitOptions options)
+    {
+        var policy = new X509ChainPolicy
+        {
+            RevocationMode = options.CertificateRevocationMode,
+            RevocationFlag = X509RevocationFlag.ExcludeRoot,
+
+            // The handshake does not observe cancellation while it waits for a CRL or OCSP response.
+            UrlRetrievalTimeout = options.OperationTimeout,
+
+            // The issuer address comes from a certificate that is not trusted yet: whoever intercepts the connection
+            // would choose where this host sends a request.
+            DisableCertificateDownloads = true,
         };
         if (options.CaCertificateFile is { } file)
         {
-            var policy = new X509ChainPolicy
-            {
-                TrustMode = X509ChainTrustMode.CustomRootTrust,
-                RevocationMode = X509RevocationMode.NoCheck,
-            };
+            policy.TrustMode = X509ChainTrustMode.CustomRootTrust;
             policy.CustomTrustStore.ImportFromPemFile(file);
-            handler.SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = policy };
         }
 
-        return handler;
+        return policy;
     }
 
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
