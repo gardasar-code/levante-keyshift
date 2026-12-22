@@ -37,6 +37,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Build
 
+- **Dependencies:** `Microsoft.SourceLink.GitHub` 11.0.101 and SDK 11.0.101 in `global.json`, matching the lock files
+  (#27).
 - **SDK:** built with the .NET 11 SDK. Fast tests and package tests run on both TFMs (#11).
 - **Versions:** MinVer computes the package version from the `vX.Y.Z[-prerelease]` tag. Between tags the build is
   `X.Y.Z-alpha.0.<height>` (#4).
