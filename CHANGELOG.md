@@ -28,6 +28,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   descriptions and tags name HashiCorp Vault, AES-GCM and key rotation (#69).
 - **Samples:** `Samples.PackageDemo` uses the packages from nuget.org and runs without Docker (#43).
 
+### CI and infrastructure
+
+- **Website:** a change that touches only the website skips the code checks, the site build and the secret scan remain (#79).
+
 ## [0.1.0-preview.1] - 2026-12-22
 
 ### Added
