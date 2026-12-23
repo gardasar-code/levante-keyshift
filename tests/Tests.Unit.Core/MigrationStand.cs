@@ -53,6 +53,13 @@ internal sealed class MigrationStand : IDisposable
         _configuration.Reload();
     }
 
+    /// <summary>Replaces the second read route. Initially it is the second KMS.</summary>
+    public void ReadAlsoFrom(string providerId)
+    {
+        _configuration[$"{Policy}:Read:1:ProviderId"] = providerId;
+        _configuration.Reload();
+    }
+
     public Task<byte[]> EncryptAsync(byte[] plaintext, CancellationToken ct) =>
         Encryptor.EncryptAsync(plaintext, TestKeyshift.Context, ct);
 

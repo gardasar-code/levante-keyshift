@@ -27,6 +27,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Search:** website pages tell search engines their description, address and language version, and the package
   descriptions and tags name HashiCorp Vault, AES-GCM and key rotation (#69).
 - **Samples:** `Samples.PackageDemo` uses the packages from nuget.org and runs without Docker (#43).
+- **Migration:** both routes stay in `Read` until the old one is retired. The rollback steps are described, and what to do
+  if migrated records fail with `PolicyViolation` (#50).
 
 ## [0.1.0-preview.1] - 2026-12-22
 
