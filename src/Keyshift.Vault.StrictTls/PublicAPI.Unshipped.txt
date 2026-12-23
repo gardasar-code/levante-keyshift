@@ -1,0 +1,6 @@
+#nullable enable
+[LKS9001]Levante.Keyshift.Vault.StrictTls.VaultTlsMode
+[LKS9001]Levante.Keyshift.Vault.StrictTls.VaultTlsMode.RequireX25519MLKEM768 = 1 -> Levante.Keyshift.Vault.StrictTls.VaultTlsMode
+[LKS9001]Levante.Keyshift.Vault.StrictTls.VaultTlsMode.SystemDefault = 0 -> Levante.Keyshift.Vault.StrictTls.VaultTlsMode
+[LKS9001]Microsoft.Extensions.DependencyInjection.KeyshiftVaultStrictTlsServiceCollectionExtensions
+[LKS9001]static Microsoft.Extensions.DependencyInjection.KeyshiftVaultStrictTlsServiceCollectionExtensions.AddKeyshiftVaultTransit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! providerId, System.Action<Levante.Keyshift.Vault.VaultTransitOptions!>! configure, Levante.Keyshift.Vault.StrictTls.VaultTlsMode tlsMode) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

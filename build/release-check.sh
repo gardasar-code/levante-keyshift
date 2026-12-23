@@ -30,6 +30,11 @@ done
 # A stable release has no unshipped API: it is moved to PublicAPI.Shipped.txt.
 if [[ "$version" != *-* ]]; then
   for file in src/*/PublicAPI.Unshipped.txt; do
+    # A project without a package is not released, so its API stays unshipped.
+    if grep -q '<IsPackable[^>]*>false<' "$(dirname "$file")"/*.csproj; then
+      continue
+    fi
+
     if grep -vqE '^(#nullable enable)?[[:space:]]*$' "$file"; then
       fail "$file is not empty: move the API to PublicAPI.Shipped.txt."
     fi

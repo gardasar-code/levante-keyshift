@@ -20,6 +20,7 @@ The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 | `keyshift.vault.retries` | Counter | `provider.id`, `operation`, `reason`: `backoff`, `token_refresh` |
 | `keyshift.vault.overloads` | Counter | `provider.id` |
 | `keyshift.vault.reloads` | Counter | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
+| `keyshift.vault.tls.info` | Gauge, always 1 | `provider.id`, `tls.mode`: `system_default`, `require_x25519mlkem768`, `none`; `tls.group` |
 
 `route` is `write` if the record is already on the current route, and `read` if it is not yet. The count of
 measurements with `operation="decrypt"` and `route="read"` shows how many reads still go to the old KMS. It does not show
@@ -34,6 +35,10 @@ to the old KMS are also counted by `keyshift.batch.records{operation="decrypt_ba
 
 `keyshift.vault.retries` counts repeated requests. `backoff` is a retry after a temporary failure, limited by `MaxRetries`.
 `token_refresh` is one repeat after a 403, when the file already has a new token; `MaxRetries` does not limit it.
+
+`keyshift.vault.tls.info` shows the requested TLS mode of each provider and the key exchange group of its latest connection.
+`tls.group` is `unknown` until the first connection, and always with `system_default`: .NET does not show the group. `none` is a
+provider with an `http` address.
 
 `keyshift.vault.reloads` counts reloads of the client certificate and token files. `failed` means that the files are missing,
 invalid or do not match each other, and the previous certificate or token stays in use. The first load and unchanged files

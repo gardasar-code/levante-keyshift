@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- LKS9001: the API under test is experimental. -->
+    <NoWarn>$(NoWarn);LKS9001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault.StrictTls\Keyshift.Vault.StrictTls.csproj" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <Compile Include="..\Shared\Vault\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

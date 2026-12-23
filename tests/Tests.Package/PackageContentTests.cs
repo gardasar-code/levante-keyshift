@@ -53,6 +53,11 @@ public sealed class PackageContentTests
         }
     }
 
+    /// <summary>ADR-017 forbids its release until its conditions are proven. The workflow publishes every package from here.</summary>
+    [Fact]
+    public void Should_Not_Build_Strict_Tls_Package_When_Release_Is_Packed() =>
+        Assert.Empty(Directory.GetFiles(PackageFeed.Directory, "Levante.Keyshift.Vault.StrictTls.*"));
+
     [Theory]
     [MemberData(nameof(Frameworks))]
     public void Should_Depend_On_Extensions_Of_Same_Line_When_Target_Framework_Is_Selected(string framework, string line)

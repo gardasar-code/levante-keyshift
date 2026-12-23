@@ -48,6 +48,7 @@
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Abstractions" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Core" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Vault" />
+    <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.StrictTls" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Unit.Testing" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Contract" />
     <InternalsVisibleTo Include="Levante.Keyshift.Tests.Aspire" />

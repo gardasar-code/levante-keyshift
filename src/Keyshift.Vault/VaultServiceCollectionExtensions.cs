@@ -20,18 +20,7 @@ public static class KeyshiftVaultServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrEmpty(providerId);
         ArgumentNullException.ThrowIfNull(configure);
-
-        // Each provider has its own HTTP client: tokens, headers and TLS trust cannot mix.
-        return services.AddSingleton<IKeyWrappingProvider>(provider =>
-        {
-            var options = new VaultTransitOptions();
-            configure(options);
-            return new VaultTransitProvider(
-                providerId,
-                options,
-                provider.GetService<IMeterFactory>(),
-                provider.GetService<TimeProvider>() ?? TimeProvider.System);
-        });
+        return services.AddProvider(providerId, configure, connector: null);
     }
 
     /// <summary>Adds a Transit provider with options from configuration.</summary>
@@ -44,5 +33,26 @@ public static class KeyshiftVaultServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
         return services.AddKeyshiftVaultTransit(providerId, options => configuration.Bind(options));
+    }
+
+    /// <param name="services">Service collection.</param>
+    /// <param name="providerId">Logical name referenced by policies.</param>
+    /// <param name="configure">Connection setup.</param>
+    /// <param name="connector">Replacement of the platform TLS for this provider only.</param>
+    internal static IServiceCollection AddProvider(
+        this IServiceCollection services, string providerId, Action<VaultTransitOptions> configure, ITlsConnector? connector)
+    {
+        // Each provider has its own HTTP client: tokens, headers and TLS trust cannot mix.
+        return services.AddSingleton<IKeyWrappingProvider>(provider =>
+        {
+            var options = new VaultTransitOptions();
+            configure(options);
+            return new VaultTransitProvider(
+                providerId,
+                options,
+                provider.GetService<IMeterFactory>(),
+                provider.GetService<TimeProvider>() ?? TimeProvider.System,
+                connector);
+        });
     }
 }

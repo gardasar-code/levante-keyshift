@@ -1,0 +1,329 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using Levante.Keyshift.Testing;
+using Levante.Keyshift.Tests.Shared.Vault;
+using Levante.Keyshift.Vault;
+using Levante.Keyshift.Vault.StrictTls;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Org.BouncyCastle.Tls;
+
+namespace Levante.Keyshift.Tests.Unit.StrictTls;
+
+/// <summary>The hybrid group is required, and nothing leaves the process without it.</summary>
+public sealed class StrictTlsTests
+{
+    private const string Token = "token-1";
+
+    private static readonly byte[] HandshakeFailure = [21, 3, 3, 0, 2, 2, 40];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>What a server that does not complete the handshake may answer to a ClientHello.</summary>
+    public static TheoryData<string, byte[]?> BrokenServers => new()
+    {
+        { "closes", null },
+        { "alert", HandshakeFailure },
+        { "http", "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"u8.ToArray() },
+        { "garbage", new byte[1024] },
+    };
+
+    [Fact]
+    public async Task Should_Write_And_Read_When_Server_Has_Only_Hybrid_Group()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct, configureServices: static x => x.AddMetrics());
+        using var key = SecretKey.Generate();
+        using var restored = SecretKey.CreateEmpty();
+        Assert.Equal("vault-a require_x25519mlkem768 unknown", stand.GetTlsInfo());
+
+        var wrapped = await stand.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+        await stand.Provider.UnwrapAsync(wrapped, restored, TransitFixture.Context(), Ct);
+
+        Assert.Equal(key.DangerousGetBuffer(), restored.DangerousGetBuffer());
+
+        // The second request used the pooled connection, so both had the confirmed group.
+        Assert.Equal(2, stand.Transit.Requests.Count);
+        Assert.Equal(1, stand.Tls.Connections);
+        Assert.Equal("X25519MLKEM768", Assert.Single(stand.Tls.Groups));
+        Assert.Equal("vault-a require_x25519mlkem768 X25519MLKEM768", stand.GetTlsInfo());
+    }
+
+    [Fact]
+    public async Task Should_Satisfy_Provider_Contract_When_Group_Is_Required()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct, static x => x.EnableRewrap = true);
+
+        await new KeyWrappingProviderContract(stand.Provider, TransitFixture.KeyId, "missing").VerifyAllAsync(Ct);
+
+        Assert.All(stand.Tls.Groups, static x => Assert.Equal("X25519MLKEM768", x));
+    }
+
+    [Fact]
+    public async Task Should_Transfer_Batch_When_It_Does_Not_Fit_Into_One_Record()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct);
+        var keys = Enumerable.Range(0, 128).Select(static _ => SecretKey.Generate()).ToArray();
+        var batch = (IBatchKeyWrappingProvider)stand.Provider;
+
+        var wrapped = await batch.WrapBatchAsync(
+            TransitFixture.KeyId, [.. keys.Select(static x => new WrapBatchItem(x, TransitFixture.Context().Binding))], Ct);
+        var restored = keys.Select(static _ => SecretKey.CreateEmpty()).ToArray();
+        var errors = await batch.UnwrapBatchAsync(
+            TransitFixture.KeyId,
+            [.. wrapped.Select((x, i) => new UnwrapBatchItem(x.WrappedKey, restored[i], TransitFixture.Context().Binding))],
+            Ct);
+
+        Assert.All(errors, Assert.Null);
+        Assert.Equal(
+            keys.Select(static x => Convert.ToHexString(x.DangerousGetBuffer())),
+            restored.Select(static x => Convert.ToHexString(x.DangerousGetBuffer())));
+        Assert.Equal(1, stand.Tls.Connections);
+    }
+
+    [Theory]
+    [InlineData(NamedGroup.x25519)]
+    [InlineData(NamedGroup.secp256r1)]
+    [InlineData(NamedGroup.MLKEM768)]
+    [InlineData(NamedGroup.SecP256r1MLKEM768)]
+    [InlineData(NamedGroup.x25519, NamedGroup.secp256r1, NamedGroup.secp384r1)]
+    public async Task Should_Refuse_Without_Request_Or_Retry_When_Server_Lacks_Group(params int[] groups)
+    {
+        await using var stand = await StrictStand.StartAsync(
+            Ct, configureServices: static x => x.AddMetrics(), groups: groups);
+
+        var error = await StrictStand.AssertRefusedAsync(stand.Provider, Ct);
+
+        Assert.IsType<AuthenticationException>(error.InnerException!.InnerException);
+        Assert.Empty(stand.Transit.Requests);
+        Assert.Empty(stand.Tls.Groups);
+        Assert.Equal(1, stand.Tls.Connections);
+        Assert.Equal("vault-a require_x25519mlkem768 unknown", stand.GetTlsInfo());
+    }
+
+    [Fact]
+    public async Task Should_Offer_Only_Hybrid_Group_And_Tls13_When_Connecting()
+    {
+        await using var stand = await StrictStand.StartAsync(
+            Ct,
+            x => x.Address = new UriBuilder(x.Address!) { Host = "localhost" }.Uri,
+            issue: static x => x.IssuePem(host: "localhost"));
+
+        await stand.WrapAsync(Ct);
+
+        var hello = Assert.Single(stand.Tls.ClientHellos);
+        Assert.Equal([NamedGroup.X25519MLKEM768], TlsExtensionsUtilities.GetSupportedGroupsExtension(hello));
+        Assert.Equal([ProtocolVersion.TLSv13], TlsExtensionsUtilities.GetSupportedVersionsExtensionClient(hello));
+        Assert.Equal(
+            [NamedGroup.X25519MLKEM768], TlsExtensionsUtilities.GetKeyShareClientHello(hello).Select(static x => x.NamedGroup));
+        Assert.Equal([ProtocolName.Http_1_1], TlsExtensionsUtilities.GetAlpnExtensionClient(hello));
+        Assert.Equal(
+            "localhost",
+            System.Text.Encoding.ASCII.GetString(Assert.Single(TlsExtensionsUtilities.GetServerNameExtensionClient(hello)).NameData));
+    }
+
+    [Fact]
+    public async Task Should_Make_Full_Handshake_When_Connection_Is_Not_First()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct);
+
+        // The server closes the connection after the response, so the next request needs a new one.
+        stand.Transit.Override = static context =>
+        {
+            context.Response.Headers.Connection = "close";
+            return Task.FromResult(false);
+        };
+        await stand.WrapAsync(Ct);
+        await stand.WrapAsync(Ct);
+
+        Assert.Equal(["X25519MLKEM768", "X25519MLKEM768"], stand.Tls.Groups);
+        Assert.All(stand.Tls.ClientHellos, static x =>
+        {
+            Assert.DoesNotContain(ExtensionType.pre_shared_key, x.Keys);
+            Assert.DoesNotContain(ExtensionType.early_data, x.Keys);
+            Assert.DoesNotContain(ExtensionType.session_ticket, x.Keys);
+        });
+    }
+
+    [Theory]
+    [InlineData(NamedGroup.x25519, true)]
+    [InlineData(-1, true)]
+    [InlineData(NamedGroup.X25519MLKEM768, false)]
+    public void Should_Refuse_Result_When_Group_Or_Version_Is_Not_Required_One(int group, bool isTls13)
+    {
+        var version = isTls13 ? ProtocolVersion.TLSv13 : ProtocolVersion.TLSv12;
+
+        Assert.Throws<TlsFatalAlert>(() => StrictTlsClient.CheckNegotiated(version, group));
+    }
+
+    [Theory]
+    [MemberData(nameof(BrokenServers))]
+    public async Task Should_Send_Nothing_But_Handshake_When_Handshake_Fails(string name, byte[]? reply)
+    {
+        await using var server = RawServer.Start(reply, closesAfterReply: name == "closes");
+        await using var fixture = await StrictStand.StartFixtureAsync(new Uri($"https://127.0.0.1:{server.Port}"), Ct);
+
+        var error = await StrictStand.AssertRefusedAsync(fixture.Provider, Ct);
+
+        Assert.IsType<AuthenticationException>(error.InnerException!.InnerException);
+        Assert.Equal(1, server.Connections);
+        AssertOnlyHandshake(server);
+    }
+
+    /// <summary>The internal address is http. A proxy for it would get the token in plaintext.</summary>
+    [Fact]
+    public async Task Should_Ignore_System_Proxy_When_It_Is_Set()
+    {
+        await using var proxy = RawServer.Start();
+        await using var stand = await StrictStand.StartAsync(Ct);
+        var previous = HttpClient.DefaultProxy;
+        HttpClient.DefaultProxy = new PortProxy(new Uri($"http://127.0.0.1:{proxy.Port}"), stand.Tls.Port);
+        try
+        {
+            await stand.WrapAsync(Ct);
+        }
+        finally
+        {
+            HttpClient.DefaultProxy = previous;
+        }
+
+        Assert.Equal(0, proxy.Connections);
+        Assert.Single(stand.Transit.Requests);
+        Assert.Single(stand.Tls.Groups);
+    }
+
+    [Fact]
+    public async Task Should_Not_Follow_Redirect_When_Server_Sends_It()
+    {
+        await using var other = RawServer.Start();
+        await using var stand = await StrictStand.StartAsync(Ct);
+        stand.Transit.Override = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status307TemporaryRedirect;
+            context.Response.Headers.Location = $"http://127.0.0.1:{other.Port}/";
+            context.Response.Headers.AltSvc = $"h3=\":{other.Port}\"";
+            return Task.FromResult(true);
+        };
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => stand.WrapAsync(Ct));
+
+        Assert.Equal(KeyshiftErrorCode.ProviderRejected, error.Code);
+        Assert.Equal(0, other.Connections);
+        Assert.Single(stand.Transit.Requests);
+    }
+
+    [Fact]
+    public async Task Should_Reject_Response_When_It_Is_Too_Large()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct);
+        stand.Transit.Override = static async context =>
+        {
+            await context.Response.Body.WriteAsync(new byte[100 * 1024], context.RequestAborted);
+            return true;
+        };
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => stand.WrapAsync(Ct));
+
+        Assert.Equal(KeyshiftErrorCode.ProviderRejected, error.Code);
+    }
+
+    [Fact]
+    public async Task Should_Send_Address_From_Options_When_Request_Is_Sent()
+    {
+        await using var stand = await StrictStand.StartAsync(Ct);
+        string? host = null;
+        stand.Transit.Override = context =>
+        {
+            host = context.Request.Host.Value;
+            return Task.FromResult(false);
+        };
+
+        await stand.WrapAsync(Ct);
+
+        Assert.Equal(stand.Tls.Address.Authority, host);
+    }
+
+    [Fact]
+    public async Task Should_Retry_When_There_Is_No_Tcp_Connection()
+    {
+        using var closed = new TcpListener(IPAddress.Loopback, 0);
+        closed.Start();
+        var port = ((IPEndPoint)closed.LocalEndpoint).Port;
+        closed.Stop();
+        await using var fixture = await StrictStand.StartFixtureAsync(
+            new Uri($"https://127.0.0.1:{port}"), Ct, configureServices: static x => x.AddMetrics());
+        using var retries = new Microsoft.Extensions.Diagnostics.Metrics.Testing.MetricCollector<long>(
+            fixture.Services.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>(),
+            VaultTransitDiagnostics.MeterName,
+            "keyshift.vault.retries");
+
+        await StrictStand.AssertRefusedAsync(fixture.Provider, Ct);
+
+        Assert.Equal(2, retries.GetMeasurementSnapshot().Count);
+    }
+
+    [Fact]
+    public async Task Should_Report_Error_When_Http_Is_Allowed()
+    {
+        await using var fixture = await StrictStand.StartFixtureAsync(
+            new Uri("http://127.0.0.1:1"), Ct, configure: static x => x.AllowInsecureHttp = true);
+
+        var error = Assert.Throws<OptionsValidationException>(() => fixture.Provider);
+
+        Assert.Contains(error.Failures, static x => x.StartsWith("LKS5421", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Should_Use_Platform_Tls_When_Mode_Is_System_Default()
+    {
+        using var authority = new TestAuthority();
+        using var certificate = authority.Issue(IPAddress.Loopback);
+        var server = (await FakeTransitServer.StartAsync(Ct, certificate)).AddKey(TransitFixture.KeyName);
+        await using var fixture = await StrictStand.StartFixtureAsync(
+            server.Address,
+            Ct,
+            authority.Pem,
+            configureServices: static x => x.AddMetrics(),
+            server: server,
+            mode: VaultTlsMode.SystemDefault);
+
+        await StrictStand.WrapAsync(fixture.Provider, Ct);
+
+        Assert.Single(server.Requests);
+        Assert.Equal("vault-a system_default unknown", StrictStand.GetTlsInfo(fixture.Services));
+    }
+
+    [Fact]
+    public async Task Should_Report_No_Tls_When_Address_Is_Http()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, configureServices: static x => x.AddMetrics());
+        _ = fixture.Provider;
+
+        Assert.Equal("vault-a none unknown", StrictStand.GetTlsInfo(fixture.Services));
+    }
+
+    [Fact]
+    public void Should_Report_Error_When_Mode_Is_Unknown() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new ServiceCollection().AddKeyshiftVaultTransit("vault-a", static _ => { }, (VaultTlsMode)2));
+
+    internal static void AssertOnlyHandshake(RawServer server)
+    {
+        Assert.Equal(22, server.Received[0]);
+        Assert.DoesNotContain("POST", server.ReceivedText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Vault", server.ReceivedText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Token, server.ReceivedText, StringComparison.Ordinal);
+        Assert.DoesNotContain(TransitFixture.KeyName, server.ReceivedText, StringComparison.Ordinal);
+    }
+
+    /// <summary>Proxy of the process for one port: other tests run at the same time.</summary>
+    private sealed class PortProxy(Uri proxy, int port) : IWebProxy
+    {
+        public ICredentials? Credentials { get; set; }
+
+        public Uri GetProxy(Uri destination) => proxy;
+
+        public bool IsBypassed(Uri host) => host.Port != port;
+    }
+}

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Experimental. TLS for the Levante.Keyshift.Vault adapter that refuses a connection without the hybrid post-quantum group X25519MLKEM768. Uses BouncyCastle.Cryptography.</Description>
+    <!--
+      Not released: ADR-017 requires that the tests first prove its conditions on every supported platform (#60). Without the
+      property there is no package, so the release workflow has nothing to publish. To build one locally with its SBOM:
+      PackStrictTls=true dotnet pack src/Keyshift.Vault.StrictTls -c Release -o artifacts/strict-tls
+    -->
+    <IsPackable Condition="'$(PackStrictTls)' != 'true'">false</IsPackable>
+    <!-- Native AOT and trimming are not verified: BouncyCastle.Cryptography does not declare them. -->
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)../../README.md" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+</Project>

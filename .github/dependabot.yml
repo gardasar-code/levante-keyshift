@@ -20,6 +20,9 @@ updates:
         patterns: [Microsoft.Extensions.*]
       aspire:
         patterns: [Aspire.*]
+      # Alone: an update is checked by the steps in docs/development/release.md.
+      bouncycastle:
+        patterns: [BouncyCastle.*]
       build:
         patterns: [MinVer, Microsoft.SourceLink.*, Microsoft.CodeAnalysis.*]
       tests:

@@ -18,6 +18,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   versions do not read it (#90).
 - **Migration:** if the write route has another `AlgorithmId`, `MigrateAsync` and `MigrateBatchAsync` encrypt the data again with a
   new data key and return `Reencrypted`. Save such a result like `Rewrapped` (#90).
+- **Vault:** the `keyshift.vault.tls.info` metric shows the TLS mode of each provider and, when it is known, the key exchange
+  group (#59).
+- **Strict TLS, experimental and not released:** `Levante.Keyshift.Vault.StrictTls` requires the hybrid group `X25519MLKEM768` for
+  one Transit provider and refuses the connection otherwise. It is the only package that depends on `BouncyCastle.Cryptography`.
+  How it differs from the usual TLS is described in [vault.md](docs/operations/vault.md#requiring-the-group-for-one-provider)
+  (#59, ADR-017).
 
 ### Documentation
 

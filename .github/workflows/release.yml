@@ -67,6 +67,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           for project in src/*/*.csproj; do
+            # Not released: Keyshift.Vault.StrictTls (ADR-017).
+            [[ "$(dotnet msbuild "$project" -getProperty:IsPackable)" == true ]] || continue
             id="$(dotnet msbuild "$project" -getProperty:PackageId)"
             test -f "artifacts/$id.$version.nupkg" || { echo "::error::Missing artifacts/$id.$version.nupkg"; ls artifacts; exit 1; }
           done

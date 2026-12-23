@@ -32,13 +32,15 @@ internal sealed class TransitFixture : IAsyncDisposable
         Action<IServiceCollection>? configureServices = null,
         FakeTransitServer? server = null,
         string providerId = "vault-a",
-        string token = "token-1")
+        string token = "token-1",
+        Func<IServiceCollection, string, Action<VaultTransitOptions>, IServiceCollection>? register = null)
     {
         server ??= (await FakeTransitServer.StartAsync(ct)).AddKey(KeyName);
         var tokenFile = Path.Combine(Directory.CreateTempSubdirectory("keyshift-").FullName, "token");
         await File.WriteAllTextAsync(tokenFile, token + "\n", ct);
         var services = new ServiceCollection();
-        services.AddKeyshiftVaultTransit(providerId, options =>
+        register ??= static (x, id, options) => x.AddKeyshiftVaultTransit(id, options);
+        register(services, providerId, options =>
         {
             options.Address = server.Address;
             options.AllowInsecureHttp = true;
