@@ -97,13 +97,17 @@ internal static class BatchLoad
             // A record has at most one call in flight, so this is also the limit of calls. The queue of the provider stays empty.
             using var slots = new SemaphoreSlim(concurrency);
             await MeasureAsync(
-                scenario, size, callers, $"single, up to {concurrency}", (_, records) => Task.WhenAll(records.Select(record => LimitAsync(slots, operation, services, record))));
+                scenario,
+                size,
+                callers,
+                $"single, up to {concurrency}",
+                records => Task.WhenAll(records.Select(record => LimitAsync(slots, operation, services, record))));
         }
 
         async Task RunBatchAsync(string scenario, int size, int callers, BatchOperation operation)
         {
             await using var services = CreateTransitServices(DefaultConcurrency);
-            await MeasureAsync(scenario, size, callers, "batch", (_, records) => operation(services, records));
+            await MeasureAsync(scenario, size, callers, "batch", records => operation(services, records));
         }
 
         ServiceProvider CreateTransitServices(int concurrency)
@@ -167,7 +171,7 @@ internal static class BatchLoad
         static RouteOptions CreateRoute(string provider) => new() { ProviderId = provider, KeyId = TransitServer.KeyId };
     }
 
-    private static async Task MeasureAsync(string scenario, int size, int callers, string calls, Func<int, int[], Task> operation)
+    private static async Task MeasureAsync(string scenario, int size, int callers, string calls, Func<int[], Task> operation)
     {
         var (requests, protocol) = await CountRequestsAsync(() => RunGroupAsync(0, 0));
         await RunCallersAsync(Warmup);
@@ -205,7 +209,7 @@ internal static class BatchLoad
         Task RunGroupAsync(int caller, int group)
         {
             var first = ((caller * 128) + (group * size)) % RecordCount;
-            return operation(caller, [.. Enumerable.Range(first, size).Select(static i => i % RecordCount)])
+            return operation([.. Enumerable.Range(first, size).Select(static i => i % RecordCount)])
                 .WaitAsync(TimeSpan.FromSeconds(30));
         }
     }

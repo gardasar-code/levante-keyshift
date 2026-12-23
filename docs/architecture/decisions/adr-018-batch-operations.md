@@ -9,9 +9,9 @@ Status: accepted, [#61](https://github.com/gardasar-code/levante-keyshift/issues
 Moving a record to another KMS takes three calls, and reading 100 records takes 100: data keys are not cached. Transit accepts
 several items in one request.
 
-The gain was [measured](../../development/performance.md#one-batch-or-many-calls) before the decision. For one record there is none.
-With 8 callers, groups of 32 records are 4–10 times faster than parallel single calls, groups of 128 are 11–16 times faster. This holds
-both for reading and for moving to another KMS.
+The gain was [measured](../../development/performance.md#one-batch-or-many-calls) with a prototype before the decision and again
+with the finished API. For one record there is none. With 8 callers, groups of 32 records are 4–10 times faster than parallel
+single calls, groups of 128 are 12–15 times faster. This holds both for reading and for moving to another KMS.
 
 On Vault 2.2.2 and OpenBao 2.7.4 the HTTP status does not show the result. A partly failed `decrypt` returns 400 with valid
 items. A failed item in `rewrap` returns 200. An item with `error` also contains an empty `plaintext`. These versions have no
@@ -35,7 +35,7 @@ request that creates several data keys at once.
 ## Alternatives
 
 - **Parallel single calls.** Need no new API. With a round trip of 12 ms, `MaxConcurrency = 256` gives 2–3 times more than the
-  default, a batch 11–13 times.
+  default, a batch 14–15 times.
 - **Automatic batching of single calls.** Adds latency and mixes tenants and cancellation in one request.
 - **Batches inside the adapter without a public API.** Impossible: the port accepts one key per call.
 
