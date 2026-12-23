@@ -165,6 +165,7 @@ Then a server without the group is refused with `ProviderUnavailable` before the
 - So check the result: point the application at a test server without the group and make sure that it is refused.
 - The setting applies to every TLS connection of the process, both outgoing and incoming: databases, other services, its own
   HTTPS endpoint. Each peer must support the group.
+  There is no setting for one provider ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md)).
 - The file is used instead of the system `openssl.cnf`. If your image changes the system file, copy those settings.
 - If TLS ends at a proxy or a load balancer, the group is agreed separately on each leg. Check the leg from the proxy to the KMS too.
 
