@@ -51,6 +51,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Migration:** how to tell that it is finished, for another route and for key rotation. The `route="read"` metric is only an
   additional signal (#56).
 - **README:** the KMS and the key change through configuration. The algorithm does not: V1 has only AES-256-GCM (#53).
+- **Post-quantum:** what protects each layer today and who is responsible for it, which platforms agree on `X25519MLKEM768` with
+  the KMS, and how to require it on Linux (#57).
+
+### Tests
+
+- **TLS:** CI checks which key exchange group the Transit adapter agrees on, on `net10.0` and `net11.0` with OpenSSL 3.5 (#57).
 
 ## [0.1.0-preview.1] - 2026-12-22
 
