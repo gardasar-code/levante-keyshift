@@ -16,6 +16,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   the previous policy stays, at startup the host stops. Before upgrading, check `Read` too: remove a stale route or return
   its key to `Keys`. The KMS is not called. Your own adapter can take part through the new `IKeyRouteValidator` interface
   (#49, ADR-016).
+- **Breaking, Vault:** two templates in `Keys` that can match the same name are now a startup error, `LKS5420`. Before, the
+  first one in the list was used, so reordering the list changed the key. Before upgrading, find out which entry existing
+  records use: it is the one that came first when they were written. Keep it, and move the records of the other entry to a new
+  `KeyId`. An exact name next to a template is still allowed and takes priority (#51).
 
 ### Documentation
 
