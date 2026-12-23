@@ -21,6 +21,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   records use: it is the one that came first when they were written. Keep it, and move the records of the other entry to a new
   `KeyId`. An exact name next to a template is still allowed and takes priority (#51).
 
+### Fixed
+
+- **Vault:** `Retry-After` with a date is no longer ignored. The SDK waits until that time, and if the wait does not fit into
+  `OperationTimeout`, the operation fails at once without more requests (#52).
+
 ### Documentation
 
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
