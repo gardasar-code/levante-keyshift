@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # CycloneDX SBOM for every built package. Run after dotnet pack: the version is taken from the .nupkg name.
-# Usage: build/sbom.sh <package directory>
+# Usage: build/sbom.sh <package directory> [project, all by default]
 set -euo pipefail
 
 packages="${1:?specify the package directory}"
 mkdir -p "$packages/sbom"
 dotnet tool restore >/dev/null
 
-for project in src/*/*.csproj; do
+for project in src/${2:-*}/*.csproj; do
+  # Keyshift.Vault.StrictTls has no package without PackStrictTls=true.
+  [[ "$(dotnet msbuild "$project" -getProperty:IsPackable)" == true ]] || continue
   id="$(dotnet msbuild "$project" -getProperty:PackageId)"
   package="$(find "$packages" -maxdepth 1 -name "$id.[0-9]*.nupkg" | head -n 1)"
   if [[ -z "$package" ]]; then

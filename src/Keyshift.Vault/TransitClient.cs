@@ -24,16 +24,25 @@ internal sealed class TransitClient : IDisposable
     private readonly VaultTelemetry _telemetry;
     private readonly TimeProvider _timeProvider;
     private readonly string _baseUrl;
+    private readonly string? _host;
 
-    public TransitClient(VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider)
+    public TransitClient(
+        VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider, ITlsConnector? connector = null)
     {
         _options = options;
         _telemetry = telemetry;
         _timeProvider = timeProvider;
         _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider, telemetry);
         _bulkhead = new Bulkhead(options.MaxConcurrency, options.MaxQueueLength);
-        _baseUrl = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/v1/{options.Mount}/";
-        _transport = new TransitTransport(options, telemetry, timeProvider);
+        var authority = options.Address!.GetLeftPart(UriPartial.Authority);
+        if (connector is not null)
+        {
+            _host = options.Address.Authority;
+            authority = GetInternalAuthority(options.Address);
+        }
+
+        _baseUrl = $"{authority}/v1/{options.Mount}/";
+        _transport = new TransitTransport(options, telemetry, timeProvider, connector);
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
@@ -77,6 +86,16 @@ internal sealed class TransitClient : IDisposable
     {
         _transport.Dispose();
         _bulkhead.Dispose();
+    }
+
+    /// <summary>
+    /// For an https address the handler adds the platform TLS, so a connector needs an http one. The host does not exist
+    /// (RFC 6761, section 6.4): a request that bypassed the connector would have nowhere to go in plaintext.
+    /// </summary>
+    private static string GetInternalAuthority(Uri address)
+    {
+        var host = address.HostNameType == UriHostNameType.IPv6 ? "ipv6" : address.IdnHost.TrimEnd('.');
+        return $"http://{host}.invalid:{address.Port.ToString(CultureInfo.InvariantCulture)}";
     }
 
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
@@ -184,7 +203,7 @@ internal sealed class TransitClient : IDisposable
         var status = "canceled";
         try
         {
-            using var message = CreateMessage(operation, keyName, request, token);
+            using var message = CreateMessage(operation, keyName, request, token, cancellationToken);
             using var connections = _transport.Acquire();
             using var response = await connections.Http.SendAsync(message, cancellationToken).ConfigureAwait(false);
             status = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
@@ -203,6 +222,8 @@ internal sealed class TransitClient : IDisposable
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
+            // A connector closes the connection on cancellation, and the handler may report that first.
+            cancellationToken.ThrowIfCancellationRequested();
             status = "connection_error";
             var error = (exception as HttpRequestException)?.HttpRequestError;
             return new Attempt(
@@ -216,7 +237,8 @@ internal sealed class TransitClient : IDisposable
         }
     }
 
-    private HttpRequestMessage CreateMessage(string operation, string keyName, SensitiveBytes request, string token)
+    private HttpRequestMessage CreateMessage(
+        string operation, string keyName, SensitiveBytes request, string token, CancellationToken cancellationToken)
     {
         var message = new HttpRequestMessage(HttpMethod.Post, new Uri($"{_baseUrl}{operation}/{keyName}"))
         {
@@ -229,6 +251,12 @@ internal sealed class TransitClient : IDisposable
         if (_options.Namespace is { } value)
         {
             message.Headers.TryAddWithoutValidation("X-Vault-Namespace", value);
+        }
+
+        if (_host is not null)
+        {
+            message.Headers.Host = _host;
+            message.Options.Set(TransitTransport.RequestCancellation, cancellationToken);
         }
 
         return message;

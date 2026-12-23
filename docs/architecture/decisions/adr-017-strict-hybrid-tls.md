@@ -31,6 +31,8 @@ There is one more limit. For an `https` address `SocketsHttpHandler` always adds
 
 ## Consequences and revisit condition
 
+> 23 December 2026: work on point 2 started at the owner's request ([#59](https://github.com/gardasar-code/levante-keyshift/issues/59), [#60](https://github.com/gardasar-code/levante-keyshift/issues/60)). The package is in the repository and is not released: point 4 still applies.
+
 Until point 2 the SDK does not promise post-quantum protection of the connection. With the package, security fixes of one more TLS stack become our responsibility, and the token and the data key pass through its managed buffers.
 
 A handshake failure must reach `SocketsHttpHandler` as `AuthenticationException`: then the adapter does not retry it.

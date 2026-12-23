@@ -10,6 +10,9 @@ namespace Levante.Keyshift.Vault;
 /// </summary>
 internal sealed class TransitTransport : IDisposable
 {
+    /// <summary>Cancellation of the request that opens a connection. Read only when TLS is not the platform's.</summary>
+    public static readonly HttpRequestOptionsKey<CancellationToken> RequestCancellation = new("keyshift.cancellation");
+
     private const string ReloadKind = "client_certificate";
 
     private readonly Lock _gate = new();
@@ -17,17 +20,20 @@ internal sealed class TransitTransport : IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly VaultTelemetry _telemetry;
     private readonly X509ChainPolicy _serverPolicy;
+    private readonly ITlsConnector? _connector;
     private Connections _current;
     private long _checkedAt;
 
-    public TransitTransport(VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider)
+    public TransitTransport(
+        VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider, ITlsConnector? connector)
     {
         _options = options;
+        _connector = connector;
         _telemetry = telemetry;
         _timeProvider = timeProvider;
         _checkedAt = timeProvider.GetTimestamp();
         _serverPolicy = CreateServerPolicy(options);
-        _current = new Connections(options, _serverPolicy, LoadCertificate(null));
+        _current = CreateConnections(LoadCertificate(null));
     }
 
     public void Dispose()
@@ -62,7 +68,7 @@ internal sealed class TransitTransport : IDisposable
             if (LoadCertificate(_current.Certificate) is { } certificate)
             {
                 var previous = _current;
-                _current = new Connections(_options, _serverPolicy, certificate);
+                _current = CreateConnections(certificate);
                 previous.Dispose();
                 _telemetry.RecordReload(ReloadKind, isApplied: true);
             }
@@ -73,6 +79,58 @@ internal sealed class TransitTransport : IDisposable
             // A pair that stays broken is loaded again and counted on every check.
             _telemetry.RecordReload(ReloadKind, isApplied: false);
         }
+    }
+
+    private Connections CreateConnections(ClientCertificate? certificate)
+    {
+        var tls = new SslClientAuthenticationOptions
+        {
+            CertificateChainPolicy = _serverPolicy,
+            ClientCertificateContext = certificate?.Context,
+        };
+        return new Connections(CreateHandler(tls), certificate);
+    }
+
+    private SocketsHttpHandler CreateHandler(SslClientAuthenticationOptions tls)
+    {
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = _options.MaxConcurrency,
+
+            // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
+            ActivityHeadersPropagator = null,
+        };
+        if (_connector is null)
+        {
+            handler.SslOptions = tls;
+            return handler;
+        }
+
+        // The handler sees an http address here, so a proxy would receive the request in plaintext.
+        handler.UseProxy = false;
+        handler.ConnectTimeout = _options.OperationTimeout;
+        handler.ConnectCallback = (context, cancellationToken) =>
+            ConnectAsync(_connector, tls, context.InitialRequestMessage, cancellationToken);
+        return handler;
+    }
+
+    /// <summary>Always connects to the address from the options, whatever address the handler asks for.</summary>
+    private async ValueTask<Stream> ConnectAsync(
+        ITlsConnector connector,
+        SslClientAuthenticationOptions tls,
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        // The handler lets a connection attempt outlive its request. Here the socket closes together with the request.
+        request.Options.TryGetValue(RequestCancellation, out var requestCancellation);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, requestCancellation);
+        var address = _options.Address!;
+        var connection = await connector.ConnectAsync(address.IdnHost, address.Port, tls, linked.Token).ConfigureAwait(false);
+        _telemetry.RecordTlsGroup(connection.Group);
+        return connection.Stream;
     }
 
     private ClientCertificate? LoadCertificate(ClientCertificate? current) => _options.ClientCertificateFile is { } file
@@ -103,14 +161,13 @@ internal sealed class TransitTransport : IDisposable
     }
 
     /// <summary>HTTP handler with its certificate. The owner holds one lease, each request holds one more.</summary>
-    public sealed class Connections(VaultTransitOptions options, X509ChainPolicy serverPolicy, ClientCertificate? certificate)
-        : IDisposable
+    public sealed class Connections(SocketsHttpHandler handler, ClientCertificate? certificate) : IDisposable
     {
         private int _leases = 1;
 
         public ClientCertificate? Certificate => certificate;
 
-        public HttpMessageInvoker Http { get; } = new(CreateHandler(options, serverPolicy, certificate));
+        public HttpMessageInvoker Http { get; } = new(handler);
 
         public Connections AddLease()
         {
@@ -126,26 +183,6 @@ internal sealed class TransitTransport : IDisposable
                 Http.Dispose();
                 certificate?.Dispose();
             }
-        }
-
-        private static SocketsHttpHandler CreateHandler(
-            VaultTransitOptions options, X509ChainPolicy serverPolicy, ClientCertificate? certificate)
-        {
-            return new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                MaxConnectionsPerServer = options.MaxConcurrency,
-
-                // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
-                ActivityHeadersPropagator = null,
-                SslOptions = new SslClientAuthenticationOptions
-                {
-                    CertificateChainPolicy = serverPolicy,
-                    ClientCertificateContext = certificate?.Context,
-                },
-            };
         }
     }
 }

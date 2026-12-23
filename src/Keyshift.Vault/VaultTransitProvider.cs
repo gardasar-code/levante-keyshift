@@ -14,9 +14,19 @@ internal sealed class VaultTransitProvider
 
     /// <exception cref="OptionsValidationException">The options are invalid.</exception>
     public VaultTransitProvider(
-        string providerId, VaultTransitOptions options, IMeterFactory? meterFactory, TimeProvider timeProvider)
+        string providerId,
+        VaultTransitOptions options,
+        IMeterFactory? meterFactory,
+        TimeProvider timeProvider,
+        ITlsConnector? connector = null)
     {
-        if (VaultTransitOptionsValidator.Validate(options) is { Count: > 0 } errors)
+        var errors = VaultTransitOptionsValidator.Validate(options);
+        if (connector is not null && options.AllowInsecureHttp)
+        {
+            errors.Add("LKS5421: the required TLS mode is not compatible with AllowInsecureHttp.");
+        }
+
+        if (errors.Count > 0)
         {
             throw new OptionsValidationException(providerId, typeof(VaultTransitOptions), errors);
         }
@@ -26,8 +36,9 @@ internal sealed class VaultTransitProvider
             | (options.EnableRewrap ? ProviderCapabilities.Rewrap : ProviderCapabilities.None)
             | (options.Keys.Any(static x => x.ContextBinding) ? ProviderCapabilities.ContextBinding : ProviderCapabilities.None);
         _keys = new TransitKeyMap(options.Keys);
-        _telemetry = new VaultTelemetry(providerId, meterFactory);
-        _client = new TransitClient(options, _telemetry, timeProvider);
+        _telemetry = new VaultTelemetry(
+            providerId, meterFactory, connector?.Mode ?? VaultTelemetry.GetPlatformTlsMode(options.Address!));
+        _client = new TransitClient(options, _telemetry, timeProvider, connector);
     }
 
     public string ProviderId { get; }

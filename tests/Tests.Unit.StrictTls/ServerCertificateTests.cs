@@ -1,0 +1,160 @@
+using System.Net;
+using System.Security.Cryptography.X509Certificates;
+using Levante.Keyshift.Tests.Shared.Vault;
+using Levante.Keyshift.Vault;
+
+namespace Levante.Keyshift.Tests.Unit.StrictTls;
+
+/// <summary>The same checks of the server certificate as with the TLS of the platform (<c>TlsTests</c> of the adapter).</summary>
+public sealed class ServerCertificateTests : IDisposable
+{
+    private readonly TestAuthority _authority = new();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static TheoryData<string> InvalidCertificates => ["other CA", "system trust", "address", "host", "expired", "usage"];
+
+    public void Dispose() => _authority.Dispose();
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Should_Connect_When_Certificate_Is_Issued_By_Configured_Ca(bool isRsa)
+    {
+        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, isRsa: isRsa), NoCheck);
+    }
+
+    [Fact]
+    public async Task Should_Connect_When_Ca_Is_In_System_Trust()
+    {
+        Assert.SkipUnless(
+            OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true",
+            "Not verified on this system: the test adds a CA to the trust store, so it runs only in a container.");
+        using var store = new X509Store(StoreName.Root, StoreLocation.CurrentUser, OpenFlags.ReadWrite);
+        using var root = X509Certificate2.CreateFromPem(_authority.Pem);
+        store.Add(root);
+        try
+        {
+            // .NET looks for changes of the store once in several seconds.
+            await Task.Delay(TimeSpan.FromSeconds(6), Ct);
+            await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback), static x =>
+            {
+                NoCheck(x);
+                x.CaCertificateFile = null;
+            });
+        }
+        finally
+        {
+            store.Remove(root);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidCertificates))]
+    public async Task Should_Refuse_Without_Request_Or_Retry_When_Certificate_Is_Invalid(string reason)
+    {
+        using var other = new TestAuthority();
+        var certificate = reason switch
+        {
+            "other CA" => other.IssuePem(IPAddress.Loopback),
+            "address" => _authority.IssuePem(IPAddress.Parse("192.0.2.1")),
+            "host" => _authority.IssuePem(host: "vault.example.invalid"),
+            "expired" => _authority.IssuePem(IPAddress.Loopback, isExpired: true),
+            "usage" => _authority.IssuePem(IPAddress.Loopback, usage: TestAuthority.ClientUsage),
+            _ => _authority.IssuePem(IPAddress.Loopback),
+        };
+
+        await AssertRefusedAsync(certificate, x =>
+        {
+            NoCheck(x);
+            if (reason == "system trust")
+            {
+                x.CaCertificateFile = null;
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Should_Connect_By_Default_When_Certificate_Is_Not_Revoked()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "macOS checks revocation only through OCSP and does not read CRLs.");
+        await using var web = await UrlServer.StartAsync(Ct);
+        web.Content = _authority.CreateCrl();
+
+        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, crl: web.GetUrl("ca.crl")), Online);
+
+        Assert.Contains("/ca.crl", web.Requests);
+    }
+
+    [Fact]
+    public async Task Should_Refuse_By_Default_When_Certificate_Is_Revoked()
+    {
+        await using var web = await UrlServer.StartAsync(Ct);
+        var certificate = _authority.IssuePem(IPAddress.Loopback, crl: web.GetUrl("ca.crl"));
+        using var revoked = X509Certificate2.CreateFromPem(certificate.Pem);
+        web.Content = _authority.CreateCrl(revoked);
+
+        await AssertRefusedAsync(certificate, Online);
+    }
+
+    [Fact]
+    public async Task Should_Refuse_By_Default_When_Ca_Does_Not_Publish_Revocation_Status()
+    {
+        await AssertRefusedAsync(_authority.IssuePem(IPAddress.Loopback), Online);
+    }
+
+    [Fact]
+    public async Task Should_Connect_When_Server_Sends_Intermediate_Certificate()
+    {
+        using var intermediate = _authority.IssueIntermediate();
+
+        await AssertConnectedAsync(intermediate.IssuePem(IPAddress.Loopback), NoCheck, intermediate.Pem);
+    }
+
+    [Theory]
+    [InlineData(X509RevocationMode.Online)]
+    [InlineData(X509RevocationMode.NoCheck)]
+    public async Task Should_Not_Download_Intermediate_Certificate_When_Server_Does_Not_Send_It(X509RevocationMode mode)
+    {
+        await using var web = await UrlServer.StartAsync(Ct);
+        using var intermediate = _authority.IssueIntermediate();
+        using var certificate = X509Certificate2.CreateFromPem(intermediate.Pem);
+        web.Content = certificate.RawData;
+
+        await AssertRefusedAsync(
+            intermediate.IssuePem(IPAddress.Loopback, web.GetUrl("ca.crl"), web.GetUrl("ca.crt")),
+            x => x.CertificateRevocationMode = mode);
+
+        Assert.Empty(web.Requests);
+    }
+
+    private static void NoCheck(VaultTransitOptions options) => options.CertificateRevocationMode = X509RevocationMode.NoCheck;
+
+    /// <summary>The default of the adapter. The stand itself turns the check off.</summary>
+    private static void Online(VaultTransitOptions options) =>
+        options.CertificateRevocationMode = new VaultTransitOptions().CertificateRevocationMode;
+
+    private async Task AssertConnectedAsync(
+        IssuedCertificate certificate, Action<VaultTransitOptions> configure, params string[] intermediates)
+    {
+        await using var transit = (await FakeTransitServer.StartAsync(Ct)).AddKey(TransitFixture.KeyName);
+        await using var tls = BouncyCastleServer.Start(transit.Address, certificate, intermediates: intermediates);
+        await using var fixture = await StrictStand.StartFixtureAsync(tls.Address, Ct, _authority.Pem, configure);
+
+        await StrictStand.WrapAsync(fixture.Provider, Ct);
+
+        Assert.Single(transit.Requests);
+    }
+
+    private async Task AssertRefusedAsync(IssuedCertificate certificate, Action<VaultTransitOptions> configure)
+    {
+        await using var transit = (await FakeTransitServer.StartAsync(Ct)).AddKey(TransitFixture.KeyName);
+        await using var tls = BouncyCastleServer.Start(transit.Address, certificate);
+        await using var fixture = await StrictStand.StartFixtureAsync(tls.Address, Ct, _authority.Pem, configure);
+
+        await StrictStand.AssertRefusedAsync(fixture.Provider, Ct);
+
+        Assert.Empty(transit.Requests);
+        Assert.Equal(1, tls.Connections);
+    }
+}

@@ -20,6 +20,7 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 | `keyshift.vault.retries` | Счётчик | `provider.id`, `operation`, `reason`: `backoff`, `token_refresh` |
 | `keyshift.vault.overloads` | Счётчик | `provider.id` |
 | `keyshift.vault.reloads` | Счётчик | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
+| `keyshift.vault.tls.info` | Gauge, всегда 1 | `provider.id`, `tls.mode`: `system_default`, `require_x25519mlkem768`, `none`; `tls.group` |
 
 `route` равен `write`, если запись уже на текущем маршруте, и `read`, если ещё нет. Число
 измерений с `operation="decrypt"` и `route="read"` показывает, сколько чтений остаётся на старом KMS. Записи, которые никто
@@ -34,6 +35,10 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 
 `keyshift.vault.retries` считает повторные запросы. `backoff` — повтор после временного сбоя, их число ограничивает
 `MaxRetries`. `token_refresh` — один повтор после 403, если в файле уже новый токен; `MaxRetries` его не ограничивает.
+
+`keyshift.vault.tls.info` показывает запрошенный режим TLS каждого провайдера и группу обмена ключами его последнего соединения.
+`tls.group` равен `unknown` до первого соединения, а с `system_default` — всегда: .NET группу не показывает. `none` — провайдер
+с адресом `http`.
 
 `keyshift.vault.reloads` считает перезагрузки файлов клиентского сертификата и токена. `failed` — файлов нет, они испорчены
 или не подходят друг другу, и работает прежний сертификат или токен. Первая загрузка и файлы без изменений не считаются.

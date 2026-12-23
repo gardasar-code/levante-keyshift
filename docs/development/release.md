@@ -62,6 +62,27 @@ publication or GitHub Release.
   Verification: `gh attestation verify Levante.Keyshift.0.1.0.nupkg --repo gardasar-code/levante-keyshift`.
 - **Signature.** nuget.org adds a repository signature to every package. There is no author signature.
 
+## Bouncy Castle
+
+Only `Levante.Keyshift.Vault.StrictTls` depends on `BouncyCastle.Cryptography`: MIT licence, no dependencies of its own. The
+package is **not released** ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md)): `dotnet pack` creates it only
+with `PackStrictTls=true`, and a package test fails if it appears among the released ones. To see the package and its SBOM:
+
+```bash
+PackStrictTls=true dotnet pack src/Keyshift.Vault.StrictTls -c Release -o artifacts/strict-tls
+PackStrictTls=true build/sbom.sh artifacts/strict-tls Keyshift.Vault.StrictTls
+```
+
+How to update the library:
+
+1. NuGetAudit fails the build when a vulnerability is published, and Dependabot opens a separate PR for each new version. A fix
+   of TLS, X.509, ML-KEM or X25519 is merged first; once the package is released, it also needs a release of our own.
+2. Read the [release notes](https://www.bouncycastle.org/download/bouncy-castle-c/#release-notes), first of all about TLS. Take
+   only stable versions.
+3. Change the version in `Directory.Packages.props` and run `dotnet restore`: the lock files change too.
+4. Run the tests of the package and `tests/Tests.Unit.Vault/tls-groups.sh`. They check what the client offers, the refusals and
+   the connection to OpenSSL.
+
 ## Publishing without keys
 
 nuget.org accepts packages via Trusted Publishing: `NuGet/login` exchanges the run's OIDC token for a key that lives

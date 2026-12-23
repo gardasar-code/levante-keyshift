@@ -18,14 +18,18 @@ internal sealed class VaultTelemetry : IDisposable
     /// </summary>
     internal const string SdkSourceName = "Levante.Keyshift";
 
+    private const string UnknownTlsGroup = "unknown";
+    private const string SystemDefaultTlsMode = "system_default";
+
     private readonly Meter? _ownedMeter;
     private readonly Histogram<double> _duration;
     private readonly Counter<long> _retries;
     private readonly Counter<long> _overloads;
     private readonly Counter<long> _reloads;
     private readonly KeyValuePair<string, object?> _provider;
+    private volatile string _tlsGroup = UnknownTlsGroup;
 
-    public VaultTelemetry(string providerId, IMeterFactory? factory)
+    public VaultTelemetry(string providerId, IMeterFactory? factory, string tlsMode = SystemDefaultTlsMode)
     {
         _provider = new KeyValuePair<string, object?>("provider.id", providerId);
         _ownedMeter = factory is null ? new Meter(VaultTransitDiagnostics.MeterName) : null;
@@ -44,7 +48,15 @@ internal sealed class VaultTelemetry : IDisposable
             "keyshift.vault.overloads", unit: "{operation}", description: "Operations rejected by the local queue.");
         _reloads = meter.CreateCounter<long>(
             "keyshift.vault.reloads", unit: "{reload}", description: "Reloads of changed client certificate and token files.");
+        meter.CreateObservableGauge(
+            "keyshift.vault.tls.info",
+            () => new Measurement<int>(1, _provider, new("tls.mode", tlsMode), new("tls.group", _tlsGroup)),
+            unit: "{provider}",
+            description: "Always 1. The attributes are the TLS mode and the key exchange group of the latest connection.");
     }
+
+    /// <summary>Mode of a provider that uses the TLS of the platform. .NET does not show its group.</summary>
+    public static string GetPlatformTlsMode(Uri address) => address.Scheme == Uri.UriSchemeHttps ? SystemDefaultTlsMode : "none";
 
     /// <param name="operation">encrypt, decrypt or rewrap.</param>
     /// <param name="status">HTTP status code, <c>timeout</c>, <c>canceled</c> or <c>connection_error</c>.</param>
@@ -56,6 +68,9 @@ internal sealed class VaultTelemetry : IDisposable
     /// <param name="reason"><c>backoff</c> or <c>token_refresh</c>.</param>
     public void RecordRetry(string operation, string reason) =>
         _retries.Add(1, _provider, new("operation", operation), new("reason", reason));
+
+    /// <param name="group">Group of a new connection.</param>
+    public void RecordTlsGroup(string group) => _tlsGroup = group;
 
     public void RecordOverload() => _overloads.Add(1, _provider);
 

@@ -112,7 +112,7 @@ form:
 
 ### Post-quantum key exchange
 
-The SDK does not choose the key exchange group and does not see which one was agreed: .NET has no API for this. The group
+By default the SDK does not choose the key exchange group and does not see which one was agreed: .NET has no API for this. The group
 depends on the platform and the server. If either side lacks the hybrid group `X25519MLKEM768`, the connection silently uses an
 ordinary one.
 
@@ -139,7 +139,7 @@ openssl s_client -connect vault.example.invalid:8200 -brief < /dev/null
 
 #### Requiring the group on Linux
 
-Only the platform can require the group. Put this into a file, for example `/etc/keyshift/openssl.cnf`, and set
+This way the platform requires the group. Put this into a file, for example `/etc/keyshift/openssl.cnf`, and set
 `OPENSSL_CONF=/etc/keyshift/openssl.cnf` for the application process:
 
 ```ini
@@ -165,9 +165,40 @@ Then a server without the group is refused with `ProviderUnavailable` before the
 - So check the result: point the application at a test server without the group and make sure that it is refused.
 - The setting applies to every TLS connection of the process, both outgoing and incoming: databases, other services, its own
   HTTPS endpoint. Each peer must support the group.
-  There is no setting for one provider ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md)).
+  For one provider see [below](#requiring-the-group-for-one-provider).
 - The file is used instead of the system `openssl.cnf`. If your image changes the system file, copy those settings.
 - If TLS ends at a proxy or a load balancer, the group is agreed separately on each leg. Check the leg from the proxy to the KMS too.
+
+#### Requiring the group for one provider
+
+**Experimental and not released:** the package `Levante.Keyshift.Vault.StrictTls` is only in the repository
+([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md)). It replaces the TLS of one provider with
+`BouncyCastle.Cryptography`. The TLS mode is the last argument of the registration:
+
+```csharp
+#pragma warning disable LKS9001 // The API is experimental.
+services.AddKeyshiftVaultTransit("vault-a", options => { /* as usual */ }, VaultTlsMode.RequireX25519MLKEM768);
+```
+
+The connection uses TLS 1.3 with `X25519MLKEM768` or does not open. A server without the group is refused with
+`ProviderUnavailable` before the token is sent, and the attempt is not repeated. There is no fallback. Other providers and other
+connections of the process do not change. `VaultTlsMode.SystemDefault` is the usual TLS of the platform.
+
+The options and the checks of the server stay the same: CA file or system trust, host name, purpose, revocation, client
+certificate and replacement of its files. The differences:
+
+- **Only HTTPS.** With `AllowInsecureHttp = true` the provider reports `LKS5421` and does not start.
+- **The system proxy is not used.** The application must reach the server directly.
+- **HTTP/1.1 only.** Parallel requests open up to `MaxConcurrency` connections instead of one HTTP/2 connection.
+- **Certificates with ECDSA or RSA keys only.** This applies to the server and the client.
+- **OCSP stapling is not used.** On Linux .NET accepts a revocation status that the server sends itself. In this mode the
+  application must reach the CRL or OCSP address of the CA, otherwise the connection is refused.
+- **Metrics and traces of `System.Net.Http` show the host with the suffix `.invalid`** and the scheme `http`. This is an address
+  inside the process: such a name does not resolve, so a request cannot leave past the TLS. The server receives the real host name.
+- **One more TLS implementation.** Its updates are separate from the updates of the system. The token and the data key also pass
+  through its memory, which is not cleared.
+
+The metric `keyshift.vault.tls.info` shows the mode and the negotiated group ([Telemetry](../reference/telemetry.md)).
 
 What this protects and what it does not is described in [Security](security.md#post-quantum-status).
 
