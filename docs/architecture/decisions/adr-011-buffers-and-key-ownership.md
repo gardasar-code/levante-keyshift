@@ -12,7 +12,7 @@ The hot path writes to `IBufferWriter<byte>`; decryption returns a `SensitiveBuf
 
 `SensitiveBuffer` uses its own array, not `ArrayPool`: otherwise a slice kept after dispose would show someone else's data.
 
-The algorithm registry is closed. A public SPI will be opened together with a second algorithm in a separate ADR.
+The algorithm registry is closed. The second algorithm was added without a public SPI: [ADR-019](adr-019-second-data-cipher.md).
 
 ## Consequences and revisit condition
 

@@ -1,4 +1,5 @@
 using Levante.Keyshift.Format;
+using Levante.Keyshift.Policies;
 using Levante.Keyshift.Testing;
 using Levante.Keyshift.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,7 @@ public sealed class DataAlgorithmTests : IDisposable
 
     private static readonly byte[] Plaintext = [.. Enumerable.Range(0, 300).Select(static x => (byte)x)];
 
-    private readonly RecordingProvider _a = new(new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key));
+    private RecordingProvider _a = new(new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key));
     private readonly RecordingProvider _b = new(new InMemoryKeyWrappingProvider("kms-b").AddKey(TestKeyshift.Key));
     private readonly List<ServiceProvider> _services = [];
 
@@ -54,19 +55,31 @@ public sealed class DataAlgorithmTests : IDisposable
         }
     }
 
-    /// <summary>The number is not secret and can be changed in storage, so another cipher must not be tried with this key.</summary>
-    [Fact]
-    public async Task Should_Refuse_Record_When_Its_Algorithm_Number_Is_Replaced()
+    /// <summary>
+    /// The number is not secret and can be changed in storage. With a binding the KMS refuses first, without it the commitment does.
+    /// </summary>
+    [Theory]
+    [InlineData(ChaCha, Aes, true, KeyshiftErrorCode.ProviderRejected)]
+    [InlineData(Aes, ChaCha, true, KeyshiftErrorCode.ProviderRejected)]
+    [InlineData(ChaCha, Aes, false, KeyshiftErrorCode.AuthenticationFailed)]
+    [InlineData(Aes, ChaCha, false, KeyshiftErrorCode.AuthenticationFailed)]
+    public async Task Should_Refuse_Record_When_Its_Algorithm_Number_Is_Replaced(
+        int from, int to, bool hasBinding, KeyshiftErrorCode expected)
     {
-        var sdk = Create(("kms-a", ChaCha), ("kms-a", Aes));
+        if (!hasBinding)
+        {
+            _a = new RecordingProvider(_a) { Capabilities = ProviderCapabilities.None };
+        }
+
+        var sdk = Create(("kms-a", from), ("kms-a", to));
         var envelope = await sdk.Encryptor.EncryptAsync(Plaintext, Context, Ct);
-        Assert.Equal((2 << 3, ChaCha), (envelope[6], envelope[7]));
+        Assert.Equal((2 << 3, from), (envelope[6], envelope[7]));
 
-        envelope[7] = Aes;
+        envelope[7] = (byte)to;
 
-        // The KMS refuses first: the number is a part of the binding of the wrapped key.
-        var error = await Assert.ThrowsAnyAsync<KeyshiftException>(() => ReadAsync(sdk, envelope));
-        Assert.Equal(KeyshiftErrorCode.ProviderRejected, error.Code);
+        var read = await Assert.ThrowsAnyAsync<KeyshiftException>(() => ReadAsync(sdk, envelope));
+        var moved = await Assert.ThrowsAnyAsync<KeyshiftException>(() => sdk.Migrator.MigrateAsync(envelope, Context, Ct));
+        Assert.Equal((expected, expected), (read.Code, moved.Code));
     }
 
     [Fact]
@@ -183,6 +196,72 @@ public sealed class DataAlgorithmTests : IDisposable
         Assert.Equal(Plaintext, await ReadAsync(sdk, original));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Should_Zero_Keys_When_Reencryption_Is_Canceled(int step)
+    {
+        var original = await Create(("kms-a", Aes)).Encryptor.EncryptAsync(Plaintext, Context, Ct);
+        var sdk = Create(("kms-b", ChaCha), ("kms-a", Aes));
+        foreach (var isBatch in new[] { false, true })
+        {
+            using var source = new CancellationTokenSource();
+            var calls = 0;
+            _b.Before = ct =>
+            {
+                if (++calls == step)
+                {
+                    source.Cancel();
+                    ct.ThrowIfCancellationRequested();
+                }
+
+                return Task.CompletedTask;
+            };
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => isBatch
+                ? sdk.Migrator.MigrateBatchAsync([new EnvelopeBatchItem(original, Context)], source.Token)
+                : sdk.Migrator.MigrateAsync(original, Context, source.Token));
+
+            Assert.Equal(step, calls);
+            Assert.False(_a.LastKey!.HasValue);
+            Assert.False(_b.LastKey!.HasValue);
+            Assert.All(_a.BatchKeys.Concat(_b.BatchKeys), static x => Assert.False(x.HasValue));
+        }
+    }
+
+    /// <summary>Single migration and batches use the same entry, so this covers both.</summary>
+    [Theory]
+    [InlineData("finish")]
+    [InlineData("fail")]
+    [InlineData("dispose")]
+    public async Task Should_Zero_Plaintext_When_Reencryption_Ends(string end)
+    {
+        var original = await Create(("kms-a", Aes)).Encryptor.EncryptAsync(Plaintext, Context, Ct);
+        using var entry = new BatchEntry(new EnvelopeBatchItem(original, Context));
+        entry.Prepare(PolicySnapshot.TryCreate(CreateOptions([("kms-b", ChaCha), ("kms-a", Aes)]), [_a, _b], out _)!);
+        entry.Key = await ProviderCalls.UnwrapAsync(entry.Source!, entry.WrappedKey, entry.AssociatedData, Ct);
+        entry.StartReencryption();
+        var memory = entry.Plaintext!.Memory;
+        Assert.Equal(Plaintext, memory.ToArray());
+
+        switch (end)
+        {
+            case "finish":
+                entry.NewWrappedKey = new byte[40];
+                entry.FinishReencryption();
+                break;
+            case "fail":
+                entry.Fail(new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "disabled."));
+                break;
+            default:
+                entry.Dispose();
+                break;
+        }
+
+        Assert.All(memory.ToArray(), static x => Assert.Equal(0, x));
+        Assert.False(entry.Key.HasValue);
+    }
+
     private static async Task<byte[]> ReadAsync(Sdk sdk, ReadOnlyMemory<byte> envelope)
     {
         using var plaintext = await sdk.Encryptor.DecryptAsync(envelope, Context, Ct);
@@ -192,12 +271,7 @@ public sealed class DataAlgorithmTests : IDisposable
     /// <summary>The first route is for writing, the rest are only for reading.</summary>
     private Sdk Create(params (string ProviderId, int AlgorithmId)[] routes)
     {
-        var policy = new PolicyOptions { Purpose = TestKeyshift.Purpose, Write = CreateRoute(routes[0]) };
-        foreach (var route in routes.Skip(1))
-        {
-            policy.Read.Add(CreateRoute(route));
-        }
-
+        var policy = CreateOptions(routes).Policies[0];
         var services = new ServiceCollection()
             .AddSingleton<IKeyWrappingProvider>(_a)
             .AddSingleton<IKeyWrappingProvider>(_b)
@@ -205,6 +279,17 @@ public sealed class DataAlgorithmTests : IDisposable
             .BuildServiceProvider();
         _services.Add(services);
         return new Sdk(services.GetRequiredService<IEnvelopeEncryptor>(), services.GetRequiredService<IEnvelopeMigrator>());
+    }
+
+    private static KeyshiftOptions CreateOptions((string ProviderId, int AlgorithmId)[] routes)
+    {
+        var policy = new PolicyOptions { Purpose = TestKeyshift.Purpose, Write = CreateRoute(routes[0]) };
+        foreach (var route in routes.Skip(1))
+        {
+            policy.Read.Add(CreateRoute(route));
+        }
+
+        return new KeyshiftOptions { Policies = { policy } };
     }
 
     private static RouteOptions CreateRoute((string ProviderId, int AlgorithmId) route) =>

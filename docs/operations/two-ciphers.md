@@ -74,5 +74,5 @@ and encrypt the result again.
 ## Limits
 
 - ChaCha20-Poly1305 is not approved by NIST. If you must use only FIPS-approved algorithms, keep AES.
-- The platform must support it: .NET needs Windows 10 build 20142 or Windows Server 2022 and newer, or OpenSSL on Linux. If it does not, the
-  application does not start (`LKS5216`).
+- The platform must support it: Windows 11 or Windows Server 2022 and newer, Linux with OpenSSL 1.1.0 and newer, or macOS. If the cipher
+  does not work there, for example because OpenSSL is in FIPS mode, the application does not start (`LKS5216`).
