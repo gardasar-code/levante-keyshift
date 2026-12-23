@@ -46,6 +46,8 @@
           name: "ADR-018. Batch operations"
         - href: ../../docs/architecture/decisions/adr-019-second-data-cipher.md
           name: "ADR-019. Second data cipher"
+        - href: ../../docs/architecture/decisions/adr-020-archive-for-recipient.md
+          name: "ADR-020. Archives for a recipient without access to the KMS"
 - name: Reference
   expanded: true
   items:
