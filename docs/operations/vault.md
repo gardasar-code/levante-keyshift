@@ -206,9 +206,9 @@ Where it is checked, on 23 December 2026, with .NET 10.0.16 and 11.0.1:
 
 | Platform | Result |
 |---|---|
-| Ubuntu 26.04 in a container, arm64, OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
+| Ubuntu 26.04 in a container, x64 (CI) and arm64, OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
 | macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, a CA added to the system trust, OpenSSL as the server |
-| Windows; Linux on x64; Linux with an older OpenSSL | **Not verified.** The tests are part of CI on Windows, Linux and macOS, a platform is supported only after they pass there |
+| Windows; Linux with an older OpenSSL | **Not verified.** The tests are part of CI on Windows, Linux and macOS, a platform is supported only after they pass there |
 
 HashiCorp Vault 2.2.2 and OpenBao 2.7.4 accept the connection, also with a client certificate.
 
