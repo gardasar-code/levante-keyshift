@@ -481,11 +481,12 @@ function landing(page) {
   const talk = v => { tls = v; tap.className = 'b ' + (v === 'old' ? 'bad' : 'good'); say(pq, ...tlsWords[v], v === 'old'); wire.draw(); };
   pick(pq, talk); talk('old');
 
-  const swap = part('swap'), id = swap.querySelector('em'); let target = 'a';
+  const swap = part('swap'), ids = [...swap.querySelectorAll('em')]; let target = 'a';
   const fork = scene(swap.querySelector('.scene'), g => {
     ['a', 'b'].forEach(k => { const p = g.path('k', k), on = k === target, color = k === 'a' ? KMS : TEAL; g.line(p, on ? color : undefined, on); if (on) for (let i = 0; i < 2; i++) g.key(...p.at((g.time * 0.4 + i / 2) % 1), KEY, color); });
   });
-  const turn = v => { target = v; id.style.setProperty('--k', v === 'a' ? KMS : '#00806c'); scramble(id, v === 'a' ? '"vault-a"' : '"openbao-b"'); fork.draw(); };
+  // The write route comes first, the other provider stays readable.
+  const turn = v => { target = v; ids.forEach((id, i) => { const a = (v === 'a') === !i; id.style.setProperty('--k', a ? KMS : '#00806c'); scramble(id, a ? '"vault-a"' : '"openbao-b"'); }); fork.draw(); };
   pick(swap, turn); turn('a');
 
   // The big rings.
