@@ -63,77 +63,79 @@ although `MaxConcurrency` is 64. The server saturation point was **not found**.
 
 ## One batch or many calls
 
-Reading a record takes one KMS call, moving it to another KMS takes three: unwrap, wrap, and unwrap to verify. Transit can also take
-many records in one request (`batch_input`). **The SDK does not do this.** A prototype in `Tests.Benchmarks` shows what it would give.
-[Raw results](../../tests/Tests.Benchmarks/results/2026-12-23-batch.txt).
+Reading a record takes one KMS call, moving it to another KMS takes three: unwrap, wrap, and unwrap to verify.
+`DecryptBatchAsync` and `MigrateBatchAsync` send the same steps for up to 128 records in one request each.
+[Raw results](../../tests/Tests.Benchmarks/results/2026-12-23-batch-sdk.txt).
 
-- A caller has a group of records and waits for all of them before the next group. The prototype sends one request per step for the
-  group. The SDK makes a separate call for each record, up to 64 at once for all callers.
-- Both sides use the same core, TLS, HTTP/2 and connection settings, and records of 4 KiB. The source is OpenBao 2.7.4, the target is
-  Vault 2.2.2. Reading uses Vault.
+- A caller has a group of records and waits for all of them before the next group. A batch is one request per step for the group.
+  Single operations are a separate call for each record, up to 64 at once for all callers.
+- TLS, HTTP/2, records of 4 KiB, all with the same KMS and key. The source is OpenBao 2.7.4, the target is Vault 2.2.2. Reading uses
+  Vault.
 - The delay is added to the network of the servers and does not limit throughput. The header shows the measured round trip.
-- The median of six passes: three on .NET 10 and three on .NET 11. No stable difference between the frameworks was seen. Load average
-  9–30. In some rows single passes differ by up to three times or more, so treat a gain below ×1.5 as no difference.
+- The median of six passes: three on .NET 10 and three on .NET 11. Load average 6–21. Without added delay single passes of a few
+  rows differ by 4–6 times, so treat a gain below ×1.5 as no difference.
 
 **Reading, records per second**
 
-| Records in a group | Callers | 0.2 ms, single | 0.2 ms, batch | 3 ms, single | 3 ms, batch | 12 ms, single | 12 ms, batch |
+| Records in a group | Callers | 0.2 ms, single | 0.2 ms, batch | 5 ms, single | 5 ms, batch | 12 ms, single | 12 ms, batch |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 2,900 | 3,300 (×1.2) | 310 | 330 (×1.1) | 84 | 83 (×1.0) |
-| 1 | 8 | 8,800 | 8,600 (×1.0) | 2,400 | 2,300 (×0.9) | 630 | 640 (×1.0) |
-| 8 | 1 | 7,900 | 21,000 (×2.6) | 2,000 | 2,300 (×1.1) | 600 | 580 (×1.0) |
-| 8 | 8 | 14,000 | 58,000 (×4.3) | 7,500 | 15,000 (×2.0) | 4,200 | 4,900 (×1.2) |
-| 32 | 1 | 12,000 | 63,000 (×5.3) | 4,300 | 9,800 (×2.3) | 1,900 | 2,500 (×1.3) |
-| 32 | 8 | 13,000 | 130,000 (×10) | 13,000 | 67,000 (×5.3) | 4,800 | 19,000 (×4.0) |
-| 128 | 1 | 13,000 | 100,000 (×7.5) | 9,700 | 28,000 (×2.9) | 3,900 | 9,200 (×2.3) |
-| 128 | 8 | 13,000 | 200,000 (×16) | 11,000 | 150,000 (×14) | 4,800 | 57,000 (×12) |
+| 1 | 1 | 2,500 | 2,400 (×1.0) | 190 | 190 (×1.0) | 83 | 83 (×1.0) |
+| 1 | 8 | 7,800 | 7,900 (×1.0) | 1,400 | 1,400 (×1.0) | 660 | 640 (×1.0) |
+| 8 | 1 | 7,300 | 19,000 (×2.6) | 1,400 | 1,500 (×1.0) | 650 | 670 (×1.0) |
+| 8 | 8 | 12,000 | 52,000 (×4.4) | 8,100 | 11,000 (×1.3) | 4,400 | 5,200 (×1.2) |
+| 32 | 1 | 10,000 | 50,000 (×4.8) | 3,900 | 5,900 (×1.5) | 2,300 | 2,600 (×1.1) |
+| 32 | 8 | 13,000 | 120,000 (×9.9) | 9,500 | 39,000 (×4.2) | 4,800 | 20,000 (×4.1) |
+| 128 | 1 | 12,000 | 74,000 (×6.0) | 7,600 | 20,000 (×2.6) | 4,100 | 9,600 (×2.4) |
+| 128 | 8 | 13,000 | 190,000 (×15) | 9,600 | 120,000 (×12) | 4,900 | 67,000 (×14) |
 
 **Moving to another KMS, records per second**
 
-| Records in a group | Callers | 0.2 ms, single | 0.2 ms, batch | 3 ms, single | 3 ms, batch | 12 ms, single | 12 ms, batch |
+| Records in a group | Callers | 0.2 ms, single | 0.2 ms, batch | 5 ms, single | 5 ms, batch | 12 ms, single | 12 ms, batch |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 1,100 | 1,200 (×1.1) | 97 | 100 (×1.0) | 27 | 28 (×1.0) |
-| 1 | 8 | 3,400 | 3,500 (×1.0) | 780 | 690 (×0.9) | 210 | 210 (×1.0) |
-| 8 | 1 | 2,900 | 6,500 (×2.3) | 630 | 740 (×1.2) | 200 | 200 (×1.0) |
-| 8 | 8 | 6,000 | 23,000 (×3.8) | 4,000 | 6,200 (×1.6) | 1,500 | 1,600 (×1.1) |
-| 32 | 1 | 4,600 | 19,000 (×4.1) | 1,900 | 2,600 (×1.4) | 730 | 820 (×1.1) |
-| 32 | 8 | 6,300 | 54,000 (×8.7) | 4,000 | 22,000 (×5.6) | 1,600 | 6,500 (×4.0) |
-| 128 | 1 | 5,600 | 38,000 (×6.8) | 3,900 | 8,800 (×2.3) | 1,400 | 3,200 (×2.2) |
-| 128 | 8 | 6,300 | 75,000 (×12) | 5,100 | 57,000 (×11) | 1,700 | 23,000 (×13) |
+| 1 | 1 | 900 | 870 (×1.0) | 63 | 63 (×1.0) | 28 | 27 (×1.0) |
+| 1 | 8 | 3,100 | 2,700 (×0.9) | 480 | 520 (×1.1) | 220 | 220 (×1.0) |
+| 8 | 1 | 2,300 | 5,600 (×2.4) | 450 | 500 (×1.1) | 220 | 220 (×1.0) |
+| 8 | 8 | 5,400 | 21,000 (×3.9) | 3,100 | 3,800 (×1.2) | 1,500 | 1,700 (×1.1) |
+| 32 | 1 | 4,400 | 19,000 (×4.3) | 1,500 | 1,900 (×1.3) | 760 | 860 (×1.1) |
+| 32 | 8 | 5,900 | 47,000 (×8.0) | 3,600 | 14,000 (×3.9) | 1,700 | 6,500 (×3.9) |
+| 128 | 1 | 4,800 | 30,000 (×6.3) | 2,800 | 6,800 (×2.4) | 1,500 | 3,200 (×2.1) |
+| 128 | 8 | 5,600 | 84,000 (×15) | 3,600 | 47,000 (×13) | 1,700 | 24,000 (×15) |
 
 Requests and memory of the client do not depend on the delay:
 
 | Records in a group | Requests per record: reading | Requests per record: moving | KiB per record: reading | KiB per record: moving |
 |---:|---:|---:|---:|---:|
 | Single calls | 1 | 3 | 13 | 34 |
-| 1 | 1 | 3 | 17 | 44 |
-| 8 | 0.125 | 0.375 | 7.6 | 18 |
-| 32 | 0.031 | 0.094 | 6.6 | 16 |
-| 128 | 0.008 | 0.023 | 6.8 | 16 |
+| 1 | 1 | 3 | 16 | 39 |
+| 8 | 0.125 | 0.375 | 7.2 | 16 |
+| 32 | 0.031 | 0.094 | 6.2 | 14 |
+| 128 | 0.008 | 0.023 | 7.0 | 15 |
 
 What limits the single calls, 8 callers with 128 records each, records per second:
 
-| Calls | Reading, 0.2 ms | Reading, 3 ms | Reading, 12 ms | Moving, 0.2 ms | Moving, 3 ms | Moving, 12 ms |
+| Calls | Reading, 0.2 ms | Reading, 5 ms | Reading, 12 ms | Moving, 0.2 ms | Moving, 5 ms | Moving, 12 ms |
 |---|---:|---:|---:|---:|---:|---:|
-| SDK, up to 64 calls at once (the default) | 13,000 | 11,000 | 4,800 | 6,300 | 5,100 | 1,700 |
-| SDK, `MaxConcurrency = 256` | 14,000 | 13,000 | 9,700 | 6,200 | 5,400 | 5,500 |
-| Prototype, up to 64 calls over HTTP/1.1, a connection for each | 27,000 | 23,000 | 4,200 | 9,700 | 5,200 | 1,600 |
-| Prototype, batches | 200,000 | 150,000 | 57,000 | 75,000 | 57,000 | 23,000 |
+| Single, up to 64 at once (the default) | 13,000 | 9,600 | 4,900 | 5,600 | 3,600 | 1,700 |
+| Single, `MaxConcurrency = 256` | 13,000 | 13,000 | 12,000 | 6,100 | 5,800 | 5,400 |
+| Batches | 190,000 | 120,000 | 67,000 | 84,000 | 47,000 | 24,000 |
 
-- With a short round trip, the limit is the single HTTP/2 connection: raising `MaxConcurrency` gives nothing, separate connections give
-  about twice as much for reading.
-- With a long round trip, the limit is `MaxConcurrency`: 64 calls per round trip. Raising it to 256 gives 2–3 times more without batches.
+- With a short round trip, the limit is the single HTTP/2 connection: raising `MaxConcurrency` gives nothing. In the
+  [test of the prototype](../../tests/Tests.Benchmarks/results/2026-12-23-batch.txt) separate connections gave about twice as much for reading.
+- With a long round trip, the limit is `MaxConcurrency`: 64 calls per round trip. At 12 ms, raising it to 256 gives 2–3 times more
+  without batches.
 
-**Reading.** For one record there is no gain. With the same 64 records in progress (8 callers with 8 records) a batch is 4.3 times faster
-at 0.2 ms, 2 times at 3 ms and about the same at 12 ms. For 8 callers the gain is 4–10 times with 32 records
-and 12–16 times with 128; for one caller at 12 ms it is 1.3 and 2.3 times. Then a batch also has more records in progress than 64 single calls can have.
-Memory per record is halved from 8 records on.
+**Reading.** For one record there is no gain. With the same 64 records in progress (8 callers with 8 records) a batch is 4.4 times
+faster at 0.2 ms, and about the same at 5 and 12 ms. For 8 callers the gain is 4–10 times with 32 records and 12–15 times with 128;
+for one caller at 12 ms it is 1.1 and 2.4 times. Then a batch also has more records in progress than 64 single calls can have.
+Memory per record is about half from 8 records on.
 
-**Moving to another KMS.** The picture is the same: no gain for one record; for 8 callers with 8 records 3.8, 1.6 and 1.1 times; 4–9 times
-with 32 records, 11–13 times with 128. One caller at 12 ms gains 1.1 and 2.2 times. For scale: at 12 ms a million records take about 10 minutes with single calls, 3 minutes with
-`MaxConcurrency = 256` and 45 seconds in batches of 128, if the KMS is the only limit.
+**Moving to another KMS.** The picture is the same: no gain for one record; for 8 callers with 8 records 3.9, 1.2 and 1.1 times; 4–8
+times with 32 records, 13–15 times with 128. One caller at 12 ms gains 1.1 and 2.1 times. For scale: at 12 ms a million records take
+about 10 minutes with single calls, 3 minutes with `MaxConcurrency = 256` and 40 seconds in batches of 128 from 8 callers, if the KMS
+is the only limit.
 
-Not measured: a server with storage and an audit log, other clients on the same server, and batches where some records fail.
+Not measured: a server with storage and an audit log, other clients on the same server, records of different keys in one batch, and
+batches where some records fail.
 
 ## Reproduce
 
