@@ -16,7 +16,7 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 | `keyshift.migrations` | Счётчик | `action`: `unchanged`, `rewrapped`, `reencrypted` |
 | `keyshift.policy.reloads` | Счётчик | `outcome`: `applied`, `rejected` |
 | `keyshift.vault.request.duration` | Гистограмма, с | `provider.id`, `operation`, `status` |
-| `keyshift.vault.retries` | Счётчик | `provider.id`, `operation` |
+| `keyshift.vault.retries` | Счётчик | `provider.id`, `operation`, `reason`: `backoff`, `token_refresh` |
 | `keyshift.vault.overloads` | Счётчик | `provider.id` |
 | `keyshift.vault.reloads` | Счётчик | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
 
@@ -24,6 +24,9 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 измерений с `operation="decrypt"` и `route="read"` показывает, сколько чтений остаётся на старом KMS. Записи, которые никто
 не читает, в нём не видны, поэтому для [завершения миграции](../operations/migration.ru.md#закончена-ли-миграция) его
 недостаточно.
+
+`keyshift.vault.retries` считает повторные запросы. `backoff` — повтор после временного сбоя, их число ограничивает
+`MaxRetries`. `token_refresh` — один повтор после 403, если в файле уже новый токен; `MaxRetries` его не ограничивает.
 
 `keyshift.vault.reloads` считает перезагрузки файлов клиентского сертификата и токена. `failed` — файлов нет, они испорчены
 или не подходят друг другу, и работает прежний сертификат или токен. Первая загрузка и файлы без изменений не считаются.

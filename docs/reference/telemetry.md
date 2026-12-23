@@ -16,7 +16,7 @@ The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 | `keyshift.migrations` | Counter | `action`: `unchanged`, `rewrapped`, `reencrypted` |
 | `keyshift.policy.reloads` | Counter | `outcome`: `applied`, `rejected` |
 | `keyshift.vault.request.duration` | Histogram, s | `provider.id`, `operation`, `status` |
-| `keyshift.vault.retries` | Counter | `provider.id`, `operation` |
+| `keyshift.vault.retries` | Counter | `provider.id`, `operation`, `reason`: `backoff`, `token_refresh` |
 | `keyshift.vault.overloads` | Counter | `provider.id` |
 | `keyshift.vault.reloads` | Counter | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
 
@@ -24,6 +24,9 @@ The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 measurements with `operation="decrypt"` and `route="read"` shows how many reads still go to the old KMS. It does not show
 records that nobody reads, so it is not enough to
 [finish a migration](../operations/migration.md#is-the-migration-finished).
+
+`keyshift.vault.retries` counts repeated requests. `backoff` is a retry after a temporary failure, limited by `MaxRetries`.
+`token_refresh` is one repeat after a 403, when the file already has a new token; `MaxRetries` does not limit it.
 
 `keyshift.vault.reloads` counts reloads of the client certificate and token files. `failed` means that the files are missing,
 invalid or do not match each other, and the previous certificate or token stays in use. The first load and unchanged files

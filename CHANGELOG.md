@@ -26,6 +26,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   first one in the list was used, so reordering the list changed the key. Before upgrading, find out which entry existing
   records use: it is the one that came first when they were written. Keep it, and move the records of the other entry to a new
   `KeyId`. An exact name next to a template is still allowed and takes priority (#51).
+- **Breaking, metrics:** `keyshift.vault.retries` has a new `reason` attribute: `backoff` or `token_refresh`. The sum of the
+  counter now includes repeats after a token refresh. To keep the old meaning in alerts, filter by `reason="backoff"` (#55).
 
 ### Fixed
 

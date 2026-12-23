@@ -46,7 +46,10 @@ internal sealed class VaultTelemetry : IDisposable
     public void RecordRequest(string operation, string status, TimeSpan duration) =>
         _duration.Record(duration.TotalSeconds, _provider, new("operation", operation), new("status", status));
 
-    public void RecordRetry(string operation) => _retries.Add(1, _provider, new("operation", operation));
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="reason"><c>backoff</c> or <c>token_refresh</c>.</param>
+    public void RecordRetry(string operation, string reason) =>
+        _retries.Add(1, _provider, new("operation", operation), new("reason", reason));
 
     public void RecordOverload() => _overloads.Add(1, _provider);
 
