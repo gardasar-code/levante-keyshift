@@ -40,6 +40,8 @@
           name: "ADR-015. The Vault token stays a string"
         - href: ../../docs/architecture/decisions/adr-016-local-route-check.md
           name: "ADR-016. Local check of policy routes"
+        - href: ../../docs/architecture/decisions/adr-017-strict-hybrid-tls.md
+          name: "ADR-017. Mandatory hybrid TLS to the KMS"
         - href: ../../docs/architecture/decisions/adr-018-batch-operations.md
           name: "ADR-018. Batch operations"
 - name: Reference
