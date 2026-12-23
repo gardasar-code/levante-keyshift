@@ -171,6 +171,36 @@ public sealed class StrictTlsTests
         AssertOnlyHandshake(server);
     }
 
+    [Fact]
+    public async Task Should_Refuse_Without_Request_When_Server_Does_Not_Own_Certificate_Key()
+    {
+        await using var stand = await StrictStand.StartAsync(
+            Ct,
+            issue: static x => x.IssuePem(IPAddress.Loopback) with { PrivateKey = x.IssuePem(IPAddress.Loopback).PrivateKey });
+
+        var error = await StrictStand.AssertRefusedAsync(stand.Provider, Ct);
+
+        Assert.Equal(AlertDescription.decrypt_error, GetAlert(error).AlertDescription);
+        Assert.Empty(stand.Transit.Requests);
+        Assert.Equal(1, stand.Tls.Connections);
+    }
+
+    [Fact]
+    public async Task Should_Refuse_Without_Second_Hello_When_Server_Asks_For_Other_Group()
+    {
+        await using var server = RawServer.Start(CreateHelloRetryRequest);
+        await using var fixture = await StrictStand.StartFixtureAsync(new Uri($"https://127.0.0.1:{server.Port}"), Ct);
+
+        var alert = GetAlert(await StrictStand.AssertRefusedAsync(fixture.Provider, Ct));
+
+        // The library reports any malformed message with the same alert, so the text shows that it reached the group.
+        Assert.Equal(AlertDescription.illegal_parameter, alert.AlertDescription);
+        Assert.Contains("key_share", alert.Message, StringComparison.Ordinal);
+        await StrictStand.WaitAsync(() => server.ClosedByClient == 1, Ct);
+        Assert.Equal(1, server.Connections);
+        AssertOnlyHandshake(server);
+    }
+
     /// <summary>The internal address is http. A proxy for it would get the token in plaintext.</summary>
     [Fact]
     public async Task Should_Ignore_System_Proxy_When_It_Is_Set()
@@ -244,6 +274,36 @@ public sealed class StrictTlsTests
         Assert.Equal(stand.Tls.Address.Authority, host);
     }
 
+    [Theory]
+    [InlineData("https://bücher.example:8200", "xn--bcher-kva.example:8200", "xn--bcher-kva.example")]
+    [InlineData("https://bücher.example", "xn--bcher-kva.example", "xn--bcher-kva.example")]
+    [InlineData("https://[::1]:8200", "[::1]:8200", "::1")]
+    [InlineData("https://[::1]", "[::1]", "::1")]
+    [InlineData("https://[fe80::1%1]:8200", "[fe80::1]:8200", "fe80::1%1")]
+    public async Task Should_Send_Ascii_Host_When_Address_Is_International_Or_Ipv6(string address, string header, string host)
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct);
+        string? received = null;
+        fixture.Server.Override = context =>
+        {
+            received = context.Request.Headers.Host;
+            return Task.FromResult(false);
+        };
+        var options = new VaultTransitOptions
+        {
+            Address = new Uri(address),
+            TokenFile = fixture.TokenFile,
+            Keys = { new VaultTransitKeyOptions { KeyId = TransitFixture.KeyId, TransitKeyName = TransitFixture.KeyName } },
+        };
+        var connector = new PlainConnector(fixture.Server.Address.Port);
+        using var provider = new VaultTransitProvider("vault-a", options, null, TimeProvider.System, connector);
+
+        await StrictStand.WrapAsync(provider, Ct);
+
+        Assert.Equal(header, received);
+        Assert.Equal(host, connector.Host);
+    }
+
     [Fact]
     public async Task Should_Retry_When_There_Is_No_Tcp_Connection()
     {
@@ -315,6 +375,46 @@ public sealed class StrictTlsTests
         Assert.DoesNotContain("Vault", server.ReceivedText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Token, server.ReceivedText, StringComparison.Ordinal);
         Assert.DoesNotContain(TransitFixture.KeyName, server.ReceivedText, StringComparison.Ordinal);
+    }
+
+    private static TlsFatalAlert GetAlert(KeyProviderException error) =>
+        Assert.IsType<TlsFatalAlert>(error.InnerException!.InnerException!.InnerException);
+
+    /// <summary>A valid answer (RFC 8446, section 4.1.4) that selects x25519, which the client did not offer.</summary>
+    private static byte[] CreateHelloRetryRequest(byte[] clientHello)
+    {
+        // Record header, message header, version and random come before the session identifier.
+        const int sessionIdOffset = 5 + 4 + 2 + 32;
+        var sessionId = clientHello.AsSpan(sessionIdOffset, 1 + clientHello[sessionIdOffset]);
+        byte[] body =
+        [
+            3, 3,
+            .. System.Security.Cryptography.SHA256.HashData("HelloRetryRequest"u8),
+            .. sessionId,
+            0x13, 0x02, // TLS_AES_256_GCM_SHA384
+            0,
+            0, 12,
+            0, 43, 0, 2, 3, 4, // supported_versions: TLS 1.3
+            0, 51, 0, 2, 0, 29, // key_share: x25519
+        ];
+        return [22, 3, 3, 0, (byte)(body.Length + 4), 2, 0, 0, (byte)body.Length, .. body];
+    }
+
+    /// <summary>Connects to a plain server whatever the address is: test names do not resolve.</summary>
+    private sealed class PlainConnector(int port) : ITlsConnector
+    {
+        public string? Host { get; private set; }
+
+        public string Mode => "test";
+
+        public async ValueTask<TlsConnection> ConnectAsync(
+            string host, int _, System.Net.Security.SslClientAuthenticationOptions options, CancellationToken cancellationToken)
+        {
+            Host = host;
+            var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, port, cancellationToken);
+            return new TlsConnection(client.GetStream(), "test");
+        }
     }
 
     /// <summary>Proxy of the process for one port: other tests run at the same time.</summary>
