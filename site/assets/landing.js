@@ -1,7 +1,13 @@
 'use strict';
 
 const TAU = Math.PI * 2;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Motion stops when the system asks for it or when the reader presses the button.
+const system = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = {
+  held: false, acts: [], get matches() { return system.matches || calm.held; },
+  addEventListener(_, act) { calm.acts.push(act); system.addEventListener('change', act); },
+  hold(value) { calm.held = value; calm.acts.forEach(act => act()); },
+};
 const BLUE = [[36, 54, 232], [86, 150, 255], [70, 60, 200]];
 const GREEN = [[0, 128, 108], [120, 200, 90], [0, 150, 160]];
 const CORAL = [[36, 54, 232], [240, 90, 50], [255, 160, 110]];
@@ -132,7 +138,7 @@ function ring(canvas, options) {
   }
 
   function frame(at) {
-    if (!visible || !canvas.isConnected) return;
+    if (!visible || calm.matches || !canvas.isConnected) return;
     const step = Math.min(0.05, (at - last) / 1000 || 0.016); last = at;
     time += step * now.speed;
     const ease = 1 - Math.exp(-step * 3.2);
@@ -201,9 +207,9 @@ function halo(color, size) {
 }
 const clamp = v => Math.max(0, Math.min(1, v)), soft = v => { v = clamp(v); return v * v * (3 - 2 * v); };
 
-function scene(el, paint) {
+function scene(el, paint, rest = 3.4) {
   const canvas = el.querySelector('canvas.flow'), c = canvas.getContext('2d');
-  let w = 0, h = 0, time = 3.4, last = 0, seen = false, boxes = {}, paths = {};
+  let w = 0, h = 0, time = calm.matches ? rest : 3.4, last = 0, seen = false, boxes = {}, paths = {};
   const g = {
     c, time: 0,
     box(name) {
@@ -255,7 +261,7 @@ function scene(el, paint) {
     c.setTransform(ratio, 0, 0, ratio, 0, 0); c.clearRect(0, 0, w, h); g.time = time; g.w = w; g.h = h; paint(g);
   }
   function frame(at) {
-    if (!seen || !canvas.isConnected) return;
+    if (!seen || calm.matches || !canvas.isConnected) return;
     time += Math.min(0.05, (at - last) / 1000 || 0.016); last = at; draw(); requestAnimationFrame(frame);
   }
   const wake = () => { last = 0; if (calm.matches) draw(); else requestAnimationFrame(frame); };
@@ -263,7 +269,7 @@ function scene(el, paint) {
   const watch = new ResizeObserver(measure); watch.observe(canvas); el.querySelectorAll('[data-b]').forEach(b => watch.observe(b));
   new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) wake(); }).observe(canvas);
   calm.addEventListener('change', () => { if (seen) wake(); });
-  return { restart() { time = 0; if (calm.matches) time = 3.4; draw(); }, draw };
+  return { restart() { time = calm.matches ? rest : 0; draw(); }, draw };
 }
 
 function landing(page) {
@@ -311,35 +317,88 @@ function landing(page) {
   });
   pick(hero, v => { mode = v; shown = -1; machine.restart(); });
 
-  // The life of a data key. The marker runs by itself until someone takes it.
-  const life = part('life'), slider = life.querySelector('input'), mark = life.querySelector('.head u'), bars = [...life.querySelectorAll('.lane i')];
-  const moments = [
-    [8, L('Данные ещё открыты', 'The data is still open'), L('Они есть только в памяти сервиса. Хранилище о них пока не знает.', 'It exists only in the service memory. Storage knows nothing about it yet.')],
-    [14, L('Родился ключ данных', 'A data key is born'), L('Случайный, 32 байта, для одной записи. Повторно он не используется.', 'Random, 32 bytes, for one record. It is never reused.')],
-    [21, L('KMS заворачивает ключ', 'The KMS wraps the key'), L('В KMS уходит только ключ данных. Сами данные туда не попадают.', 'Only the data key goes to the KMS. The data itself never gets there.')],
-    [30, L('Данные шифруются', 'The data is encrypted'), L('Шифротекст, обёртка и проверочное значение собираются в одну запись.', 'The ciphertext, the wrapped key and the key commitment are put into one record.')],
-    [65, L('Открытого ключа нет нигде', 'The open key is nowhere'), L('В памяти он обнулён, в записи лежит завёрнутым. Так проходят часы или годы.', 'It is zeroed in memory and lies wrapped in the record. Hours or years pass like this.')],
-    [72, L('KMS разворачивает ключ', 'The KMS unwraps the key'), L('Чтение начинается с проверки маршрута и одного вызова KMS.', 'Reading starts with a route check and one KMS call.')],
-    [84, L('Ключ снова в памяти', 'The key is in memory again'), L('Ненадолго: проверить целостность и открыть данные. Ключи не кешируются.', 'Briefly: to check integrity and open the data. Keys are not cached.')],
-    [101, L('Данные у приложения', 'The application has the data'), L('Ключ уже обнулён. Буфер с данными обнулится, когда код его освободит.', 'The key is already zeroed. The data buffer is zeroed when your code disposes it.')],
+  // The life of a data key: one line through three places. A tube around the line is the wrapping.
+  {
+  const life = part('life'), map = life.querySelector('.life'), NS = 'http://www.w3.org/2000/svg';
+  const K = 0, M = 1, S = 2;
+  const places = [[L('KMS', 'KMS'), L('здесь главный ключ, наружу он не выходит', 'home of the main key, it never leaves')], [L('Память сервиса', 'Service memory'), L('здесь ключ шифрует и открывает данные', 'here the key encrypts and opens the data')], [L('Хранилище', 'Storage'), L('видит только обёртку', 'sees only the wrapping')]];
+  const times = [[0.19, L('Запись', 'Write'), ''], [0.53, L('Хранение', 'Storage'), L(', часы или годы', ', hours or years')], [0.83, L('Чтение', 'Read'), '']];
+  const stops = [
+    [0.05, M, L('создан', 'created'), L('Ключ создан в памяти сервиса', 'The key is created in the service memory'), L('Случайный, 32 байта, только для этой записи. Повторно он не используется.', 'Random, 32 bytes, for this record only. It is never reused.')],
+    [0.19, K, L('завёрнут', 'wrapped'), L('KMS заворачивает копию ключа', 'The KMS wraps a copy of the key'), L('Главный ключ KMS закрывает ключ данных. Сами данные в KMS не попадают.', 'The main key of the KMS seals the data key. The data itself never gets there.')],
+    [0.33, M, L('открытый ключ стёрт', 'open key erased'), L('Данные зашифрованы, открытый ключ стёрт', 'The data is encrypted, the open key is erased'), L('SDK обнуляет свою копию ключа. Дальше идёт только завёрнутый ключ вместе с шифротекстом.', 'The SDK clears its copy of the key. Only the wrapped key moves on, together with the ciphertext.')],
+    [0.53, S, L('лежит в обёртке', 'stored wrapped'), L('Ключ лежит рядом с данными, но закрыт', 'The key lies next to the data, sealed'), L('Кто унесёт запись, получит шифротекст и обёртку. Без KMS их не открыть.', 'Whoever takes the record gets ciphertext and a wrapped key. Neither opens without the KMS.')],
+    [0.74, K, L('развёрнут', 'unwrapped'), L('KMS снимает обёртку', 'The KMS removes the wrapping'), L('Каждое чтение вызывает KMS: открытые ключи не кешируются. Отзовите права у токена, и этот сервис больше не откроет запись.', 'Every read calls the KMS: open keys are not cached. Take the rights from the token and this service can no longer open the record.')],
+    [0.86, M, L('открывает данные', 'opens the data'), L('Ключ снова открыт, но ненадолго', 'The key is open again, but briefly'), L('Сервис проверяет целостность, расшифровывает данные и сразу стирает ключ.', 'The service checks integrity, decrypts the data and erases the key at once.')],
   ];
-  let phase = -1, taken = false;
-  function moment(v) {
-    mark.style.left = v + '%';
-    bars.forEach(b => { const [a, z] = b.dataset.s.split(',').map(Number); b.className = v >= a && v < z ? 'on' : ''; });
-    const n = moments.findIndex(m => v < m[0]);
-    if (n !== phase) { phase = n; life.querySelector('h3').textContent = moments[n][1]; life.querySelector('.moment p').textContent = moments[n][2]; }
+  const END = 0.965;
+  // Legs of the way: from, to, wrapped or not. The last one only shows that the open key waits in memory while the KMS works.
+  const legs = [[[0.05, M], [0.19, K], 0], [[0.19, K], [0.33, M], 1], [[0.33, M], [0.44, S], 1], [[0.44, S], [0.53, S], 1], [[0.53, S], [0.62, S], 1], [[0.62, S], [0.74, K], 1], [[0.74, K], [0.86, M], 0], [[0.86, M], [END, M], 0], [[0.05, M], [0.33, M], 0]];
+  const from = [0, 1, 2, 4, 6, 7, 8];
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; map.append(e); return e; };
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true'); map.append(svg);
+  const put = (tag, set) => { const e = document.createElementNS(NS, tag); for (const k in set) e.setAttribute(k, set[k]); svg.append(e); return e; };
+  const names = places.map(([a, b]) => { const e = make('div', 'place'), n = document.createElement('b'), s = document.createElement('small'); n.textContent = a; s.textContent = b; e.append(n, s); return e; });
+  const whens = times.map(([, a, b]) => { const e = make('div', 'when'), n = document.createElement('b'); n.textContent = a; e.append(n, b); return e; });
+  const tags = [...stops.map(s => make('span', 'tag', s[2])), make('span', 'tag', L('стёрт', 'erased')), make('span', 'tag', L('шифрует данные', 'encrypts the data'))];
+  const buttons = stops.map((s, i) => { const e = make('button', 'stop', String(i + 1)); e.type = 'button'; e.setAttribute('aria-label', (i + 1) + '. ' + s[3]); e.addEventListener('click', () => { stop(); go(i); }); return e; });
+  let ways = [], runner, playing = !calm.matches, at = 0, clock = 0, lifeSeen = false, lifeLast = 0;
+  function plan() {
+    const w = map.clientWidth, h = map.clientHeight; if (!w) return;
+    const tall = w < 700, left = 214, lane = tall ? [w / 6, w / 2, w * 5 / 6] : [98, 220, 342];
+    const along = v => tall ? 74 + v * (h - 96) : left + v * (w - left), xy = ([v, l]) => tall ? [lane[l], along(v)] : [along(v), lane[l]];
+    svg.replaceChildren();
+    // Between a phone and a desktop there is room only for short labels.
+    const tight = !tall && w < 1000;
+    tags[2].textContent = tight ? L('стёрт', 'erased') : stops[2][2]; tags[7].hidden = tight; whens[1].lastChild.textContent = tight ? '' : times[1][2];
+    lane.forEach((c, i) => { put('rect', tall ? { x: c - w / 6 + 3, y: 66, width: w / 3 - 6, height: h - 66, rx: 20 } : { x: left, y: c - 50, width: w - left, height: 100, rx: 22 }).setAttribute('style', 'fill:#fff;stroke:#dcdeea'); names[i].style.cssText = tall ? 'left:' + c + 'px;top:8px' : 'left:0;top:' + c + 'px'; });
+    [0.4, 0.665].forEach(v => { if (tall) return; const p = along(v); put('line', tall ? { x1: 0, x2: w, y1: p, y2: p } : { x1: p, x2: p, y1: 6, y2: h - 26 }).setAttribute('style', 'stroke:#a9adc9;stroke-width:1.3;stroke-dasharray:4 6'); });
+    // On a phone each phase starts with a strip across all three places.
+    const strips = [51, along(0.4), along(0.665)];
+    if (tall) strips.slice(1).forEach(y => put('rect', { x: 0, y: y - 17, width: w, height: 34, fill: '#f8f8fc' }));
+    whens.forEach((e, i) => { e.style.cssText = tall ? 'left:4px;top:' + (strips[i] - 10) + 'px' : 'left:' + along(times[i][0]) + 'px'; });
+    const line = ([a, b]) => { const p = xy(a), q = xy(b), m = tall ? (p[1] + q[1]) / 2 : (p[0] + q[0]) / 2; return a[1] === b[1] ? 'M' + p + 'L' + q : 'M' + p + 'C' + (tall ? [p[0], m, q[0], m] : [m, p[1], m, q[1]]) + ',' + q; };
+    const stroke = (d, color, width) => put('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const shut = legs.filter(l => l[2]).map(line).join('');
+    stroke(shut, KMS, 17); stroke(shut, '#fff', 11); legs.filter(l => !l[2]).forEach(l => stroke(line(l), KEY, 5)); stroke(shut, KEY, 5);
+    const end = xy([END, M]); put('path', { d: 'M' + (end[0] - 8) + ' ' + (end[1] - 8) + 'l16 16m0 -16l-16 16', fill: 'none', stroke: INK, 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+    ways = legs.slice(0, 8).map(l => put('path', { d: line(l), fill: 'none', stroke: 'none' }));
+    runner = put('g', { opacity: 0 }); runner.innerHTML = '<circle r="19" fill="#fff" stroke="' + KEY + '" stroke-width="2"/><g transform="rotate(-38)" fill="none" stroke="' + KEY + '" stroke-width="3" stroke-linecap="round"><circle cx="-5" r="5"/><path d="M0 0H12M7 0V5M12 0V5"/></g>';
+    [...stops, [END, M], [0.2, M]].forEach((s, i) => {
+      const [x, y] = xy(s), t = tags[i];
+      if (buttons[i]) { buttons[i].style.left = x + 'px'; buttons[i].style.top = y + 'px'; }
+      const above = s[1] === K || i > 5;
+      t.className = tall ? 'tag ' + (i === 3 ? 'before' : 'after') : 'tag';
+      t.style.left = x + (tall ? (i === 3 ? -26 : 26) : i === 2 ? (w < 1000 ? -20 : -62) : 0) + 'px'; t.style.top = y + (tall ? (i === 2 ? -15 : 0) : i === 7 ? -19 : above ? -33 : 34) + 'px';
+    });
   }
-  slider.addEventListener('input', () => { taken = true; moment(+slider.value); });
-  slider.addEventListener('pointerdown', () => { taken = true; });
-  moment(10);
-  let lifeSeen = false, lifeAt = 0, place = 10;
-  const walk = at => {
-    if (!lifeSeen || taken || calm.matches || !slider.isConnected) return;
-    const step = lifeAt ? Math.min(0.05, (at - lifeAt) / 1000) : 0; lifeAt = at;
-    place = (place + step * 5) % 100; slider.value = place; moment(place); requestAnimationFrame(walk);
+  function go(i) {
+    at = i; clock = 0; if (runner) runner.setAttribute('opacity', 0);
+    buttons.forEach((b, n) => n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+    life.querySelector('h3').textContent = (i + 1) + '. ' + stops[i][3]; life.querySelector('.moment p').textContent = stops[i][4];
+  }
+  const STAY = 3.2, MOVE = 1.5;
+  const walk = now => {
+    if (!lifeSeen || !playing || calm.matches || !map.isConnected) return;
+    clock += lifeLast ? Math.min(0.05, (now - lifeLast) / 1000) : 0; lifeLast = now;
+    if (clock > STAY && at === stops.length - 1) { stop(); return; }
+    if (clock > STAY && ways.length) {
+      const path = ways.slice(from[at], from[at + 1]), part = soft((clock - STAY) / MOVE) * path.length, n = Math.min(path.length - 1, Math.floor(part)), p = path[n].getPointAtLength(path[n].getTotalLength() * (part - n)), shut = legs[from[at]][2];
+      runner.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')'); runner.setAttribute('opacity', clamp((clock - STAY) * 6)); runner.firstChild.setAttribute('stroke', shut ? KMS : KEY); runner.firstChild.setAttribute('stroke-width', shut ? 5 : 2);
+      if (clock > STAY + MOVE) go((at + 1) % stops.length);
+    }
+    requestAnimationFrame(walk);
   };
-  new IntersectionObserver(([e]) => { const was = lifeSeen; lifeSeen = e.isIntersecting; if (lifeSeen && !was) requestAnimationFrame(walk); }).observe(slider);
+  // The key walks the way once. After that, or after any action, the reader leads.
+  const words = life.querySelector('.moment'), [play, next] = life.querySelectorAll('.steps button');
+  const tell = () => { play.hidden = calm.matches; play.textContent = playing ? L('Пауза', 'Pause') : L('Показать путь', 'Show the way'); words.setAttribute('aria-live', playing ? 'off' : 'polite'); };
+  function stop() { playing = false; if (runner) runner.setAttribute('opacity', 0); tell(); }
+  play.addEventListener('click', () => { if (playing) { stop(); return; } playing = true; lifeLast = 0; if (at === stops.length - 1) go(0); clock = STAY; tell(); requestAnimationFrame(walk); });
+  next.addEventListener('click', () => { stop(); go((at + 1) % stops.length); });
+  calm.addEventListener('change', () => { if (calm.matches) stop(); else tell(); });
+  new ResizeObserver(plan).observe(map); plan(); go(0); tell();
+  new IntersectionObserver(([e]) => { const was = lifeSeen; lifeSeen = e.isIntersecting; lifeLast = 0; if (lifeSeen && !was) requestAnimationFrame(walk); }).observe(map);
+  }
 
   // Services, policies and keys.
   const services = part('services'), who = [...services.querySelectorAll('button.b')];
@@ -365,9 +424,9 @@ function landing(page) {
     s1: [L('Платежи идут к payment-key', 'Payments go to payment-key'), L('У других данных другой ключ. Утечка одного не открывает записи под вторым.', 'Other data has another key. A leak of one does not open records under the other.')],
     s2: [L('Отчётам платежи не открыть', 'Reports cannot open payments'), L('Почту читать можно, а на payment-key у токена прав нет: KMS отказывает, и данные остаются закрытыми.', 'It may read emails, but its token has no rights to payment-key: the KMS refuses and the data stays sealed.')],
   };
-  function choose(id) { only = id; who.forEach(b => b.setAttribute('aria-pressed', b.dataset.b === id)); say(services, ...words[id || 'all'], id === 's2'); net.draw(); }
+  function choose(id) { only = id; who.forEach(b => b.setAttribute('aria-pressed', b.dataset.b === id)); const no = id === 's2', box = services.querySelector('[data-b=k1]'); box.classList.toggle('bad', no); box.querySelector('small').textContent = no ? L('KMS отказал', 'the KMS refused') : L('ключ в KMS', 'key in the KMS'); say(services, ...words[id || 'all'], no); net.draw(); }
   who.forEach(b => b.addEventListener('click', () => choose(only === b.dataset.b ? null : b.dataset.b)));
-  choose(null);
+  choose('s2');
 
   // Records leave the storage one by one and come back with a new wrapping or completely new.
   const recode = part('recode'), cells = [...recode.querySelectorAll('.grid i')], tally = recode.querySelector('[data-b=job] code');
@@ -380,22 +439,26 @@ function landing(page) {
     const step = 0.55, total = cells.length, now = g.time % (total * step + 7), full = way === 'full';
     let ready = 0;
     order.forEach((cell, n) => {
-      const age = now - n * step, el = cells[cell], done = age >= 3.6; if (done) ready++;
+      const age = now - n * step, el = cells[cell], done = age >= 4.16; if (done) ready++;
       const look = age < 0 ? '' : done ? 'done' : 'away';
       if (el.look !== look + way) { el.look = look + way; el.className = look === 'away' ? 'away' : ''; el.style.setProperty('--o', done ? TEAL : KMS); el.style.setProperty('--n', done && full ? NEW : INK); }
       if (age < 0 || done) return;
-      if (age < 0.9) g.record(...out.at(soft(age / 0.9)), KMS);
-      else if (age < 1.8) g.key(...up.at(soft((age - 0.9) / 0.9)), KEY, KMS);
-      else if (age < 2.7) g.key(...down.at(soft((age - 1.8) / 0.9)), full ? NEW : KEY, TEAL);
-      else g.record(...home.at(soft((age - 2.7) / 0.9)), TEAL, full ? NEW : INK);
+      // The old wrapping goes to the KMS and the open key comes back, then the open key goes there again for a new wrapping.
+      const leg = (path, from, long) => path.at(soft((age - from) / long));
+      if (age < 0.7) g.record(...leg(out, 0, 0.7), KMS);
+      else if (age < 1.39) g.key(...leg(up, 0.7, 0.69), KEY, KMS);
+      else if (age < 2.08) g.key(...leg(down, 1.39, 0.69));
+      else if (age < 2.77) g.key(...leg(up, 2.08, 0.69), full ? NEW : KEY);
+      else if (age < 3.46) g.key(...leg(down, 2.77, 0.69), full ? NEW : KEY, TEAL);
+      else g.record(...leg(home, 3.46, 0.7), TEAL, full ? NEW : INK);
     });
     if (ready !== count) { count = ready; tally.textContent = ready + L(' из ', ' of ') + total; }
-  });
+  }, 27);
   const ways = {
-    wrap: [L('Данные остаются байт в байт', 'The data stays the same byte for byte'), L('Меняется только обёртка ключа. Этого хватает для плановой ротации и переезда в другой KMS. Прежний ключ данных при этом сохраняется.', 'Only the key wrapping changes. That is enough for planned rotation and for a move to another KMS. The old data key is kept.')],
+    wrap: [L('Данные остаются байт в байт', 'The data stays the same byte for byte'), L('Меняется только обёртка ключа. Этого хватает для плановой ротации и переезда в другой KMS. По умолчанию ключ данных ненадолго открывается в памяти задания. Keyshift меняет обёртку, а обход базы и сохранение пишете вы.', 'Only the key wrapping changes. That is enough for planned rotation and for a move to another KMS. By default the data key is open in the memory of the job for a moment. Keyshift changes the wrapping, you write the loop over the database and the saving.')],
     full: [L('Новый ключ данных и новый шифротекст', 'A new data key and new ciphertext'), L('Нужно, если ключ могли украсть. Приложение читает запись и пишет её заново. Копию, которую уже унесли, это не закроет.', 'Needed when the key may have been stolen. The application reads the record and writes it again. A copy that is already gone stays exposed.')],
   };
-  pick(recode, v => { way = v; count = -1; say(recode, ...ways[v]); belt.restart(); });
+  pick(recode, v => { way = v; count = -1; recode.querySelector('[data-new]').hidden = v !== 'full'; say(recode, ...ways[v]); belt.restart(); });
   say(recode, ...ways.wrap);
 
   // Two layers. A stolen key opens its layer quietly, a broken cipher tears every layer made with it.
@@ -404,7 +467,7 @@ function landing(page) {
   const tilt = { tiltX: -0.2, tiltY: 0.15, b: FLAME };
   const rings = [ring(outer, { ...tilt, tube: 0.13, threads: 26, points: 260 }), ring(inner, { ...tilt, a: GREEN, size: 0.74, tube: 0.2, threads: 24, points: 220 })];
   const looks = { ok: { mix: 0, wind: 1, depth: 1, burst: null }, key: { mix: 1, wind: 0.04, depth: 0.8, burst: null }, math: { mix: 1, wind: 1, depth: 0.75, burst: shatter } };
-  let kind = 'keys', hit = 'none', state = ['ok', 'ok'];
+  let kind = 'keys', hit = 'a', state = ['ok', 'ok'];
   const shell = scene(layers.querySelector('.scene'), g => {
     const s = g.box('shell'), t = g.box('thief'), cx = s.x + s.w / 2, cy = s.y + s.h / 2, wide = t.x > s.x + s.w * 0.8;
     ['ka', 'kb'].forEach((name, i) => {
@@ -417,7 +480,7 @@ function landing(page) {
       // The stolen key goes around the rings straight to the attacker.
       const p = wide
         ? [[b.x + b.w / 2, i ? b.y + b.h : b.y], [b.x + b.w, i ? g.h + 40 : -40], [t.x, i ? g.h + 40 : -40], [t.x + t.w / 2, i ? t.y + t.h : t.y]]
-        : [[i ? b.x + b.w - 14 : b.x + 14, b.y + b.h], [i ? g.w + 4 : -4, cy], [i ? g.w + 4 : -4, cy], [i ? t.x + t.w - 40 : t.x + 40, t.y]];
+        : [[i ? b.x + b.w - 20 : b.x + 20, b.y + b.h], [i ? g.w - 13 : 13, cy], [i ? g.w - 13 : 13, cy], [i ? t.x + t.w - 40 : t.x + 40, t.y]];
       const way = { at: v => { const u = 1 - v; return [0, 1].map(n => u * u * u * p[0][n] + 3 * u * u * v * p[1][n] + 3 * u * v * v * p[2][n] + v * v * v * p[3][n]); } };
       g.line(way, RED, true);
       for (let k = 0; k < 2; k++) g.key(...way.at((g.time * 0.22 + k / 2) % 1), RED);
@@ -431,17 +494,17 @@ function landing(page) {
     if (depth < 2) g.cross(x1, y1);
   });
   const thief = {
-    none: L('унёс копию записей', 'took a copy of the records'), a: L('копия записей и ключ A', 'a copy of the records and key A'),
-    ab: L('копия записей и оба ключа', 'a copy of the records and both keys'), aes: L('копия записей, ключей нет, но AES вскрыт', 'a copy of the records, no keys, but AES is broken'),
+    none: L('унёс копию записей', 'took a copy of the records'), a: L('копия записей и доступ к KMS A', 'a copy of the records and access to KMS A'),
+    ab: L('копия записей и доступ к обоим KMS', 'a copy of the records and access to both KMSs'), aes: L('копия записей, доступа к KMS нет, но AES вскрыт', 'a copy of the records, no access to a KMS, but AES is broken'),
   };
   const plot = {
     none: [L('Запись закрыта дважды', 'The record is sealed twice'), L('Два вызова Keyshift, два ключа данных, два KMS. Чтобы прочитать запись, нужны оба.', 'Two Keyshift calls, two data keys, two KMSs. Reading the record takes both.')],
-    a: [L('Ключом A открыли только внешний слой', 'Key A opened only the outer layer'), L('Внутренний держит ключ B. Есть время сменить ключ A и перешифровать записи.', 'Key B holds the inner one. There is time to replace key A and re-encrypt the records.')],
-    ab: [L('Оба слоя открыты ключами', 'Both layers were opened with keys'), L('Шифр цел, но взломщик вошёл как хозяин. Держите KMS раздельно: разные серверы, токены и администраторы.', 'The cipher is intact, but the attacker walked in as the owner. Keep the KMSs apart: different servers, tokens and administrators.')],
-    aes: [L('Два ключа не помогли: шифр общий', 'Two keys did not help: the cipher is the same'), L('Ключи никто не крал. Сейчас оба слоя используют AES-256-GCM, и взлом шифра рвёт их вместе.', 'Nobody stole a key. Today both layers use AES-256-GCM, so a broken cipher tears both.')],
+    a: [L('Через KMS A открыли только внешний слой', 'KMS A opened only the outer layer'), L('Внутренний держит KMS B. Есть время отозвать доступ к KMS A и перешифровать записи.', 'KMS B holds the inner one. There is time to revoke the access to KMS A and re-encrypt the records.')],
+    ab: [L('Оба слоя открыты через KMS', 'Both layers were opened through the KMSs'), L('Шифр цел, но взломщик вошёл как хозяин. Держите KMS раздельно: разные серверы, токены и администраторы.', 'The cipher is intact, but the attacker walked in as the owner. Keep the KMSs apart: different servers, tokens and administrators.')],
+    aes: [L('Два KMS не помогли: шифр общий', 'Two KMSs did not help: the cipher is the same'), L('Доступа к KMS никто не получал. Сейчас оба слоя используют AES-256-GCM, и взлом шифра рвёт их вместе.', 'Nobody got into a KMS. Today both layers use AES-256-GCM, so a broken cipher tears both.')],
     aes2: [L('AES взломан, ChaCha20 держит', 'AES is broken, ChaCha20 holds'), L('Так будет, если второй алгоритм защитит и данные внутреннего слоя, и обёртку его ключа. В Keyshift этого режима пока нет.', 'This works if the second algorithm protects both the inner data and the wrapping of its key. Keyshift does not have this mode yet.')],
   };
-  const told = { ok: L('цел', 'intact'), key: L('открыт украденным ключом', 'opened with the stolen key'), math: L('шифр взломан', 'cipher broken') };
+  const told = { ok: L('цел', 'intact'), key: L('открыт через KMS', 'opened through the KMS'), math: L('шифр взломан', 'cipher broken') };
   function strike() {
     const two = kind === 'algs';
     state = { none: ['ok', 'ok'], a: ['key', 'ok'], ab: ['key', 'key'], aes: ['math', two ? 'ok' : 'math'] }[hit];
@@ -459,7 +522,8 @@ function landing(page) {
     });
     say(layers, ...plot[hit === 'aes' && two ? 'aes2' : hit], read); shell.draw();
   }
-  pick(groups[0], v => { hit = v; strike(); }); pick(groups[1], v => { kind = v; strike(); });
+  const algs = layers.querySelector('[data-algs]');
+  pick(groups[0], v => { hit = v; algs.hidden = v !== 'aes'; if (algs.hidden && kind !== 'keys') groups[1].querySelector('[value=keys]').click(); else strike(); }); pick(groups[1], v => { kind = v; strike(); });
   strike();
 
   // Recorded traffic: what a future quantum computer can do with it.
@@ -473,20 +537,19 @@ function landing(page) {
     for (const s of safe ? [-19, -14, 14, 19] : [-16, 16]) { g.c.beginPath(); g.c.moveTo(a[0] + (across ? 0 : s), a[1] + (across ? s : 0)); g.c.lineTo(b[0] + (across ? 0 : s), b[1] + (across ? s : 0)); g.c.stroke(); }
     g.c.restore();
     for (let i = 0; i < 2; i++) g.key(...link.at((g.time * 0.35 + i / 2) % 1), KEY);
-    const m = link.at(0.5), t = g.box('tap'), x1 = across ? m[0] : t.x + t.w * 0.8, y1 = t.y, drop = { at: v => across ? [m[0], m[1] + 22 + (y1 - m[1] - 22) * v] : [m[0] + (t.x + t.w * 0.9 - m[0]) * Math.min(1, v * 2.5), m[1] + (y1 - m[1]) * Math.max(0, (v - 0.4) / 0.6)] };
+    const m = link.at(0.5), t = g.box('tap'), x1 = across ? m[0] : t.x + t.w * 0.8, y1 = t.y, beside = t.x + t.w < m[0], drop = { at: v => beside ? [m[0] - 22 + (t.x + t.w - m[0] + 22) * v, m[1]] : across ? [m[0], m[1] + 22 + (y1 - m[1] - 22) * v] : [m[0] + (t.x + t.w * 0.9 - m[0]) * Math.min(1, v * 2.5), m[1] + (y1 - m[1]) * Math.max(0, (v - 0.4) / 0.6)] };
     g.line(drop, color, true);
     const [kx, ky] = drop.at((g.time * 0.3) % 1); if (safe) g.halo(kx, ky, TEAL, 44); else g.key(kx, ky, RED);
   });
-  const tlsWords = { old: [L('Записанный трафик однажды могут вскрыть', 'Recorded traffic may be opened one day'), L('По соединению идёт ключ данных. Обычный обмен ключами TLS квантовый компьютер сможет разобрать, даже если трафик записан сегодня.', 'The data key travels here. A quantum computer could undo an ordinary TLS key exchange, even in traffic recorded today.')], hyb: [L('Записанный трафик останется закрытым', 'Recorded traffic stays sealed'), L('Гибридный обмен сочетает X25519 и ML-KEM: чтобы его вскрыть, нужно взломать оба. Включается на платформе и KMS, сам Keyshift его пока не требует.', 'Hybrid exchange combines X25519 and ML-KEM: an attacker has to break both. It is turned on in the platform and the KMS, Keyshift does not require it yet.')] };
+  const tlsWords = { old: [L('Записанный трафик однажды могут вскрыть', 'Recorded traffic may be opened one day'), L('По соединению идёт ключ данных. Обычный обмен ключами TLS квантовый компьютер сможет разобрать, даже если трафик записан сегодня. Чтобы прочитать данные, нужна ещё и копия записи.', 'The data key travels here. A quantum computer could undo an ordinary TLS key exchange, even in traffic recorded today. Reading the data also takes a copy of the record.')], hyb: [L('Записанный трафик останется закрытым', 'Recorded traffic stays sealed'), L('Гибридный обмен сочетает X25519 и ML-KEM: чтобы его вскрыть, нужно взломать оба. Включается на платформе и KMS, сам Keyshift его пока не требует.', 'Hybrid exchange combines X25519 and ML-KEM: an attacker has to break both. It is turned on in the platform and the KMS, Keyshift does not require it yet.')] };
   const talk = v => { tls = v; tap.className = 'b ' + (v === 'old' ? 'bad' : 'good'); say(pq, ...tlsWords[v], v === 'old'); wire.draw(); };
   pick(pq, talk); talk('old');
 
-  const swap = part('swap'), ids = [...swap.querySelectorAll('em')]; let target = 'a';
+  const swap = part('swap'), id = swap.querySelector('em'); let target = 'a';
   const fork = scene(swap.querySelector('.scene'), g => {
     ['a', 'b'].forEach(k => { const p = g.path('k', k), on = k === target, color = k === 'a' ? KMS : TEAL; g.line(p, on ? color : undefined, on); if (on) for (let i = 0; i < 2; i++) g.key(...p.at((g.time * 0.4 + i / 2) % 1), KEY, color); });
   });
-  // The write route comes first, the other provider stays readable.
-  const turn = v => { target = v; ids.forEach((id, i) => { const a = (v === 'a') === !i; id.style.setProperty('--k', a ? KMS : '#00806c'); scramble(id, a ? '"vault-a"' : '"openbao-b"'); }); fork.draw(); };
+  const turn = v => { target = v; id.style.setProperty('--k', v === 'a' ? KMS : '#00806c'); scramble(id, v === 'a' ? '"vault-a"' : '"openbao-b"'); fork.draw(); };
   pick(swap, turn); turn('a');
 
   // The big rings.
@@ -497,6 +560,10 @@ function landing(page) {
   ring(one('tls'), { size: 0.76, turns: [5, 9], threads: 20, points: 260, tiltX: -0.35, tiltY: 0.1, burst: shatter, speed: 1.2, a: [[214, 40, 40], [255, 165, 40], [240, 80, 60]] });
   ring(one('end'), { turns: [9, 9], tube: 0.16, threads: 36, points: 400, speed: 0.7, b: GREEN, a: [[36, 54, 232], [0, 150, 140], [70, 60, 200]] });
 
+  page.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', () => { a.closest('details').open = false; }));
+  const holds = [...page.querySelectorAll('.hold')], holdText = () => holds.forEach(b => { b.hidden = system.matches; b.textContent = calm.held ? L('Включить анимацию', 'Resume animation') : L('Остановить анимацию', 'Stop animation'); });
+  holds.forEach(b => b.addEventListener('click', () => { calm.hold(!calm.held); holdText(); }));
+  system.addEventListener('change', holdText); calm.held = false; holdText();
   const all = (selector, inside) => [...inside.querySelectorAll(selector)];
   const press = (buttons, chosen) => buttons.forEach(b => b.setAttribute('aria-pressed', String(b === chosen)));
   // Quick start: one panel at a time.
@@ -506,10 +573,15 @@ function landing(page) {
   open(0);
   const copy = quick.querySelector('.copy'), label = copy.textContent;
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(panels.find(panel => !panel.hidden).textContent.trim()); copy.textContent = copy.dataset.done; }
+    try { await navigator.clipboard.writeText(panels.find(panel => !panel.hidden).querySelector('code').textContent.trim()); copy.textContent = copy.dataset.done; }
     catch { copy.textContent = copy.dataset.fail; }
     setTimeout(() => { copy.textContent = label; }, 1800);
   });
 }
+
+// The start page follows the browser language until the reader chooses one: see the script in index.html.
+document.querySelectorAll('a[hreflang]').forEach(link => link.addEventListener('click', () => {
+  try { localStorage.setItem('keyshift-lang', link.hreflang); } catch { /* Storage is off: the link still works. */ }
+}));
 
 landing(document.querySelector('.page'));
