@@ -2,7 +2,7 @@
 
 # Levante.Keyshift
 
-Envelope encryption SDK for .NET 10 and .NET 11 in which the algorithm and the KMS change through configuration, not by
+Envelope encryption SDK for .NET 10 and .NET 11 in which the KMS and the key change through configuration, not by
 rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
 
 > **Preview.** No independent audit has been done. Do not protect production data with it without your own review.
@@ -14,6 +14,8 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
 - Each record is encrypted with its own AES-256-GCM key, and that key is stored in the record wrapped by the KMS.
 - A policy picks the route to the key by data purpose. The application knows neither the KMS nor the key name.
 - Switching the KMS or rotating a key replaces only the wrapper: the data itself is not re-encrypted.
+- Each record carries a format version and an algorithm number, so another algorithm can be added later. V1 has only
+  AES-256-GCM: a different one will need a new SDK version and re-encryption of the data.
 - Data is bound to the tenant, the purpose and the object. A record cannot be read in someone else's context.
 - A write with an unresolved route is rejected before any network call.
 
