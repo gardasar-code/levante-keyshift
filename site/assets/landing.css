@@ -151,6 +151,7 @@ body{margin:0;background:var(--ground)}
 .swap .scene [data-b=k]{grid-row:span 2}
 .swap p a{display:inline-block;margin-top:22px}
 .swap pre{margin-top:24px!important;font:15px/1.7 var(--mono);overflow-x:auto}
+.sub code{font:.9em var(--mono)}
 .swap pre em{font-style:normal;color:var(--k);transition:color .4s}
 @media(max-width:760px){.nav{gap:0 22px}
 .nav .brand{width:100%}
