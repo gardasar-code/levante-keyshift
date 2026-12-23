@@ -2,7 +2,7 @@
 
 # ADR-019. Second data cipher
 
-Status: proposed, [#90](https://github.com/gardasar-code/levante-keyshift/issues/90).
+Status: accepted, [#90](https://github.com/gardasar-code/levante-keyshift/issues/90).
 
 ## Context
 
