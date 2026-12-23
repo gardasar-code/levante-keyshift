@@ -70,6 +70,10 @@ internal sealed class TransitAdmin : IDisposable
     public Task RevokeTokenAsync(string token, CancellationToken cancellationToken) =>
         PostAsync("auth/token/revoke", new { token }, cancellationToken);
 
+    /// <summary>Writes an audit log to a file that the host can read. Only Vault accepts this through the API.</summary>
+    public Task EnableFileAuditAsync(string path, CancellationToken cancellationToken) =>
+        PostAsync("sys/audit/file", new { type = "file", options = new { file_path = path, mode = "0644" } }, cancellationToken);
+
     /// <summary>Creates a namespace inside the current one. Available in OpenBao and Vault Enterprise.</summary>
     public Task CreateNamespaceAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"sys/namespaces/{name}", new { }, cancellationToken);

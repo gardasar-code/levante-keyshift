@@ -105,6 +105,7 @@ internal sealed class TransitClient : IDisposable
             var attempt = await SendOnceAsync(operation, keyName, request, token, cancellationToken).ConfigureAwait(false);
             if (attempt.Body is not null)
             {
+                VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
                 return attempt.Body;
             }
 
