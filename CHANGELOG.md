@@ -10,6 +10,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.1.0-preview.2] - 2026-12-23
+
 ### Added
 
 - **Vault:** the `keyshift.vault.reloads` metric shows whether a replaced client certificate or token was picked up. Before, a
@@ -21,7 +23,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   request per step instead of one per record. The result is reported for each record, so check `Error`: a failed record does not
   throw. Single operations do not change. The Transit adapter supports batches, your own one can through
   `IBatchKeyWrappingProvider`; without it the calls are made one by one. The new `keyshift.batch.records` metric counts records
-  with their outcome (#61, ADR-018).
+  with their outcome. If you wrap `IEnvelopeEncryptor` or `IEnvelopeMigrator` in your own class, forward the new methods: until
+  then they fail with `LKS5105` (#61, ADR-018).
+- **Testing:** `KeyWrappingProviderContract.VerifyAllAsync` also checks batches, if the adapter declares
+  `ProviderCapabilities.Batch`, and `IKeyRouteValidator`, if it is implemented. An adapter that declares `Batch` without
+  `IBatchKeyWrappingProvider` now fails: implement the interface or remove the capability. `InMemoryKeyWrappingProvider` supports
+  both (#49, #61).
 
 ### Changed
 
