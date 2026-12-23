@@ -22,6 +22,8 @@ internal sealed class TransitFixture : IAsyncDisposable
 
     public string TokenFile { get; }
 
+    public IServiceProvider Services => _services;
+
     public IKeyWrappingProvider Provider => _services.GetRequiredService<IKeyWrappingProvider>();
 
     public static async Task<TransitFixture> StartAsync(

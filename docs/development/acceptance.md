@@ -43,12 +43,13 @@ On real servers all checks run over TLS with a CA created for the duration of th
 | Connection with a certificate from the configured CA; rejection without the CA, with a foreign CA, with an expired certificate, with a certificate for another name, with `https` to an HTTP port | `TlsTests` on real servers; `TlsTests` in `Tests.Unit.Vault` on an in-process server |
 | Client certificate (mTLS): connection, rejection without it and with a certificate from a foreign CA; replacing the files without a restart | `TlsTests` on real servers; `ClientCertificateTests` on an in-process server |
 | Vault Agent logs in with AppRole, replaces the expired token, the SDK keeps reading | `AgentTests` |
+| The `request_id` from the SDK span finds the entry in the KMS audit log | `AuditTests` on real servers |
 | `X-Vault-Namespace`: key in a namespace, rejection without a namespace, nested namespace | `NamespaceTests` on OpenBao |
 
 ## Limits of verification
 
 - Migration was tested on PostgreSQL 18 only, on small tables. Other databases and long runs were not tested.
-- The real servers ran in development mode: in-memory storage, no audit. TLS is on; the stand CA publishes
+- The real servers ran in development mode: in-memory storage, audit only in `AuditTests`. TLS is on; the stand CA publishes
   neither CRL nor OCSP, so revocation by CRL is tested only on a fake server, and OCSP is not tested.
 - Namespaces were tested on OpenBao. The SDK was not tested against Vault Enterprise.
 - Clearing of copies made by the garbage collector, HTTP and TLS is not verified.

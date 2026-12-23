@@ -15,6 +15,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Vault:** the `keyshift.vault.reloads` metric shows whether a replaced client certificate or token was picked up. Before, a
   failed reload was invisible until the old one expired. An alert is described in
   [telemetry.md](docs/reference/telemetry.md) (#54).
+- **Vault:** the SDK span has the `request_id` of each successful KMS response, so an operation can be found in the audit log
+  of Vault or OpenBao. This does not replace an access log in the application (#65).
 
 ### Changed
 

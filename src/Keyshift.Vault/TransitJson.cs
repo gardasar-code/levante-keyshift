@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Text;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -111,6 +112,45 @@ internal static class TransitJson
             CryptographicOperations.ZeroMemory(encoded);
             CryptographicOperations.ZeroMemory(decoded);
         }
+    }
+
+    /// <summary>Reads <c>request_id</c>, the identifier of the entry in the KMS audit log.</summary>
+    /// <returns>The identifier, or <see langword="null"/> if it is absent or is not a UUID. An invalid body is not an error here.</returns>
+    public static string? ReadRequestId(ReadOnlySpan<byte> response)
+    {
+        const int uuidSize = 36;
+        try
+        {
+            var reader = new Utf8JsonReader(response);
+            while (reader.Read())
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName || reader.CurrentDepth != 1)
+                {
+                    continue;
+                }
+
+                var isTarget = reader.ValueTextEquals("request_id"u8);
+                reader.Read();
+                if (isTarget)
+                {
+                    // Only a checked value becomes a string: the body may hold a data key.
+                    return reader.TokenType == JsonTokenType.String
+                        && reader.ValueSpan.Length == uuidSize
+                        && Utf8Parser.TryParse(reader.ValueSpan, out Guid _, out var read, 'D')
+                        && read == uuidSize
+                            ? Encoding.ASCII.GetString(reader.ValueSpan)
+                            : null;
+                }
+
+                reader.Skip();
+            }
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            // The operation reads the same body next and decides whether it is usable.
+        }
+
+        return null;
     }
 
     /// <summary>Checks the <c>vault:vN:…</c> form: visible ASCII characters only.</summary>

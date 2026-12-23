@@ -37,6 +37,26 @@ the problem stays, every check adds one more `failed`.
 An operation creates a `keyshift.{operation}` span with the same attributes. Tenant, purpose, resource and key names do not
 get into telemetry. The adapter's HTTP spans are disabled on purpose: the request URL contains the key name.
 
+## Link to the KMS audit log
+
+Each successful response of Vault or OpenBao adds a `keyshift.vault.response` event to the SDK span, with two attributes:
+
+- `keyshift.vault.operation`: `encrypt`, `decrypt` or `rewrap`;
+- `keyshift.vault.request_id`: the identifier of the request. In the KMS audit log it is `request.id`.
+
+One operation can have several events: a migration calls the KMS more than once. The application records the user and the
+object together with its trace, the trace leads to the event, and the event to the entry in the KMS log.
+
+- **This does not replace an access log in the application.** The SDK does not know the user, and a trace may be sampled out
+  or deleted.
+- The identifier exists only when the SDK span is recorded. Without it, nothing is added, and application spans are never
+  changed.
+- A failed request has no identifier: Vault and OpenBao do not return it with an error.
+- A value that is not a UUID is dropped, the operation continues.
+- The identifier is not in metrics: it is unique for every request.
+
+## Alerts
+
 Alerts worth setting up: `keyshift.policy.reloads{outcome="rejected"}`, growth of `outcome="authentication_failed"`,
 any value of `keyshift.vault.overloads`, `keyshift.vault.reloads{outcome="failed"}` that keeps growing for several
 `TokenRefreshInterval` in a row. A single `failed` is normal while files are being replaced. A lasting one means that

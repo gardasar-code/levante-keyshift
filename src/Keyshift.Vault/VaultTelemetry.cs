@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
 namespace Levante.Keyshift.Vault;
@@ -12,6 +13,11 @@ public static class VaultTransitDiagnostics
 /// <summary>Metrics of HTTP requests to Transit. Key names and addresses are not included in attributes.</summary>
 internal sealed class VaultTelemetry : IDisposable
 {
+    /// <summary>
+    /// Name of the core's <see cref="ActivitySource"/>. The adapter does not reference the core, a test keeps the names equal.
+    /// </summary>
+    internal const string SdkSourceName = "Levante.Keyshift";
+
     private readonly Meter? _ownedMeter;
     private readonly Histogram<double> _duration;
     private readonly Counter<long> _retries;
@@ -58,6 +64,25 @@ internal sealed class VaultTelemetry : IDisposable
     /// <param name="isApplied"><see langword="false"/> if the files could not be loaded and the previous value stays.</param>
     public void RecordReload(string kind, bool isApplied) =>
         _reloads.Add(1, _provider, new("kind", kind), new("outcome", isApplied ? "applied" : "failed"));
+
+    /// <summary>
+    /// Adds an event with the request identifier to the current span if the SDK created it. Other spans belong to the
+    /// application and are not changed. The identifier is unique, so it never goes into metrics.
+    /// </summary>
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="response">Body of a successful response. It may hold a data key.</param>
+    public static void RecordResponse(string operation, ReadOnlySpan<byte> response)
+    {
+        if (Activity.Current is { IsAllDataRequested: true, Source.Name: SdkSourceName } activity
+            && TransitJson.ReadRequestId(response) is { } requestId)
+        {
+            activity.AddEvent(new ActivityEvent("keyshift.vault.response", tags: new ActivityTagsCollection
+            {
+                { "keyshift.vault.operation", operation },
+                { "keyshift.vault.request_id", requestId },
+            }));
+        }
+    }
 
     public void Dispose() => _ownedMeter?.Dispose();
 }
