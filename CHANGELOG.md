@@ -10,15 +10,36 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Vault:** the `keyshift.vault.reloads` metric shows whether a replaced client certificate or token was picked up. Before, a
+  failed reload was invisible until the old one expired. An alert is described in
+  [telemetry.md](docs/reference/telemetry.md) (#54).
+- **Vault:** the SDK span has the `request_id` of each successful KMS response, so an operation can be found in the audit log
+  of Vault or OpenBao. This does not replace an access log in the application (#65).
+
 ### Changed
 
 - **Breaking, policy routes:** a route with a key that the provider does not have is now a policy error, `LKS5219`. On reload
   the previous policy stays, at startup the host stops. Before upgrading, check `Read` too: remove a stale route or return
   its key to `Keys`. The KMS is not called. Your own adapter can take part through the new `IKeyRouteValidator` interface
   (#49, ADR-016).
+- **Breaking, Vault:** two templates in `Keys` that can match the same name are now a startup error, `LKS5420`. Before, the
+  first one in the list was used, so reordering the list changed the key. Before upgrading, find out which entry existing
+  records use: it is the one that came first when they were written. Keep it, and move the records of the other entry to a new
+  `KeyId`. An exact name next to a template is still allowed and takes priority (#51).
+- **Breaking, metrics:** `keyshift.vault.retries` has a new `reason` attribute: `backoff` or `token_refresh`. The sum of the
+  counter now includes repeats after a token refresh. To keep the old meaning in alerts, filter by `reason="backoff"` (#55).
+
+### Fixed
+
+- **Vault:** `Retry-After` with a date is no longer ignored. The SDK waits until that time, and if the wait does not fit into
+  `OperationTimeout`, the operation fails at once without more requests (#52).
 
 ### Documentation
 
+- **Existing data:** a guide to encrypting plaintext that is already in the storage, with a check and a way back for each step
+  before the deletion. The SQL and the job are tested on PostgreSQL (#66).
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
   English and Russian, search and the API reference. The packages link to it as the project page (#42, #46, #48).
 - **Landing page:** live diagrams show how a record is encrypted, where keys live, how services reach them, what a second
@@ -32,6 +53,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Migration:** how to tell that it is finished, for another route and for key rotation. The `route="read"` metric is only an
   additional signal (#56).
 - **README:** the KMS and the key change through configuration. The algorithm does not: V1 has only AES-256-GCM (#53).
+- **Post-quantum:** what protects each layer today and who is responsible for it, which platforms agree on `X25519MLKEM768` with
+  the KMS, and how to require it on Linux (#57).
+
+### Tests
+
+- **TLS:** CI checks which key exchange group the Transit adapter agrees on, on `net10.0` and `net11.0` with OpenSSL 3.5 (#57).
 
 ### CI and infrastructure
 

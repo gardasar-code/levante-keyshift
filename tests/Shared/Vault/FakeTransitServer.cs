@@ -20,6 +20,9 @@ namespace Levante.Keyshift.Tests.Shared.Vault;
 /// </summary>
 internal sealed class FakeTransitServer : IAsyncDisposable
 {
+    /// <summary>Identifier in every successful response.</summary>
+    public const string RequestId = "7d1f6b0a-52c3-4e98-b7a4-c1e0935d8f26";
+
     private readonly WebApplication _app;
     private readonly ConcurrentDictionary<string, byte[][]> _keys = new();
 
@@ -95,7 +98,7 @@ internal sealed class FakeTransitServer : IAsyncDisposable
     {
         await context.Response.WriteAsJsonAsync(new Dictionary<string, object>
         {
-            ["request_id"] = "00000000-0000-0000-0000-000000000000",
+            ["request_id"] = RequestId,
             ["data"] = new Dictionary<string, object> { [name] = value, ["key_version"] = 1 },
             ["warnings"] = Array.Empty<string>(),
         });

@@ -56,6 +56,27 @@ public sealed class VaultTransitProviderTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_Prefer_Exact_Entry_When_Template_Also_Matches(bool isExactFirst)
+    {
+        const string keyId = "p-00112233445566778899aabbccddeeff";
+        var exact = new VaultTransitKeyOptions { KeyId = keyId, TransitKeyName = "exact" };
+        var template = new VaultTransitKeyOptions { KeyId = "p-{tenant}", TransitKeyName = "p_{tenant}" };
+        await using var fixture = await TransitFixture.StartAsync(Ct, x =>
+        {
+            x.Keys.Add(isExactFirst ? exact : template);
+            x.Keys.Add(isExactFirst ? template : exact);
+        });
+        fixture.Server.AddKey("exact");
+        using var key = SecretKey.Generate();
+
+        await fixture.Provider.WrapAsync(key, TransitFixture.Context() with { KeyId = keyId }, Ct);
+
+        Assert.Equal("/v1/transit/encrypt/exact", Assert.Single(fixture.Server.Requests).Path);
+    }
+
+    [Theory]
     [InlineData("profile-key", true)]
     [InlineData("unknown", false)]
     [InlineData("profile_key.v1", false)]
@@ -68,8 +89,8 @@ public sealed class VaultTransitProviderTests
     [InlineData("one-{tenant}", false)]
     [InlineData("two-{tenant}-key", false)]
     [InlineData("s-a{tenant}", true)]
-    [InlineData("s-{tenant}b", true)]
-    [InlineData("s-{tenant}z", false)]
+    [InlineData("t-{tenant}b", true)]
+    [InlineData("t-{tenant}z", false)]
     [InlineData("s-z{tenant}", false)]
     public async Task Should_Answer_Without_Request_When_Asked_About_Route(string keyId, bool expected)
     {
@@ -84,7 +105,7 @@ public sealed class VaultTransitProviderTests
             });
             x.Keys.Add(new VaultTransitKeyOptions { KeyId = "two-00112233445566778899aabbccddeegg-key", TransitKeyName = "two" });
             x.Keys.Add(new VaultTransitKeyOptions { KeyId = "s-{tenant}a", TransitKeyName = "s_{tenant}" });
-            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "s-b{tenant}", TransitKeyName = "s_b_{tenant}" });
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "t-b{tenant}", TransitKeyName = "t_b_{tenant}" });
         });
 
         Assert.Equal(expected, Assert.IsType<IKeyRouteValidator>(fixture.Provider, exactMatch: false).CanServe(keyId));

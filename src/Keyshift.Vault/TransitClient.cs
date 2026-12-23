@@ -26,10 +26,10 @@ internal sealed class TransitClient : IDisposable
         _options = options;
         _telemetry = telemetry;
         _timeProvider = timeProvider;
-        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider);
+        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider, telemetry);
         _bulkhead = new Bulkhead(options.MaxConcurrency, options.MaxQueueLength);
         _baseUrl = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/v1/{options.Mount}/";
-        _transport = new TransitTransport(options, timeProvider);
+        _transport = new TransitTransport(options, telemetry, timeProvider);
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
@@ -105,6 +105,7 @@ internal sealed class TransitClient : IDisposable
             var attempt = await SendOnceAsync(operation, keyName, request, token, cancellationToken).ConfigureAwait(false);
             if (attempt.Body is not null)
             {
+                VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
                 return attempt.Body;
             }
 
@@ -114,6 +115,7 @@ internal sealed class TransitClient : IDisposable
                 isTokenRefreshed = true;
                 if (_tokens.TryRefresh(token))
                 {
+                    _telemetry.RecordRetry(operation, "token_refresh");
                     retry--;
                     continue;
                 }
@@ -130,7 +132,7 @@ internal sealed class TransitClient : IDisposable
                 throw attempt.Failure!;
             }
 
-            _telemetry.RecordRetry(operation);
+            _telemetry.RecordRetry(operation, "backoff");
             await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -141,6 +143,18 @@ internal sealed class TransitClient : IDisposable
         var delay = _options.RetryBaseDelay * Math.Pow(2, retry) * Random.Shared.NextDouble();
 #pragma warning restore CA5394
         return retryAfter > delay ? retryAfter.Value : delay;
+    }
+
+    /// <summary>The header holds seconds or a date (RFC 9110, section 10.2.3). A past date means no pause.</summary>
+    private TimeSpan? GetRetryAfter(RetryConditionHeaderValue? header)
+    {
+        if (header?.Date is not { } date)
+        {
+            return header?.Delta;
+        }
+
+        var remaining = date - _timeProvider.GetUtcNow();
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
 
     private async Task<Attempt> SendOnceAsync(
@@ -163,7 +177,7 @@ internal sealed class TransitClient : IDisposable
                 Failure: CreateFailure(response.StatusCode),
                 Status: response.StatusCode,
                 IsRetryable: IsRetryable(response.StatusCode),
-                RetryAfter: response.Headers.RetryAfter?.Delta);
+                RetryAfter: GetRetryAfter(response.Headers.RetryAfter));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {

@@ -65,6 +65,12 @@ internal sealed class TransitKeyMap
             : _exact.ContainsKey(keyId) || _templates.Any(x => Matches(keyId, x.Prefix, x.Suffix));
     }
 
+    /// <summary>Tells whether both names are templates that can match the same logical name.</summary>
+    public static bool Overlaps(string keyId, string otherKeyId) =>
+        keyId.Split(VaultTransitOptionsValidator.TenantMarker) is [var prefix, var suffix]
+        && otherKeyId.Split(VaultTransitOptionsValidator.TenantMarker) is [var otherPrefix, var otherSuffix]
+        && Overlaps(prefix, suffix, otherPrefix, otherSuffix);
+
     private static bool Matches(string keyId, string prefix, string suffix) =>
         keyId.Length == prefix.Length + TenantLength + suffix.Length
         && keyId.StartsWith(prefix, StringComparison.Ordinal)

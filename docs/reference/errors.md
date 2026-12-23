@@ -36,3 +36,4 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5414–5415 | `NotSupportedException`, `ArgumentException` | Transit adapter call |
 | 5416 | `OptionsValidationException` | Transit adapter, `CertificateRevocationMode` |
 | 5417–5419 | `OptionsValidationException` | Transit adapter, client certificate |
+| 5420 | `OptionsValidationException` | Transit adapter, overlapping templates in `Keys` |

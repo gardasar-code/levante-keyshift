@@ -28,7 +28,8 @@ key exists on the server or that the token has access to it.
 
 ## Transit adapter
 
-Read once at startup. Only the contents of the token file can change at runtime.
+Read once at startup. Only the contents of the token and client certificate files can change at runtime. If new
+files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloads`](telemetry.md) grows.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -51,5 +52,8 @@ Read once at startup. Only the contents of the token file can change at runtime.
 | `RetryBaseDelay` | 100 ms | Base of the exponential delay with jitter |
 | `MaxConcurrency` | 64 | Concurrent operations |
 | `MaxQueueLength` | 256 | Queue beyond that; after it, rejection with `LKS4001` |
+
+An entry in `Keys` with an exact name takes priority over a template that also matches it, in any order. Two templates that can
+match the same name are an error (`LKS5420`): `p-{tenant}a` and `p-a{tenant}` both match `p-` followed by 33 letters `a`.
 
 > **`ContextBinding` must not be changed for a key that has already been used to write data.** Create a new `KeyId` and run a migration.

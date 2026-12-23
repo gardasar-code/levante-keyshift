@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Levante.Keyshift.Diagnostics;
 using Levante.Keyshift.Tests.Shared.Vault;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
@@ -28,7 +29,8 @@ public sealed class LeakTests
             ShouldListenTo = static x => x.Name.StartsWith("System.Net", StringComparison.Ordinal)
                 || x.Name.StartsWith("Levante", StringComparison.Ordinal),
             Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = x => Capture($"activity {x.DisplayName} {string.Join(' ', x.TagObjects)}"),
+            ActivityStopped = x => Capture(
+                $"activity {x.DisplayName} {string.Join(' ', x.TagObjects)} {string.Join(' ', x.Events.SelectMany(static item => item.Tags))}"),
         };
         ActivitySource.AddActivityListener(activities);
         using var diagnostics = DiagnosticListener.AllListeners.Subscribe(new Observer<DiagnosticListener>(listener =>
@@ -54,6 +56,8 @@ public sealed class LeakTests
 
         await using var fixture = await TransitFixture.StartAsync(
             Ct, configureServices: static x => x.AddFakeLogging(), token: "marker-token");
+        using var source = new ActivitySource(KeyshiftDiagnostics.ActivitySourceName);
+        using var span = source.StartActivity("keyshift.encrypt")!;
         using var key = SecretKey.Generate();
         var dataKey = Convert.ToBase64String(key.DangerousGetBuffer());
         var wrapped = await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
@@ -71,6 +75,14 @@ public sealed class LeakTests
             Capture($"exception {error}");
         }
 
+        using (var destination = SecretKey.CreateEmpty())
+        {
+            fixture.Server.Override = null;
+            await fixture.Provider.UnwrapAsync(wrapped, destination, TransitFixture.Context(), Ct);
+        }
+
+        span.Stop();
+
         // Listeners are process-wide: parallel tests keep writing to the list, so a snapshot is checked.
         string[] snapshot;
         lock (captured)
@@ -80,6 +92,12 @@ public sealed class LeakTests
 
         Assert.Contains(snapshot, static x => x.StartsWith("metric keyshift.vault.request.duration", StringComparison.Ordinal));
         Assert.Contains(snapshot, static x => x.StartsWith("metric keyshift.vault.retries", StringComparison.Ordinal));
+
+        // The identifier is unique for every request, so it is allowed only in spans.
+        Assert.Contains(snapshot, static x => x.StartsWith("activity keyshift.encrypt", StringComparison.Ordinal)
+            && x.Contains(FakeTransitServer.RequestId, StringComparison.Ordinal));
+        Assert.DoesNotContain(snapshot, static x => !x.StartsWith("activity", StringComparison.Ordinal)
+            && x.Contains(FakeTransitServer.RequestId, StringComparison.Ordinal));
         string[] forbidden = ["marker", dataKey, TransitFixture.KeyName, System.Text.Encoding.ASCII.GetString(wrapped)];
         Assert.All(snapshot, text => Assert.All(forbidden, x => Assert.DoesNotContain(x, text, StringComparison.Ordinal)));
     }

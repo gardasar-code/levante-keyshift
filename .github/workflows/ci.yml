@@ -158,6 +158,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build tests/Tests.Aspire -c Release
       - run: dotnet test --project tests/Tests.Aspire -c Release --no-build
+      # The runner has OpenSSL 3.0, where the fast tests skip this check.
+      - name: TLS key exchange group
+        run: tests/Tests.Unit.Vault/tls-groups.sh
 
   secrets:
     name: Secret scan
