@@ -10,6 +10,7 @@ dotnet restore Levante.Keyshift.slnx
 dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # fast, no Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault and OpenBao in containers
+tests/Tests.Unit.Vault/tls-groups.sh                            # TLS key exchange group, in containers
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
 build/sbom.sh artifacts                                         # CycloneDX SBOM for the packages
 dotnet test --project tests/Tests.Package -c Release            # install from artifacts
@@ -27,7 +28,7 @@ dotnet test --project tests/Tests.Package -c Release            # install from a
 - Changing Wire v1 or the AAD is forbidden: it needs a new format version and an ADR.
 - A new provider must pass `KeyWrappingProviderContract` from `Levante.Keyshift.Testing`.
 - Packages and their tests target `net10.0` and `net11.0`. A single TFM (`net10.0`) is used only by the samples, the
-  Aspire stand, the benchmarks and the package tests; the latter check installation on both TFMs themselves. No `#if`
+  Aspire stand and the package tests; the latter check installation on both TFMs themselves. No `#if`
   by platform in the code: the API is the same on both TFMs and described by the same `PublicAPI.*.txt`.
 - Tests: xUnit v3, names `Should_X_When_Y`, a separate project per package and kind of test.
 - Keys and tokens in tests are created for the duration of the run. The exception is the public keys in `tests/vectors`.
@@ -50,6 +51,7 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
 ## Branches and pull requests
 
 - A task is a GitHub issue. Branch from `main`: `feature/<issue number>-<short>`, for example `feature/4-release`.
+- A PR that changes only `site/`, its build scripts and the changelog skips the code checks: `build/code-changed.sh` decides.
 - Changes reach `main` only through a PR. All six CI checks must pass, the branch must be up to date with `main`, and
   PR conversations must be resolved. Direct push, force push and deleting `main` are forbidden for everyone, the
   administrator included.

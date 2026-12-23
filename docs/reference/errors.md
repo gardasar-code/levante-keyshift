@@ -21,6 +21,9 @@ The message starts with an `LKS####` code. It contains no context values, key na
 Decide whether to retry based on `IsTransient`: the adapter has already retried the request itself, so add only infrequent
 retries at the job level. Cancellation by the calling code arrives as `OperationCanceledException`.
 
+Batch operations report the same errors, but in `Error` of each record instead of an exception. If the whole KMS request failed, all
+its records have the same error. Only cancellation and usage errors are thrown.
+
 Transit responds with `400` to tampering, to a foreign context and to a revoked key version alike. The SDK does not distinguish these cases.
 
 ## Usage and configuration errors
@@ -28,11 +31,13 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | Codes | Type | Where |
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Context |
-| 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
-| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
+| 5005–5006 | `ArgumentException` | Batch limits: 128 records, 32 MiB |
+| 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
+| 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
 | 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
 | 5401–5413 | `OptionsValidationException` | Transit adapter |
 | 5414–5415 | `NotSupportedException`, `ArgumentException` | Transit adapter call |
 | 5416 | `OptionsValidationException` | Transit adapter, `CertificateRevocationMode` |
 | 5417–5419 | `OptionsValidationException` | Transit adapter, client certificate |
+| 5420 | `OptionsValidationException` | Transit adapter, overlapping templates in `Keys` |

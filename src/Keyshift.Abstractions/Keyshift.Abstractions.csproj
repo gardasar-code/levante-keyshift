@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Levante.Keyshift</RootNamespace>
-    <Description>Ports, context and exceptions for Levante.Keyshift KMS adapters. Depends only on the BCL.</Description>
+    <Description>Contracts for writing your own KMS adapter for Levante.Keyshift, envelope encryption for .NET. Depends only on the BCL.</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Levante.Keyshift" />

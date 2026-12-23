@@ -36,10 +36,9 @@
   --bs-code-color: #e4e6f5;
 }
 
-[data-bs-theme=dark] #logo { filter: brightness(2.1) saturate(.6); }
 
 .navbar-brand { font-weight: 500; letter-spacing: -.03em; }
-#logo { width: 30px; height: 30px; margin-right: 8px; }
+#logo { display: none; }
 
 article h1, article h2 { font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
 article h1 { font-size: clamp(34px, 4vw, 48px); }
@@ -49,6 +48,8 @@ article pre { border: 1px solid var(--bs-border-color); border-radius: 18px; ove
 article pre > code,
 article pre > code.hljs,
 [data-bs-theme=dark] article pre > code.hljs { display: block; padding: 20px 24px; overflow-x: auto; background: var(--bs-tertiary-bg); }
+article pre.mermaid { padding: 28px clamp(4px, 2vw, 16px); background: var(--bs-body-bg); text-align: center; }
+article pre.mermaid svg { height: auto; }
 article code { font-variant-ligatures: none; }
 article :not(pre) > code { padding: .1em .35em; border-radius: 6px; background: rgba(var(--bs-primary-rgb), .08); }
 :focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; }

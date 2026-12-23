@@ -63,6 +63,42 @@ public sealed class VaultTransitOptionsValidatorTests
         Assert.Empty(VaultTransitOptionsValidator.Validate(options));
     }
 
+    [Theory]
+    [InlineData("p-{tenant}a", "p-a{tenant}")]
+    [InlineData("p-{tenant}0f-x", "p-0f{tenant}-x")]
+    [InlineData("p-a{tenant}bc", "p-ad{tenant}c")]
+    public void Should_Report_Both_Entries_When_Templates_Overlap(string first, string second)
+    {
+        foreach (var (left, right) in new[] { (first, second), (second, first) })
+        {
+            var error = Assert.Single(VaultTransitOptionsValidator.Validate(CreateWithKeys("key", left, right)));
+
+            Assert.StartsWith("LKS5420: Keys[1] and Keys[2]", error, StringComparison.Ordinal);
+            Assert.DoesNotContain("p-", error, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("p-{tenant}", "q-{tenant}")]
+    [InlineData("p-{tenant}", "p-a{tenant}")]
+    [InlineData("p-{tenant}a", "p-{tenant}b")]
+    [InlineData("p-{tenant}a", "p-z{tenant}")]
+    [InlineData("p-{tenant}z", "p-a{tenant}")]
+    [InlineData("p-{tenant}", "p-00112233445566778899aabbccddeeff")]
+    public void Should_Accept_Keys_When_Templates_Do_Not_Overlap(string first, string second)
+    {
+        Assert.Empty(VaultTransitOptionsValidator.Validate(CreateWithKeys(first, second)));
+        Assert.Empty(VaultTransitOptionsValidator.Validate(CreateWithKeys(second, first)));
+    }
+
+    [Fact]
+    public void Should_Report_Only_Duplicate_When_Templates_Are_Identical()
+    {
+        var error = Assert.Single(VaultTransitOptionsValidator.Validate(CreateWithKeys("p-{tenant}", "p-{tenant}")));
+
+        Assert.StartsWith("LKS5413", error, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Should_Bind_All_Options_When_Configuration_Is_Used()
     {
@@ -80,7 +116,7 @@ public sealed class VaultTransitOptionsValidatorTests
 
         var provider = services.GetRequiredService<IKeyWrappingProvider>();
 
-        Assert.Equal(("vault", ProviderCapabilities.Rewrap), (provider.ProviderId, provider.Capabilities));
+        Assert.Equal(("vault", ProviderCapabilities.Rewrap | ProviderCapabilities.Batch), (provider.ProviderId, provider.Capabilities));
     }
 
     [Fact]
@@ -89,6 +125,18 @@ public sealed class VaultTransitOptionsValidatorTests
         using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", static _ => { }).BuildServiceProvider();
 
         Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
+    }
+
+    private static VaultTransitOptions CreateWithKeys(params string[] keyIds)
+    {
+        var options = CreateValid();
+        options.Keys.Clear();
+        foreach (var keyId in keyIds)
+        {
+            options.Keys.Add(new VaultTransitKeyOptions { KeyId = keyId, TransitKeyName = keyId });
+        }
+
+        return options;
     }
 
     private static VaultTransitOptions CreateValid() => new()

@@ -14,11 +14,22 @@ namespace Levante.Keyshift.Tests.Aspire;
 
 /// <summary>
 /// One stand per assembly: Vault, OpenBao, their Agents and the demo from the sample, plus PostgreSQL and two more servers for
-/// the migration tests. Each test creates its own keys, tokens and records.
+/// the migration tests, and two with an audit log. Each test creates its own keys, tokens and records.
 /// </summary>
 public sealed class StandFixture : IAsyncLifetime
 {
     private const string DatabaseName = "database";
+    private const string AuditLogName = "audit.log";
+    private const string AuditMount = "/audit";
+
+    private const string AuditConfig = $$"""
+        audit "file" "file" {
+          options {
+            file_path = "{{AuditMount}}/{{AuditLogName}}"
+            mode      = "0644"
+          }
+        }
+        """;
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
 
@@ -45,7 +56,7 @@ public sealed class StandFixture : IAsyncLifetime
         builder.Services.AddLogging(static logging => logging.AddFilter(
             static (category, level) => level >= LogLevel.Warning
                 && !(category?.Contains(".Resources.", StringComparison.Ordinal) ?? false)));
-        AddMigrationResources(builder);
+        AddTestResources(builder);
         _app = await builder.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
         await Task.WhenAll(
@@ -53,7 +64,11 @@ public sealed class StandFixture : IAsyncLifetime
             _app.ResourceNotifications.WaitForResourceHealthyAsync("openbao", timeout.Token),
             _app.ResourceNotifications.WaitForResourceHealthyAsync(GetSourceName("vault"), timeout.Token),
             _app.ResourceNotifications.WaitForResourceHealthyAsync(GetSourceName("openbao"), timeout.Token),
+            _app.ResourceNotifications.WaitForResourceHealthyAsync(GetAuditedName("vault"), timeout.Token),
+            _app.ResourceNotifications.WaitForResourceHealthyAsync(GetAuditedName("openbao"), timeout.Token),
             CreateDatabaseAsync(timeout.Token));
+        using var admin = await CreateAdminAsync(GetAuditedName("vault"), timeout.Token);
+        await admin.EnableFileAuditAsync($"{AuditMount}/{AuditLogName}", timeout.Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -77,9 +92,17 @@ public sealed class StandFixture : IAsyncLifetime
     /// <summary>A server of the same kind that only <see cref="StoppedSourceFixture"/> uses, so it may be stopped.</summary>
     internal static string GetSourceName(string server) => $"{server}-source";
 
-    /// <summary>CA of the given server: the source servers have their own.</summary>
+    /// <summary>
+    /// A server of the same kind with an audit log. A separate one: a server refuses every request that it cannot record.
+    /// </summary>
+    internal static string GetAuditedName(string server) => $"{server}-audited";
+
+    /// <summary>Audit log of the server from <see cref="GetAuditedName"/>.</summary>
+    internal string GetAuditLogFile(string server) => Path.Combine(GetAuditDirectory(server), AuditLogName);
+
+    /// <summary>CA of the given server: only the servers of the sample use the main one.</summary>
     internal string GetCaCertificateFile(string server) =>
-        server.EndsWith("-source", StringComparison.Ordinal) ? Path.Combine(SourceDirectory, "ca.crt") : CaCertificateFile;
+        server is "vault" or "openbao" ? CaCertificateFile : Path.Combine(SourceDirectory, "ca.crt");
 
     /// <summary>HTTPS address with a valid certificate.</summary>
     internal Uri GetAddress(string server) => GetAddress(server, TransitServerResource.HttpsEndpointName);
@@ -107,15 +130,38 @@ public sealed class StandFixture : IAsyncLifetime
 
     private string SourceDirectory => Path.Combine(RuntimeDirectory, "source");
 
-    private void AddMigrationResources(IDistributedApplicationTestingBuilder builder)
+    private void AddTestResources(IDistributedApplicationTestingBuilder builder)
     {
         var tls = StandTls.Create(SourceDirectory);
         builder.AddTransitServer(GetSourceName("vault"), "hashicorp/vault", "2.2.2", "VAULT", SourceDirectory, tls);
         builder.AddTransitServer(GetSourceName("openbao"), "openbao/openbao", "2.7.4", "BAO", SourceDirectory, tls);
+        AddAuditDirectory(builder.AddTransitServer(
+            GetAuditedName("vault"), "hashicorp/vault", "2.2.2", "VAULT", SourceDirectory, tls));
+
+        // OpenBao does not enable audit through the API, only in its configuration.
+        AddAuditDirectory(builder.AddTransitServer(
+                GetAuditedName("openbao"), "openbao/openbao", "2.7.4", "BAO", SourceDirectory, tls))
+            .WithContainerFiles("/audit-config", [new ContainerFile { Name = "audit.hcl", Contents = AuditConfig }])
+            .WithArgs("-config=/audit-config/audit.hcl");
         builder.AddContainer(DatabaseName, "postgres", "18.6")
             .WithImageRegistry("docker.io")
             .WithEnvironment("POSTGRES_PASSWORD", _databasePassword)
             .WithEndpoint(targetPort: 5432, name: "tcp", scheme: "tcp");
+    }
+
+    private string GetAuditDirectory(string server) => Path.Combine(RuntimeDirectory, $"{server}-log");
+
+    private IResourceBuilder<TransitServerResource> AddAuditDirectory(IResourceBuilder<TransitServerResource> server)
+    {
+        // The server in the container runs as its own user, so the directory is world-writable, like the one of the Agent.
+        var directory = GetAuditDirectory(server.Resource.Name);
+        Directory.CreateDirectory(directory);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(directory, (UnixFileMode)0b111_111_111);
+        }
+
+        return server.WithBindMount(directory, AuditMount);
     }
 
     private async Task CreateDatabaseAsync(CancellationToken ct)

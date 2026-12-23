@@ -191,6 +191,12 @@ internal sealed class PolicySnapshot
             failures.Add($"LKS5216: {path}.AlgorithmId is not supported.");
         }
 
+        // Asked only about a well-formed route. A provider without the interface is not checked (ADR-016).
+        if (failures.Count == before && provider is IKeyRouteValidator validator && !validator.CanServe(route.KeyId))
+        {
+            failures.Add($"LKS5219: {path}.KeyId is not among the keys of the provider.");
+        }
+
         return failures.Count == before ? new KeyRoute(provider!, route.KeyId, route.AlgorithmId) : null;
     }
 

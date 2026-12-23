@@ -13,17 +13,59 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 | Метрика | Тип | Атрибуты |
 |---|---|---|
 | `keyshift.operation.duration` | Гистограмма, с | `operation`, `outcome`, `provider.id`, `route` |
+| `keyshift.batch.records` | Счётчик | `operation`, `outcome`, `provider.id`, `route` |
 | `keyshift.migrations` | Счётчик | `action`: `unchanged`, `rewrapped`, `reencrypted` |
 | `keyshift.policy.reloads` | Счётчик | `outcome`: `applied`, `rejected` |
 | `keyshift.vault.request.duration` | Гистограмма, с | `provider.id`, `operation`, `status` |
-| `keyshift.vault.retries` | Счётчик | `provider.id`, `operation` |
+| `keyshift.vault.retries` | Счётчик | `provider.id`, `operation`, `reason`: `backoff`, `token_refresh` |
 | `keyshift.vault.overloads` | Счётчик | `provider.id` |
+| `keyshift.vault.reloads` | Счётчик | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
 
-`route` равен `write`, если запись уже на текущем маршруте, и `read`, если ещё нет. По нему видно, сколько чтений остаётся на
-старом KMS.
+`route` равен `write`, если запись уже на текущем маршруте, и `read`, если ещё нет. Число
+измерений с `operation="decrypt"` и `route="read"` показывает, сколько чтений остаётся на старом KMS. Записи, которые никто
+не читает, в нём не видны, поэтому для [завершения миграции](../operations/migration.ru.md#закончена-ли-миграция) его
+недостаточно.
+
+Пакет — это одно измерение `keyshift.operation.duration` с `operation`, равным `decrypt_batch` или `migrate_batch`, без
+провайдера и маршрута: их может быть несколько. Если хотя бы одна запись неудачна, `outcome` равен `failed_records`. Результат и
+маршрут каждой записи — в `keyshift.batch.records`, поэтому с пакетами смотрите обе метрики: например, чтения, которые остаются на
+старом KMS, считает и `keyshift.batch.records{operation="decrypt_batch", route="read"}`. В `keyshift.vault.request.duration` пакет —
+один запрос, и `status="400"` там может означать, что неудачна только часть элементов.
+
+`keyshift.vault.retries` считает повторные запросы. `backoff` — повтор после временного сбоя, их число ограничивает
+`MaxRetries`. `token_refresh` — один повтор после 403, если в файле уже новый токен; `MaxRetries` его не ограничивает.
+
+`keyshift.vault.reloads` считает перезагрузки файлов клиентского сертификата и токена. `failed` — файлов нет, они испорчены
+или не подходят друг другу, и работает прежний сертификат или токен. Первая загрузка и файлы без изменений не считаются.
+Файлы проверяются только во время операций, не чаще раза в `TokenRefreshInterval`; токен читается ещё и после 403. Пока
+проблема остаётся, каждая проверка добавляет ещё один `failed`.
 
 Операция создаёт спан `keyshift.{operation}` с теми же атрибутами. Арендатор, назначение, объект и имена ключей в телеметрию
 не попадают. HTTP-спаны адаптера отключены намеренно: в адресе запроса есть имя ключа.
 
-Стоит настроить оповещения: `keyshift.policy.reloads{outcome="rejected"}`, рост `outcome="authentication_failed"`,
-любое значение `keyshift.vault.overloads`.
+## Связь с журналом KMS
+
+Каждый успешный ответ Vault или OpenBao добавляет в спан SDK событие `keyshift.vault.response` с двумя атрибутами:
+
+- `keyshift.vault.operation`: `encrypt`, `decrypt` или `rewrap`;
+- `keyshift.vault.request_id`: идентификатор запроса. В журнале KMS это `request.id`.
+
+У одной операции может быть несколько событий: миграция обращается к KMS больше одного раза. Приложение записывает
+пользователя и объект вместе со своим трейсом, трейс ведёт к событию, а событие — к записи в журнале KMS.
+
+- **Это не заменяет журнал доступа в приложении.** SDK не знает пользователя, а трейс может не попасть в выборку или быть
+  удалён.
+- Идентификатор есть, только когда спан SDK записывается. Без него ничего не добавляется, а спаны приложения не меняются
+  никогда.
+- У неудачного запроса идентификатора нет: Vault и OpenBao не возвращают его вместе с ошибкой. У пакета, в котором неудачна
+  только часть элементов, он есть.
+- Пакет — один запрос, поэтому у всех его записей общий идентификатор и одна запись в журнале KMS.
+- Значение, которое не является UUID, отбрасывается, операция продолжается.
+- В метриках идентификатора нет: он уникален для каждого запроса.
+
+## Оповещения
+
+Стоит настроить оповещения: `keyshift.policy.reloads{outcome="rejected"}`, рост `outcome="authentication_failed"` (для пакетов — в `keyshift.batch.records`),
+любое значение `keyshift.vault.overloads`, `keyshift.vault.reloads{outcome="failed"}`, который растёт несколько
+`TokenRefreshInterval` подряд. Один `failed` во время замены файлов — это нормально. Если он не прекращается, то с
+истечением старого сертификата перестанут открываться соединения, а с истечением старого токена — выполняться запросы.

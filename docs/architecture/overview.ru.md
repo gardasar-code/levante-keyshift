@@ -2,20 +2,22 @@
 
 # Устройство
 
-```text
-Application
-    |  IEnvelopeEncryptor / IEnvelopeMigrator
-    v
-+-------------------- Levante.Keyshift --------------------+
-|  Policies (purpose -> route)   Format (Wire v1)   Crypto  |
-+-----------------------------+----------------------------+
-                              |  IKeyWrappingProvider
-               +--------------+---------------+
-               v                              v
-     Levante.Keyshift.Vault          your own adapter
-               |
-               v
-     Transit (Vault / OpenBao)
+```mermaid
+flowchart TB
+    app["Application"]
+    subgraph core["Levante.Keyshift"]
+        direction LR
+        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM"]
+    end
+    port(["IKeyWrappingProvider"])
+    vault["Levante.Keyshift.Vault"]
+    own["Your own adapter"]
+    kms["Transit<br/>Vault / OpenBao"]
+    app -->|"IEnvelopeEncryptor<br/>IEnvelopeMigrator"| core
+    core --> port
+    port --> vault
+    port --> own
+    vault --> kms
 ```
 
 Ядро и адаптеры зависят только от `Levante.Keyshift.Abstractions` и друг о друге не знают.
@@ -33,7 +35,35 @@ Application
 2. KMS раскрывает ключ данных.
 3. Проверяются `key_commitment` и тег. Только после этого данные получает вызывающий код.
 
-Каждая операция делает один вызов KMS и работает с одним снимком политики. Ключи данных не кешируются.
+Шифрование или чтение одной записи — это один вызов KMS. Каждая операция работает с одним снимком политики. Ключи данных не
+кешируются.
+
+## Много записей сразу
+
+```csharp
+using var batch = await encryptor.DecryptBatchAsync(
+    [.. rows.Select(x => new EnvelopeBatchItem(x.Envelope, CreateContext(x)))], ct);
+for (var i = 0; i < batch.Count; i++)
+{
+    var item = batch[i];
+    if (item.IsSuccess)
+    {
+        Use(rows[i], item.Plaintext.Span);
+    }
+    else
+    {
+        logger.LogWarning("Record {Id} was not read: {Code}", rows[i].Id, item.Error.Code);
+    }
+}
+```
+
+- Записи с одним KMS и ключом идут в одном запросе. У каждой по-прежнему свой ключ данных и свой контекст.
+- Одна повреждённая запись не скрывает остальные. **Проверяйте каждый результат:** из-за неудачной записи сам вызов не бросает
+  исключение, даже если KMS недоступен.
+- Пределы: 128 записей и 32 MiB контейнеров в одном пакете. Все расшифрованные данные остаются в памяти до освобождения пакета.
+- Провайдер без поддержки пакетов получает вызовы по одному. Это работает, но выигрыша не даёт; не даёт его и пакет из одной
+  записи. [Числа](../development/performance.ru.md#один-пакет-или-много-вызовов).
+- Перенос записей в другой KMS устроен так же: [миграция](../operations/migration.ru.md#много-записей-одним-пакетом).
 
 ## Смена политики
 
@@ -45,3 +75,9 @@ Application
 Реализуйте `IKeyWrappingProvider`, зарегистрируйте его как singleton и запустите в тестах
 `KeyWrappingProviderContract.VerifyAllAsync`. Ядро не доверяет адаптеру: проверяет размеры ответов и переводит
 непредвиденные исключения в `KeyProviderException`.
+
+Если адаптер знает свои ключи без обращения к сети, реализуйте и `IKeyRouteValidator`: тогда политика с неизвестным ключом
+будет отклонена до замены рабочей (ADR-016).
+
+Если KMS принимает много ключей в одном запросе, реализуйте `IBatchKeyWrappingProvider` и объявите
+`ProviderCapabilities.Batch` (ADR-018). Обёртка над другим провайдером должна передавать и этот интерфейс.

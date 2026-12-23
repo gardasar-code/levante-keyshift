@@ -2,7 +2,7 @@
 
 # ADR-016. Локальная проверка маршрутов политики
 
-Статус: предложено, [#49](https://github.com/gardasar-code/levante-keyshift/issues/49).
+Статус: принято, [#49](https://github.com/gardasar-code/levante-keyshift/issues/49).
 
 ## Контекст
 

@@ -2,20 +2,22 @@
 
 # Architecture
 
-```text
-Application
-    |  IEnvelopeEncryptor / IEnvelopeMigrator
-    v
-+-------------------- Levante.Keyshift --------------------+
-|  Policies (purpose -> route)   Format (Wire v1)   Crypto  |
-+-----------------------------+----------------------------+
-                              |  IKeyWrappingProvider
-               +--------------+---------------+
-               v                              v
-     Levante.Keyshift.Vault          your own adapter
-               |
-               v
-     Transit (Vault / OpenBao)
+```mermaid
+flowchart TB
+    app["Application"]
+    subgraph core["Levante.Keyshift"]
+        direction LR
+        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM"]
+    end
+    port(["IKeyWrappingProvider"])
+    vault["Levante.Keyshift.Vault"]
+    own["Your own adapter"]
+    kms["Transit<br/>Vault / OpenBao"]
+    app -->|"IEnvelopeEncryptor<br/>IEnvelopeMigrator"| core
+    core --> port
+    port --> vault
+    port --> own
+    vault --> kms
 ```
 
 The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do not know about each other.
@@ -33,7 +35,34 @@ The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do 
 2. The KMS unwraps the data key.
 3. `key_commitment` and the tag are verified. Only after that does the calling code receive the data.
 
-Each operation makes one KMS call and works with one policy snapshot. Data keys are not cached.
+Encrypting or decrypting one record makes one KMS call. Each operation works with one policy snapshot. Data keys are not cached.
+
+## Many records at once
+
+```csharp
+using var batch = await encryptor.DecryptBatchAsync(
+    [.. rows.Select(x => new EnvelopeBatchItem(x.Envelope, CreateContext(x)))], ct);
+for (var i = 0; i < batch.Count; i++)
+{
+    var item = batch[i];
+    if (item.IsSuccess)
+    {
+        Use(rows[i], item.Plaintext.Span);
+    }
+    else
+    {
+        logger.LogWarning("Record {Id} was not read: {Code}", rows[i].Id, item.Error.Code);
+    }
+}
+```
+
+- Records with the same KMS and key go in one request. Each of them still has its own data key and context.
+- One damaged record does not hide the others. **Check every result:** the call itself does not throw for a failed record, even when
+  the KMS is unavailable.
+- Limits: 128 records and 32 MiB of envelopes in one batch. All decrypted data stays in memory until the batch is disposed.
+- A provider without batch support gets the calls one by one. This works, but gives no gain; neither does a batch of one record.
+  [The numbers](../development/performance.md#one-batch-or-many-calls).
+- Moving records to another KMS works the same way: [migration](../operations/migration.md#many-records-in-one-batch).
 
 ## Policy change
 
@@ -45,3 +74,9 @@ the previous snapshot stays in effect, and the rejection is recorded in the log 
 Implement `IKeyWrappingProvider`, register it as a singleton, and run
 `KeyWrappingProviderContract.VerifyAllAsync` in your tests. The core does not trust the adapter: it checks response sizes and turns
 unexpected exceptions into `KeyProviderException`.
+
+If the adapter knows its keys without a network call, also implement `IKeyRouteValidator`: a policy with an unknown key is then
+rejected before it replaces the working one (ADR-016).
+
+If the KMS accepts many keys in one request, implement `IBatchKeyWrappingProvider` and declare `ProviderCapabilities.Batch`
+(ADR-018). A wrapper around another provider must forward this interface too.

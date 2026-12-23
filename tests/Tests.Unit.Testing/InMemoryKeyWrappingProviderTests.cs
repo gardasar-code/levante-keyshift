@@ -28,6 +28,24 @@ public sealed class InMemoryKeyWrappingProviderTests
         Assert.False((await provider.RewrapAsync(rewrapped.WrappedKey, context, Ct)).IsChanged);
     }
 
+    [Theory]
+    [InlineData("key", true)]
+    [InlineData("missing", false)]
+    [InlineData("p-{tenant}-x", true)]
+    [InlineData("p-{tenant}", false)]
+    [InlineData("q-{tenant}-x", false)]
+    [InlineData("p-{tenant}-y", false)]
+    [InlineData("z-{tenant}-x", false)]
+    public void Should_Know_Its_Keys_When_Asked_About_Route(string keyId, bool expected)
+    {
+        var provider = new InMemoryKeyWrappingProvider("kms")
+            .AddKey("key")
+            .AddKey("p-00112233445566778899aabbccddeeff-x")
+            .AddKey("z-00112233445566778899aabbccddeegg-x");
+
+        Assert.Equal(expected, provider.CanServe(keyId));
+    }
+
     [Fact]
     public void Should_Reject_Key_When_It_Is_Duplicated_Unknown_Or_Has_Wrong_Size()
     {

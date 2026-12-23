@@ -1,0 +1,185 @@
+commit 75e971c, src tree 407ff07, 2026-12-23
+
+## Pass 1, net10.0
+before: load averages: 12.03 12.73 17.43
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 10.0.16 (10.0.16, 10.0.1626.57010), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error      | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|-----------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  1.040 us |  0.4275 us | 0.0234 us |  1.00 |    0.03 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  3.691 us |  1.7619 us | 0.0966 us |  3.55 |    0.11 | 0.1945 | 0.0267 | 0.0153 |    1656 B |          NA |
+| EncryptToWriterAsync      | 256   |  4.351 us |  6.1224 us | 0.3356 us |  4.18 |    0.29 | 0.1564 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 256   |  3.085 us |  1.7980 us | 0.0986 us |  2.97 |    0.10 | 0.1564 | 0.0191 | 0.0153 |    1288 B |          NA |
+|                           |       |           |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1.856 us |  2.4636 us | 0.1350 us |  1.00 |    0.09 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4.289 us |  0.9426 us | 0.0517 us |  2.32 |    0.15 | 0.6561 | 0.0153 | 0.0153 |    5496 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4.232 us |  1.2370 us | 0.0678 us |  2.29 |    0.15 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 4096  |  3.767 us |  0.1816 us | 0.0100 us |  2.04 |    0.13 | 0.6180 | 0.0153 | 0.0153 |    5128 B |          NA |
+|                           |       |           |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 | 11.550 us |  3.8728 us | 0.2123 us |  1.00 |    0.02 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 16.152 us | 10.6151 us | 0.5819 us |  1.40 |    0.05 | 7.9346 | 1.6022 | 0.0153 |   66936 B |          NA |
+| EncryptToWriterAsync      | 65536 | 17.886 us | 60.9382 us | 3.3402 us |  1.55 |    0.25 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 65536 | 14.058 us |  2.7746 us | 0.1521 us |  1.22 |    0.02 | 7.8735 | 1.5717 | 0.0153 |   66568 B |          NA |
+after: load averages: 8.12 11.12 16.33
+
+## Pass 1, net11.0
+before: load averages: 8.12 11.12 16.33
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean        | Error       | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |------------:|------------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |    805.8 ns |    15.35 ns |   0.84 ns |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  3,998.0 ns |   213.40 ns |  11.70 ns |  4.96 |    0.01 | 0.1907 | 0.0153 | 0.0153 |    1632 B |          NA |
+| EncryptToWriterAsync      | 256   |  3,993.6 ns |   402.07 ns |  22.04 ns |  4.96 |    0.02 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 256   |  3,569.1 ns | 1,597.32 ns |  87.55 ns |  4.43 |    0.09 | 0.1564 | 0.0153 | 0.0153 |    1272 B |          NA |
+|                           |       |             |             |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1,302.4 ns |   494.44 ns |  27.10 ns |  1.00 |    0.03 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4,780.4 ns | 3,693.91 ns | 202.48 ns |  3.67 |    0.15 | 0.6561 | 0.0153 | 0.0153 |    5472 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4,466.4 ns |   355.15 ns |  19.47 ns |  3.43 |    0.06 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 4096  |  4,117.0 ns |   268.83 ns |  14.74 ns |  3.16 |    0.06 | 0.6027 | 0.0153 | 0.0153 |    5112 B |          NA |
+|                           |       |             |             |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 |  9,016.5 ns |   242.76 ns |  13.31 ns |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 14,538.4 ns | 5,218.75 ns | 286.06 ns |  1.61 |    0.03 | 7.9346 | 1.6022 | 0.0153 |   66912 B |          NA |
+| EncryptToWriterAsync      | 65536 | 12,776.6 ns | 1,303.54 ns |  71.45 ns |  1.42 |    0.01 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 65536 | 14,661.9 ns | 4,692.18 ns | 257.19 ns |  1.63 |    0.02 | 7.9346 | 1.5869 | 0.0153 |   66552 B |          NA |
+after: load averages: 6.07 9.80 15.38
+
+## Pass 2, net11.0
+before: load averages: 6.07 9.80 15.38
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean        | Error        | StdDev      | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |------------:|-------------:|------------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |    802.8 ns |     39.48 ns |     2.16 ns |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  4,050.9 ns |  1,033.81 ns |    56.67 ns |  5.05 |    0.06 | 0.1907 | 0.0153 | 0.0153 |    1632 B |          NA |
+| EncryptToWriterAsync      | 256   |  4,090.7 ns |  1,525.26 ns |    83.60 ns |  5.10 |    0.09 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 256   |  3,491.0 ns |    224.54 ns |    12.31 ns |  4.35 |    0.02 | 0.1564 | 0.0153 | 0.0153 |    1272 B |          NA |
+|                           |       |             |              |             |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1,290.9 ns |    284.85 ns |    15.61 ns |  1.00 |    0.01 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4,689.2 ns |    898.76 ns |    49.26 ns |  3.63 |    0.05 | 0.6561 | 0.0153 | 0.0153 |    5472 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4,475.2 ns |    177.58 ns |     9.73 ns |  3.47 |    0.04 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 4096  |  4,200.3 ns |  1,609.92 ns |    88.24 ns |  3.25 |    0.07 | 0.6027 | 0.0153 | 0.0153 |    5112 B |          NA |
+|                           |       |             |              |             |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 |  9,043.8 ns |    626.09 ns |    34.32 ns |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 13,560.1 ns |    793.47 ns |    43.49 ns |  1.50 |    0.01 | 7.9346 | 1.6022 | 0.0153 |   66912 B |          NA |
+| EncryptToWriterAsync      | 65536 | 17,117.0 ns | 66,373.02 ns | 3,638.13 ns |  1.89 |    0.35 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 65536 | 14,536.0 ns |  1,547.74 ns |    84.84 ns |  1.61 |    0.01 | 7.9346 | 1.5869 | 0.0153 |   66552 B |          NA |
+after: load averages: 5.21 8.61 14.42
+
+## Pass 2, net10.0
+before: load averages: 5.21 8.61 14.42
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 10.0.16 (10.0.16, 10.0.1626.57010), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error       | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|------------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  1.043 us |   0.1107 us | 0.0061 us |  1.00 |    0.01 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  3.788 us |   0.1010 us | 0.0055 us |  3.63 |    0.02 | 0.1945 | 0.0267 | 0.0153 |    1656 B |          NA |
+| EncryptToWriterAsync      | 256   |  6.871 us |  29.5264 us | 1.6184 us |  6.59 |    1.34 | 0.1564 | 0.0267 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 256   | 19.969 us | 143.3011 us | 7.8548 us | 19.15 |    6.52 | 0.1526 | 0.0153 | 0.0153 |    1288 B |          NA |
+|                           |       |           |             |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  3.401 us |  23.9998 us | 1.3155 us |  1.14 |    0.62 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  5.957 us |   7.3358 us | 0.4021 us |  1.99 |    0.82 | 0.6561 | 0.0153 | 0.0153 |    5496 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4.676 us |   1.9980 us | 0.1095 us |  1.56 |    0.64 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 4096  |  3.762 us |   0.8764 us | 0.0480 us |  1.26 |    0.51 | 0.6180 | 0.0267 | 0.0153 |    5128 B |          NA |
+|                           |       |           |             |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 | 18.447 us |  99.2349 us | 5.4394 us |  1.06 |    0.40 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 15.394 us |   4.0810 us | 0.2237 us |  0.89 |    0.24 | 7.9346 | 1.5869 |      - |   66936 B |          NA |
+| EncryptToWriterAsync      | 65536 | 14.460 us |   7.0399 us | 0.3859 us |  0.83 |    0.23 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 65536 | 13.944 us |   0.4239 us | 0.0232 us |  0.80 |    0.22 | 7.8735 | 1.5717 | 0.0153 |   66568 B |          NA |
+after: load averages: 14.81 11.88 15.10
+
+## Pass 3, net10.0
+before: load averages: 14.81 11.88 15.10
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 10.0.16 (10.0.16, 10.0.1626.57010), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error       | StdDev     | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|------------:|-----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  1.027 us |   0.0746 us |  0.0041 us |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  3.666 us |   0.6345 us |  0.0348 us |  3.57 |    0.03 | 0.1945 | 0.0267 | 0.0153 |    1656 B |          NA |
+| EncryptToWriterAsync      | 256   |  3.669 us |   0.4015 us |  0.0220 us |  3.57 |    0.02 | 0.1564 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 256   |  3.017 us |   0.1027 us |  0.0056 us |  2.94 |    0.01 | 0.1564 | 0.0153 | 0.0153 |    1288 B |          NA |
+|                           |       |           |             |            |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1.566 us |   0.1336 us |  0.0073 us |  1.00 |    0.01 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4.255 us |   0.5482 us |  0.0300 us |  2.72 |    0.02 | 0.6561 | 0.0153 | 0.0153 |    5496 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4.128 us |   0.2988 us |  0.0164 us |  2.64 |    0.01 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 4096  |  3.679 us |   0.5485 us |  0.0301 us |  2.35 |    0.02 | 0.6180 | 0.0153 | 0.0153 |    5128 B |          NA |
+|                           |       |           |             |            |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 | 10.779 us |   3.0401 us |  0.1666 us |  1.00 |    0.02 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 15.771 us |   6.0327 us |  0.3307 us |  1.46 |    0.03 | 7.9346 | 1.6022 | 0.0153 |   66936 B |          NA |
+| EncryptToWriterAsync      | 65536 | 36.754 us | 337.9080 us | 18.5219 us |  3.41 |    1.49 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 65536 | 27.317 us | 128.3515 us |  7.0354 us |  2.53 |    0.57 | 7.8735 | 1.5259 |      - |   66568 B |          NA |
+after: load averages: 12.74 11.38 14.55
+
+## Pass 3, net11.0
+before: load averages: 12.74 11.38 14.55
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error      | StdDev     | Median    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|-----------:|-----------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  2.287 us |  16.940 us |  0.9285 us |  2.448 us |  1.15 |    0.65 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  9.713 us |  69.713 us |  3.8212 us |  7.713 us |  4.87 |    2.71 | 0.1221 |      - |      - |    1632 B |          NA |
+| EncryptToWriterAsync      | 256   | 12.670 us |  48.724 us |  2.6707 us | 11.374 us |  6.35 |    2.93 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 256   | 13.281 us | 216.237 us | 11.8527 us |  6.810 us |  6.66 |    6.19 | 0.1526 | 0.0153 | 0.0153 |    1272 B |          NA |
+|                           |       |           |            |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1.613 us |   1.164 us |  0.0638 us |  1.638 us |  1.00 |    0.05 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  6.556 us |  10.244 us |  0.5615 us |  6.374 us |  4.07 |    0.33 | 0.6561 | 0.0153 | 0.0153 |    5472 B |          NA |
+| EncryptToWriterAsync      | 4096  |  5.452 us |   4.326 us |  0.2371 us |  5.335 us |  3.38 |    0.17 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 4096  |  5.273 us |   5.423 us |  0.2973 us |  5.351 us |  3.27 |    0.20 | 0.6027 | 0.0153 | 0.0153 |    5112 B |          NA |
+|                           |       |           |            |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 |  9.505 us |   6.515 us |  0.3571 us |  9.496 us |  1.00 |    0.05 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 14.068 us |   4.972 us |  0.2725 us | 14.165 us |  1.48 |    0.05 | 7.9346 | 1.5869 |      - |   66912 B |          NA |
+| EncryptToWriterAsync      | 65536 | 13.143 us |   2.388 us |  0.1309 us | 13.194 us |  1.38 |    0.05 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 65536 | 34.214 us | 265.941 us | 14.5771 us | 27.784 us |  3.60 |    1.34 | 7.9346 | 1.5869 |      - |   66552 B |          NA |
+after: load averages: 13.87 12.74 14.81
+
+## Pass 4, net11.0
+before: load averages: 13.87 12.74 14.81
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 11.0.1 (11.0.1, 11.0.126.57004), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error       | StdDev     | Median    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|------------:|-----------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  1.339 us |  10.7061 us |  0.5868 us |  1.044 us |  1.11 |    0.56 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  4.197 us |   1.0829 us |  0.0594 us |  4.179 us |  3.49 |    1.07 | 0.1907 | 0.0153 | 0.0153 |    1632 B |          NA |
+| EncryptToWriterAsync      | 256   |  4.817 us |   7.0924 us |  0.3888 us |  4.969 us |  4.01 |    1.26 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 256   |  4.107 us |   5.4529 us |  0.2989 us |  4.145 us |  3.42 |    1.07 | 0.1564 | 0.0153 | 0.0153 |    1272 B |          NA |
+|                           |       |           |             |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  3.321 us |  23.3957 us |  1.2824 us |  3.121 us |  1.11 |    0.53 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4.730 us |   0.2064 us |  0.0113 us |  4.724 us |  1.57 |    0.52 | 0.6561 | 0.0153 | 0.0153 |    5472 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4.636 us |   2.3298 us |  0.1277 us |  4.637 us |  1.54 |    0.51 | 0.1373 | 0.0153 | 0.0153 |    1240 B |          NA |
+| DecryptAsync              | 4096  |  4.406 us |   1.3190 us |  0.0723 us |  4.423 us |  1.47 |    0.48 | 0.6027 | 0.0153 | 0.0153 |    5112 B |          NA |
+|                           |       |           |             |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 |  9.348 us |   1.1915 us |  0.0653 us |  9.385 us |  1.00 |    0.01 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 29.306 us | 208.1836 us | 11.4112 us | 33.773 us |  3.14 |    1.06 | 7.9346 | 1.6022 | 0.0153 |   66912 B |          NA |
+| EncryptToWriterAsync      | 65536 | 13.988 us |   8.1000 us |  0.4440 us | 13.988 us |  1.50 |    0.04 | 0.1221 |      - |      - |    1240 B |          NA |
+| DecryptAsync              | 65536 | 17.756 us |  56.6298 us |  3.1041 us | 17.699 us |  1.90 |    0.29 | 7.9346 | 1.5869 | 0.0153 |   66552 B |          NA |
+after: load averages: 14.30 13.40 14.88
+
+## Pass 4, net10.0
+before: load averages: 14.30 13.40 14.88
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M5 Max, 1 CPU, 18 logical and 18 physical cores
+  [Host] : .NET 10.0.16 (10.0.16, 10.0.1626.57010), Arm64 RyuJIT armv8.0-a
+| Method                    | Size  | Mean      | Error      | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Gen2   | Allocated | Alloc Ratio |
+|-------------------------- |------ |----------:|-----------:|----------:|------:|--------:|-------:|-------:|-------:|----------:|------------:|
+| 'AES-256-GCM without SDK' | 256   |  1.040 us |  0.1061 us | 0.0058 us |  1.00 |    0.01 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 256   |  4.541 us | 13.0754 us | 0.7167 us |  4.37 |    0.60 | 0.1945 | 0.0267 | 0.0153 |    1656 B |          NA |
+| EncryptToWriterAsync      | 256   |  4.040 us |  2.8374 us | 0.1555 us |  3.88 |    0.13 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 256   |  3.031 us |  0.7104 us | 0.0389 us |  2.91 |    0.04 | 0.1564 | 0.0153 | 0.0153 |    1288 B |          NA |
+|                           |       |           |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 4096  |  1.581 us |  0.0781 us | 0.0043 us |  1.00 |    0.00 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 4096  |  4.485 us |  2.7819 us | 0.1525 us |  2.84 |    0.08 | 0.6561 | 0.0153 | 0.0153 |    5496 B |          NA |
+| EncryptToWriterAsync      | 4096  |  4.346 us |  0.0333 us | 0.0018 us |  2.75 |    0.01 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 4096  | 12.032 us | 62.5246 us | 3.4272 us |  7.61 |    1.88 | 0.6180 | 0.0153 | 0.0153 |    5128 B |          NA |
+|                           |       |           |            |           |       |         |        |        |        |           |             |
+| 'AES-256-GCM without SDK' | 65536 | 15.008 us | 25.5965 us | 1.4030 us |  1.01 |    0.12 |      - |      - |      - |         - |          NA |
+| EncryptAsync              | 65536 | 15.979 us |  6.2103 us | 0.3404 us |  1.07 |    0.09 | 7.9346 | 1.5869 |      - |   66936 B |          NA |
+| EncryptToWriterAsync      | 65536 | 14.939 us | 11.7914 us | 0.6463 us |  1.00 |    0.09 | 0.1526 | 0.0153 | 0.0153 |    1264 B |          NA |
+| DecryptAsync              | 65536 | 14.124 us |  1.0211 us | 0.0560 us |  0.95 |    0.08 | 7.8735 | 1.5717 | 0.0153 |   66568 B |          NA |
+after: load averages: 11.72 12.70 14.44

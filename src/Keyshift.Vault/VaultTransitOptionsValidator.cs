@@ -74,6 +74,15 @@ internal static partial class VaultTransitOptionsValidator
             Check(
                 CountMarkers(key.KeyId) == CountMarkers(key.TransitKeyName),
                 $"LKS5412: Keys[{index}]: {{tenant}} must be in both names or in neither.");
+
+            // Identical names are reported once, by LKS5413.
+            for (var other = 0; other < index; other++)
+            {
+                var otherKeyId = options.Keys[other].KeyId;
+                Check(
+                    string.Equals(key.KeyId, otherKeyId, StringComparison.Ordinal) || !TransitKeyMap.Overlaps(key.KeyId, otherKeyId),
+                    $"LKS5420: Keys[{other}] and Keys[{index}]: the KeyId templates can match the same name.");
+            }
         }
 
         Check(

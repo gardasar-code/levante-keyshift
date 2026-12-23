@@ -18,19 +18,23 @@ audit. A short version for users is in [security.md](../operations/security.md),
 
 ## Trust boundaries
 
-```text
-        user input                           configuration, token file, CA file
-            |                                               |
-            v                                               v
-+-- B1 -----------------------  application process  ------------ B4 --+
-|   application code  ->  Keyshift core  -- B2 -->  provider adapter   |
-+-----------|-----------------------------------------------|----------+
-            | B3                                            | B5
-            v                                               v
-   storage and backups                          network -> KMS (Vault / OpenBao)
-
-   B6: source code -> GitHub Actions -> nuget.org -> application
+```mermaid
+flowchart TB
+    user["User input"]
+    files["Configuration, token file,<br/>CA file"]
+    subgraph process["Application process"]
+        direction LR
+        code["Application<br/>code"] -->|B1| core["Keyshift<br/>core"] -->|B2| adapter["Provider<br/>adapter"]
+    end
+    storage[("Storage and backups")]
+    kms["KMS over the network<br/>Vault / OpenBao"]
+    user --> process
+    files -->|B4| process
+    process -->|"B3<br/>application records"| storage
+    process -->|"B5<br/>adapter requests"| kms
 ```
+
+B6 is the supply path of the packages: source code → GitHub Actions → nuget.org → application.
 
 | Boundary | Who is on the other side | Trust |
 |---|---|---|
@@ -73,7 +77,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 
 | ID | Threat | Protection | Status |
 |---|---|---|---|
-| N1 | It is unknown who read a record | The SDK keeps no audit log, and telemetry has no tenant or object on purpose. The KMS audit log shows the token and the key, but not the user. The application must record the access | Accepted, R4 |
+| N1 | It is unknown who read a record | The SDK keeps no audit log, and telemetry has no tenant or object on purpose. The KMS audit log shows the token and the key, but not the user. The `request_id` in the SDK span leads to the entry in that log. The application must record the access. `AuditTests` | Accepted, R4 |
 | N2 | It is unknown who created a record | See S2 | Accepted, R1 |
 | N3 | A policy change goes unnoticed | Log entry and `keyshift.policy.reloads` for both outcomes. `PolicyReloadTests` | Closed |
 
@@ -120,7 +124,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | R1 | A holder of `encrypt` creates a record for any context | Give `encrypt` only to writers; use a separate key per tenant (`KeyTemplate`) where tenants must not trust each other | A signature is a new format version |
 | R2 | A wrapped key is not verified on an ordinary write and on a rewrap inside the KMS (no `ContextBinding`) | For important data, read the record back before discarding the source; during such a rotation keep the previous record until the new one has been read | Verify there too: one more KMS call per write, and the data key would leave the KMS on a rewrap |
 | R3 | Whoever controls the configuration controls the keys | Protect configuration and the CA file like code: review, separate permissions, change log | — |
-| R4 | No access audit | Record the user, the object and the time in the application; enable the KMS audit log | An event for the application is a public API change |
+| R4 | No access audit | Record the user, the object and the time in the application; enable the KMS audit log and connect the two through the trace, see [telemetry.md](../reference/telemetry.md#link-to-the-kms-audit-log). The trace does not replace an access log: it has no user and may be sampled out | An event for the application is a public API change |
 | R5 | The KMS address in the inner exception | Consider that logs contain the host and port of the KMS | Do not pass the inner exception, at the cost of diagnostics |
 | R6 | Copies of secrets in memory | Forbid memory dumps, encrypt swap, use short-lived tokens | Nothing useful for the token, see [ADR-015](decisions/adr-015-token-in-memory.md) |
 | R7 | A proxy with `AllowInsecureHttp` | Use this option only on a stand without `HTTP_PROXY` | Turn the proxy off when HTTPS is not used |

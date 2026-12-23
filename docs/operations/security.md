@@ -34,10 +34,30 @@ swap with OS facilities.
 - The data key is single-use, so reuse of a "key and nonce" pair across records is ruled out.
 - V1 supports only AES-256-GCM and whole objects up to 16 MiB. There is no streaming mode.
 - There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The symmetric
-  AES-256 scheme with Transit does not use public keys, but TLS to the KMS does.
+  AES-256 scheme with Transit does not use public keys, but TLS to the KMS does: see [below](#post-quantum-status).
 - With `CertificateRevocationMode = NoCheck` a revoked KMS certificate is accepted until it expires.
 - Packages are not signed with an author certificate. Their origin is confirmed by the GitHub build attestation, their
   contents by the CycloneDX SBOM in every GitHub Release.
+
+## Post-quantum status
+
+| Layer | What protects it today | What a quantum computer changes | Who is responsible |
+|---|---|---|---|
+| Data | AES-256-GCM, a separate key for each record | No replacement expected: the cipher is symmetric ([NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547)) | SDK |
+| Wrapping of the data key | AES-256-GCM in Transit with an `aes256-gcm96` key | The same | KMS; you choose the key type |
+| TLS key exchange | `X25519MLKEM768` if both sides support it, otherwise an ordinary group such as `X25519` | An ordinary exchange can be broken, and recorded traffic with data keys and the token opened. The hybrid group is meant to prevent this | Platform and KMS |
+| Certificate signatures | The algorithm your CA uses, usually ECDSA or RSA | The signature can be forged and the KMS impersonated | Your CA, platform and KMS |
+| KMS token | Secrecy: whoever has the token can use it. It is sent only inside TLS | It can be read from recorded traffic. An expired token is useless | KMS sets the lifetime, TLS protects the transfer |
+
+The key exchange matters now: traffic recorded today can be opened later. A forged certificate signature works only against a live
+connection, so it does not open old records of traffic. It becomes a threat when such a computer exists.
+
+Hybrid exchange is **supported** where both the platform and the KMS have it, and is then chosen without any setting. It is
+**required** nowhere by default: the SDK neither demands nor checks it, and a fallback to an ordinary group is silent. You can require it on
+Linux for the whole process. The measured platforms and the instructions are in
+[Vault and OpenBao setup](vault.md#post-quantum-key-exchange).
+
+Hybrid exchange does not change certificate signatures, and the SDK has no setting for them. Keep the token lifetime short.
 
 ## Supply chain
 

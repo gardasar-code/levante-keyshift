@@ -12,6 +12,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
     private readonly Histogram<double> _duration;
     private readonly Counter<long> _migrations;
     private readonly Counter<long> _policyReloads;
+    private readonly Counter<long> _batchRecords;
 
     public KeyshiftTelemetry(IMeterFactory? factory = null)
     {
@@ -30,6 +31,8 @@ internal sealed class KeyshiftTelemetry : IDisposable
             "keyshift.migrations", unit: "{envelope}", description: "Envelope migration results.");
         _policyReloads = meter.CreateCounter<long>(
             "keyshift.policy.reloads", unit: "{reload}", description: "Policy reload attempts.");
+        _batchRecords = meter.CreateCounter<long>(
+            "keyshift.batch.records", unit: "{record}", description: "Records processed in batches.");
     }
 
     public Operation Start(string name) => new(this, name);
@@ -45,7 +48,34 @@ internal sealed class KeyshiftTelemetry : IDisposable
     public void RecordPolicyReload(bool isApplied) =>
         _policyReloads.Add(1, new KeyValuePair<string, object?>("outcome", isApplied ? "applied" : "rejected"));
 
+    /// <summary>
+    /// Counts each record with its own outcome: the duration of the batch is one measurement for all of them.
+    /// </summary>
+    public void RecordBatch(Operation operation, string name, BatchEntry[] entries)
+    {
+        foreach (var entry in entries)
+        {
+            _batchRecords.Add(1, CreateTags(name, GetOutcome(entry.Error), entry.Source?.Provider.ProviderId, entry.IsWriteRoute));
+            if (entry.Error is not null)
+            {
+                operation.FailRecords();
+            }
+        }
+    }
+
     public void Dispose() => _ownedMeter?.Dispose();
+
+    private static TagList CreateTags(string operation, string outcome, string? providerId, bool isWriteRoute)
+    {
+        var tags = new TagList { { "operation", operation }, { "outcome", outcome } };
+        if (providerId is not null)
+        {
+            tags.Add("provider.id", providerId);
+            tags.Add("route", isWriteRoute ? "write" : "read");
+        }
+
+        return tags;
+    }
 
     private static string GetOutcome(Exception? exception) => exception switch
     {
@@ -76,7 +106,8 @@ internal sealed class KeyshiftTelemetry : IDisposable
         private readonly long _startedAt = Stopwatch.GetTimestamp();
         private readonly Activity? _activity;
         private string? _providerId;
-        private string? _route;
+        private bool _isWriteRoute;
+        private bool _hasFailedRecords;
         private Exception? _exception;
 
         public Operation(KeyshiftTelemetry owner, string name)
@@ -90,20 +121,18 @@ internal sealed class KeyshiftTelemetry : IDisposable
         public void SetRoute(string providerId, bool isWriteRoute)
         {
             _providerId = providerId;
-            _route = isWriteRoute ? "write" : "read";
+            _isWriteRoute = isWriteRoute;
         }
 
         public void Fail(Exception exception) => _exception = exception;
 
+        /// <summary>The batch was processed, but at least one of its records failed.</summary>
+        public void FailRecords() => _hasFailedRecords = true;
+
         public void Dispose()
         {
-            var outcome = GetOutcome(_exception);
-            var tags = new TagList { { "operation", _name }, { "outcome", outcome } };
-            if (_providerId is not null)
-            {
-                tags.Add("provider.id", _providerId);
-                tags.Add("route", _route);
-            }
+            var outcome = _exception is null && _hasFailedRecords ? "failed_records" : GetOutcome(_exception);
+            var tags = CreateTags(_name, outcome, _providerId, _isWriteRoute);
 
             _owner._duration.Record(Stopwatch.GetElapsedTime(_startedAt).TotalSeconds, tags);
             if (_activity is null)
@@ -116,7 +145,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
                 _activity.SetTag($"keyshift.{tag.Key}", tag.Value);
             }
 
-            if (_exception is not null)
+            if (_exception is not null || _hasFailedRecords)
             {
                 _activity.SetStatus(ActivityStatusCode.Error, outcome);
             }

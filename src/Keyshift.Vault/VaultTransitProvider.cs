@@ -5,7 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Levante.Keyshift.Vault;
 
 /// <summary>Key provider on HashiCorp Vault or OpenBao Transit.</summary>
-internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
+internal sealed class VaultTransitProvider
+    : IKeyWrappingProvider, IBatchKeyWrappingProvider, IKeyRouteValidator, IDisposable
 {
     private readonly TransitKeyMap _keys;
     private readonly VaultTelemetry _telemetry;
@@ -21,7 +22,8 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         }
 
         ProviderId = providerId;
-        Capabilities = (options.EnableRewrap ? ProviderCapabilities.Rewrap : ProviderCapabilities.None)
+        Capabilities = ProviderCapabilities.Batch
+            | (options.EnableRewrap ? ProviderCapabilities.Rewrap : ProviderCapabilities.None)
             | (options.Keys.Any(static x => x.ContextBinding) ? ProviderCapabilities.ContextBinding : ProviderCapabilities.None);
         _keys = new TransitKeyMap(options.Keys);
         _telemetry = new VaultTelemetry(providerId, meterFactory);
@@ -32,11 +34,13 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
 
     public ProviderCapabilities Capabilities { get; }
 
+    public bool CanServe(string keyId) => _keys.Contains(keyId);
+
     public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dataKey);
         var key = _keys.Get(context.KeyId);
-        using var request = CreateEncryptRequest(dataKey, GetBinding(key, context));
+        using var request = CreateEncryptRequest(dataKey, GetBinding(key, context.Binding));
         return await EncryptAsync(key, request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -71,18 +75,105 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
             : RewrapResult.Changed(updated);
     }
 
+    public async Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(
+        string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var key = _keys.Get(keyId);
+        var results = new WrapBatchResult[items.Count];
+        if (results.Length == 0)
+        {
+            return results;
+        }
+
+        using var request = TransitJson.CreateBatchRequest(items.Count, 0, (json, i) => items[i].DataKey.Read(
+            (Json: json, Binding: GetBinding(key, items[i].Binding)),
+            static (bytes, x) => TransitJson.WritePlaintext(x.Json, bytes, x.Binding.Span)));
+        using var response = await _client.SendAsync(
+            "encrypt", key.Name, request, items.Count, cancellationToken).ConfigureAwait(false);
+        var values = TransitJson.ReadBatch(response.Span, "ciphertext"u8, items.Count);
+        for (var i = 0; i < results.Length; i++)
+        {
+            try
+            {
+                results[i] = values[i] is { } value
+                    ? new WrapBatchResult(TransitJson.ReadCiphertextValue(response.Span[value]))
+                    : new WrapBatchResult(default, RejectedItem());
+            }
+            catch (KeyProviderException exception)
+            {
+                results[i] = new WrapBatchResult(default, exception);
+            }
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var key = _keys.Get(keyId);
+        var errors = new KeyshiftException?[items.Count];
+        var sent = new List<int>(items.Count);
+        var size = 0;
+        for (var i = 0; i < errors.Length; i++)
+        {
+            // Such an item is not sent: the server would answer for it, but its bytes may break the request.
+            if (!TransitJson.IsWrappedKey(items[i].WrappedKey.Span))
+            {
+                errors[i] = NotTransitCiphertext();
+                continue;
+            }
+
+            sent.Add(i);
+            size += items[i].WrappedKey.Length;
+        }
+
+        if (sent.Count == 0)
+        {
+            return errors;
+        }
+
+        using var request = TransitJson.CreateBatchRequest(sent.Count, size, (json, i) => TransitJson.WriteCiphertext(
+            json, items[sent[i]].WrappedKey.Span, GetBinding(key, items[sent[i]].Binding).Span));
+        using var response = await _client.SendAsync(
+            "decrypt", key.Name, request, sent.Count, cancellationToken).ConfigureAwait(false);
+        var values = TransitJson.ReadBatch(response.Span, "plaintext"u8, sent.Count);
+        for (var i = 0; i < values.Length; i++)
+        {
+            try
+            {
+                if (values[i] is { } value)
+                {
+                    ImportPlaintextValue(response.Span[value], items[sent[i]].Destination);
+                }
+                else
+                {
+                    errors[sent[i]] = RejectedItem();
+                }
+            }
+            catch (KeyProviderException exception)
+            {
+                errors[sent[i]] = exception;
+            }
+        }
+
+        return errors;
+    }
+
     public void Dispose()
     {
         _client.Dispose();
         _telemetry.Dispose();
     }
 
-    private static ReadOnlyMemory<byte> GetBinding(TransitKey key, WrapContext context) =>
+    private static ReadOnlyMemory<byte> GetBinding(TransitKey key, ReadOnlyMemory<byte> binding) =>
         !key.ContextBinding
             ? default
-            : context.Binding.IsEmpty
-                ? throw new ArgumentException("LKS5415: no context was passed for a key with binding.", nameof(context))
-                : context.Binding;
+            : binding.IsEmpty
+                ? throw new ArgumentException("LKS5415: no context was passed for a key with binding.", nameof(binding))
+                : binding;
 
     private static SensitiveBytes CreateEncryptRequest(SecretKey dataKey, ReadOnlyMemory<byte> binding)
     {
@@ -105,6 +196,24 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         }
     }
 
+    private static void ImportPlaintextValue(ReadOnlySpan<byte> value, SecretKey destination)
+    {
+        Span<byte> dataKey = stackalloc byte[TransitJson.DataKeySize];
+        try
+        {
+            TransitJson.ReadPlaintextValue(value, dataKey);
+            destination.Import(dataKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(dataKey);
+        }
+    }
+
+    /// <summary>The text of the server is not used: it is not known what it contains.</summary>
+    private static KeyProviderException RejectedItem() =>
+        new(KeyshiftErrorCode.ProviderRejected, "the KMS rejected this item of the batch.");
+
     private static SensitiveBytes CreateReencryptRequest(SensitiveBytes response, ReadOnlySpan<byte> binding)
     {
         Span<byte> dataKey = stackalloc byte[TransitJson.DataKeySize];
@@ -123,9 +232,12 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
     {
         if (!TransitJson.IsWrappedKey(wrappedKey))
         {
-            throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the wrapped key does not look like a Transit ciphertext.");
+            throw NotTransitCiphertext();
         }
     }
+
+    private static KeyProviderException NotTransitCiphertext() =>
+        new(KeyshiftErrorCode.ProviderRejected, "the wrapped key does not look like a Transit ciphertext.");
 
     /// <summary>
     /// The server does not accept <c>associated_data</c> in <c>rewrap</c> (ADR-013), so a key with binding is
@@ -135,7 +247,7 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         TransitKey key, ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken)
     {
         using var response = await DecryptAsync(key, wrappedKey, context, cancellationToken).ConfigureAwait(false);
-        using var request = CreateReencryptRequest(response, GetBinding(key, context).Span);
+        using var request = CreateReencryptRequest(response, GetBinding(key, context.Binding).Span);
         return await EncryptAsync(key, request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -145,13 +257,13 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
     {
         CheckWrappedKey(wrappedKey.Span);
         using var request = TransitJson.CreateCiphertextRequest(wrappedKey.Span, default);
-        using var response = await _client.SendAsync("rewrap", key.Name, request, cancellationToken).ConfigureAwait(false);
+        using var response = await _client.SendAsync("rewrap", key.Name, request, batchSize: null, cancellationToken).ConfigureAwait(false);
         return TransitJson.ReadCiphertext(response.Span);
     }
 
     private async Task<byte[]> EncryptAsync(TransitKey key, SensitiveBytes request, CancellationToken cancellationToken)
     {
-        using var response = await _client.SendAsync("encrypt", key.Name, request, cancellationToken).ConfigureAwait(false);
+        using var response = await _client.SendAsync("encrypt", key.Name, request, batchSize: null, cancellationToken).ConfigureAwait(false);
         return TransitJson.ReadCiphertext(response.Span);
     }
 
@@ -159,8 +271,8 @@ internal sealed class VaultTransitProvider : IKeyWrappingProvider, IDisposable
         TransitKey key, ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken)
     {
         CheckWrappedKey(wrappedKey.Span);
-        using var request = TransitJson.CreateCiphertextRequest(wrappedKey.Span, GetBinding(key, context).Span);
-        return await _client.SendAsync("decrypt", key.Name, request, cancellationToken).ConfigureAwait(false);
+        using var request = TransitJson.CreateCiphertextRequest(wrappedKey.Span, GetBinding(key, context.Binding).Span);
+        return await _client.SendAsync("decrypt", key.Name, request, batchSize: null, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed class RequestState(ReadOnlyMemory<byte> binding)

@@ -14,12 +14,14 @@ public interface IEnvelopeEncryptor
     Task<byte[]> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default);
     Task<int> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, IBufferWriter<byte> destination, CancellationToken cancellationToken = default);
     Task<SensitiveBuffer> DecryptAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
+    Task<DecryptBatchResult> DecryptBatchAsync(IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default);
     int GetMaxEnvelopeSize(int plaintextLength);
 }
 
 public interface IEnvelopeMigrator
 {
     Task<MigrationResult> MigrateAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MigrateBatchItem>> MigrateBatchAsync(IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default);
 }
 
 public interface IKeyWrappingProvider
@@ -29,5 +31,16 @@ public interface IKeyWrappingProvider
     Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default);
     Task UnwrapAsync(ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken = default);
     Task<RewrapResult> RewrapAsync(ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken = default);
+}
+
+public interface IBatchKeyWrappingProvider
+{
+    Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default);
+}
+
+public interface IKeyRouteValidator
+{
+    bool CanServe(string keyId);
 }
 ```

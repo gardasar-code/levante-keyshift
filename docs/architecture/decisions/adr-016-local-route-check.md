@@ -2,7 +2,7 @@
 
 # ADR-016. Local check of policy routes
 
-Status: proposed, [#49](https://github.com/gardasar-code/levante-keyshift/issues/49).
+Status: accepted, [#49](https://github.com/gardasar-code/levante-keyshift/issues/49).
 
 ## Context
 

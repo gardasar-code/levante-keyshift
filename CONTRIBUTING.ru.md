@@ -9,6 +9,7 @@ dotnet restore Levante.Keyshift.slnx
 dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # быстрые, без Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault и OpenBao в контейнерах
+tests/Tests.Unit.Vault/tls-groups.sh                            # группа обмена ключами TLS, в контейнерах
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
 build/sbom.sh artifacts                                         # SBOM CycloneDX для пакетов
 dotnet test --project tests/Tests.Package -c Release            # установка из artifacts
@@ -25,8 +26,8 @@ dotnet test --project tests/Tests.Package -c Release            # установ
 - Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
 - Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
 - Новый провайдер обязан проходить `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`.
-- Пакеты и их тесты собираются под `net10.0` и `net11.0`. Один TFM (`net10.0`) только у примеров, стенда Aspire,
-  бенчмарков и тестов пакетов: последние сами проверяют установку на обоих TFM. Код без `#if` по платформе: API
+- Пакеты и их тесты собираются под `net10.0` и `net11.0`. Один TFM (`net10.0`) только у примеров, стенда Aspire
+  и тестов пакетов: последние сами проверяют установку на обоих TFM. Код без `#if` по платформе: API
   обоих TFM одинаков и описан одними `PublicAPI.*.txt`.
 - Тесты: xUnit v3, имена `Should_X_When_Y`, отдельный проект на каждый пакет и вид тестов.
 - Ключи и токены в тестах создаются на время прогона. Исключение — публичные ключи `tests/vectors`.
@@ -49,6 +50,7 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
 ## Ветки и PR
 
 - Задача — GitHub issue. Ветка от `main`: `feature/<номер issue>-<коротко>`, например `feature/4-release`.
+- Если PR меняет только `site/`, скрипты его сборки и журнал изменений, проверки кода пропускаются: это решает `build/code-changed.sh`.
 - В `main` изменения попадают только через PR. Нужны все шесть проверок CI, ветка должна быть актуальной относительно
   `main`, обсуждения в PR — закрыты. Прямой push, force-push и удаление `main` запрещены всем, включая администратора.
 - Слияние только rebase: коммиты PR встают в `main` как есть, история линейная. Поэтому каждый коммит — законченный

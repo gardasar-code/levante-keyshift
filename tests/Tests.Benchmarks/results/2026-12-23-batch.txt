@@ -1,0 +1,818 @@
+commit 75e971c, src tree 407ff07, 2026-12-23
+The delay is added with "tc qdisc ... netem" to every packet that the servers send. The round trip in each pass is the measured one.
+
+# No added delay
+
+## Pass 1, net10.0
+before: load averages: 14.93 20.38 24.82
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.25 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.24 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 2845 | 0.31 | 1 | 13.5 | 2 |
+| read | 1 | 1 | batch | 3451 | 0.25 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 9080 | 0.77 | 1 | 13.6 | 2 |
+| read | 1 | 8 | batch | 8075 | 0.84 | 1 | 16.6 | 2 |
+| read | 8 | 1 | single, up to 64 | 8423 | 0.81 | 1 | 13.2 | 2 |
+| read | 8 | 1 | batch | 24009 | 0.29 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 13527 | 4.26 | 1 | 13.3 | 2 |
+| read | 8 | 8 | batch | 57844 | 0.98 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 11998 | 2.40 | 1 | 13.2 | 2 |
+| read | 32 | 1 | batch | 62009 | 0.45 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 13191 | 19.39 | 1 | 13.3 | 2 |
+| read | 32 | 8 | batch | 138580 | 1.63 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 14340 | 8.29 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 109614 | 1.00 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 13144 | 74.07 | 1 | 13.3 | 2 |
+| read | 128 | 8 | batch | 218102 | 4.45 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 13896 | 71.30 | 1 | 13.5 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 26574 | 26.79 | 1 | 14.7 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 1091 | 0.84 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 1146 | 0.81 | 3 | 43.9 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 3526 | 2.06 | 3 | 34.5 | 2 |
+| migrate | 1 | 8 | batch | 3485 | 2.08 | 3 | 44.2 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 2774 | 2.51 | 3 | 34.1 | 2 |
+| migrate | 8 | 1 | batch | 7106 | 1.03 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 6145 | 9.86 | 3 | 34.3 | 2 |
+| migrate | 8 | 8 | batch | 22488 | 2.58 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4559 | 6.32 | 3 | 34.2 | 2 |
+| migrate | 32 | 1 | batch | 18658 | 1.53 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 6183 | 40.33 | 3 | 34.3 | 2 |
+| migrate | 32 | 8 | batch | 51771 | 4.55 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5586 | 22.20 | 3 | 34.2 | 2 |
+| migrate | 128 | 1 | batch | 36820 | 3.15 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6079 | 160.34 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | batch | 72756 | 13.53 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5899 | 170.46 | 3 | 34.5 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 10216 | 83.47 | 3 | 38.7 | 1.1 |
+after: load averages: 11.48 18.49 23.84
+
+## Pass 1, net11.0
+before: load averages: 11.48 18.49 23.84
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.14 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.15 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 3676 | 0.24 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 3449 | 0.25 | 1 | 16.7 | 2 |
+| read | 1 | 8 | single, up to 64 | 7966 | 0.84 | 1 | 13.9 | 2 |
+| read | 1 | 8 | batch | 9549 | 0.72 | 1 | 16.9 | 2 |
+| read | 8 | 1 | single, up to 64 | 8211 | 0.84 | 1 | 13.6 | 2 |
+| read | 8 | 1 | batch | 24950 | 0.29 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 14486 | 3.99 | 1 | 13.7 | 2 |
+| read | 8 | 8 | batch | 58091 | 0.95 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 11837 | 2.44 | 1 | 13.6 | 2 |
+| read | 32 | 1 | batch | 68585 | 0.41 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 15051 | 16.82 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 153332 | 1.49 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 13407 | 8.60 | 1 | 13.7 | 2 |
+| read | 128 | 1 | batch | 94068 | 1.23 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 15034 | 67.72 | 1 | 13.6 | 2 |
+| read | 128 | 8 | batch | 221618 | 4.40 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 15494 | 65.33 | 1 | 13.9 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 33356 | 25.37 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 1385 | 0.65 | 3 | 34.9 | 2 |
+| migrate | 1 | 1 | batch | 1395 | 0.65 | 3 | 44.6 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 2626 | 2.33 | 3 | 35.4 | 2 |
+| migrate | 1 | 8 | batch | 1744 | 3.29 | 3 | 45.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 1789 | 2.77 | 3 | 35.1 | 2 |
+| migrate | 8 | 1 | batch | 3753 | 1.35 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 5941 | 10.53 | 3 | 35.3 | 2 |
+| migrate | 8 | 8 | batch | 23815 | 2.50 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4787 | 6.17 | 3 | 35.3 | 2 |
+| migrate | 32 | 1 | batch | 18600 | 1.45 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 6563 | 38.06 | 3 | 35.3 | 2 |
+| migrate | 32 | 8 | batch | 58251 | 4.16 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5593 | 22.72 | 3 | 35.3 | 2 |
+| migrate | 128 | 1 | batch | 37573 | 3.12 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6370 | 156.39 | 3 | 35.3 | 2 |
+| migrate | 128 | 8 | batch | 74454 | 13.57 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 4561 | 181.19 | 3 | 35.4 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 7438 | 89.88 | 3 | 38.5 | 1.1 |
+after: load averages: 12.25 17.57 23.18
+
+## Pass 2, net11.0
+before: load averages: 12.25 17.57 23.18
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.42 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.32 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 2027 | 0.43 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 1721 | 0.53 | 1 | 16.8 | 2 |
+| read | 1 | 8 | single, up to 64 | 7353 | 0.96 | 1 | 13.9 | 2 |
+| read | 1 | 8 | batch | 7732 | 0.91 | 1 | 16.8 | 2 |
+| read | 8 | 1 | single, up to 64 | 7650 | 0.93 | 1 | 13.6 | 2 |
+| read | 8 | 1 | batch | 17893 | 0.41 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 13775 | 4.14 | 1 | 13.6 | 2 |
+| read | 8 | 8 | batch | 61007 | 0.93 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 10454 | 2.46 | 1 | 13.6 | 2 |
+| read | 32 | 1 | batch | 28814 | 0.82 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 10917 | 21.21 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 78770 | 2.11 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 12558 | 9.82 | 1 | 13.6 | 2 |
+| read | 128 | 1 | batch | 84118 | 1.35 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 12101 | 82.63 | 1 | 13.6 | 2 |
+| read | 128 | 8 | batch | 183973 | 5.24 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 14003 | 70.67 | 1 | 13.9 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 27306 | 30.45 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 1062 | 0.83 | 3 | 34.8 | 2 |
+| migrate | 1 | 1 | batch | 1233 | 0.72 | 3 | 44.6 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 3372 | 2.21 | 3 | 35.4 | 2 |
+| migrate | 1 | 8 | batch | 3428 | 2.18 | 3 | 45.1 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 2969 | 2.51 | 3 | 35.1 | 2 |
+| migrate | 8 | 1 | batch | 6265 | 1.15 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 5374 | 11.31 | 3 | 35.3 | 2 |
+| migrate | 8 | 8 | batch | 21704 | 2.69 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4613 | 6.34 | 3 | 35.3 | 2 |
+| migrate | 32 | 1 | batch | 21050 | 1.36 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 6594 | 37.93 | 3 | 35.2 | 2 |
+| migrate | 32 | 8 | batch | 54637 | 4.39 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5669 | 22.06 | 3 | 35.3 | 2 |
+| migrate | 128 | 1 | batch | 38607 | 2.98 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6262 | 156.51 | 3 | 35.2 | 2 |
+| migrate | 128 | 8 | batch | 75793 | 13.17 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5974 | 149.86 | 3 | 36.0 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 5235 | 186.00 | 3 | 38.4 | 1.1 |
+after: load averages: 11.85 16.54 22.45
+
+## Pass 2, net10.0
+before: load averages: 11.85 16.54 22.45
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.36 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.34 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 580 | 0.36 | 1 | 13.5 | 2 |
+| read | 1 | 1 | batch | 3042 | 0.28 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 8720 | 0.79 | 1 | 13.6 | 2 |
+| read | 1 | 8 | batch | 7660 | 0.89 | 1 | 16.6 | 2 |
+| read | 8 | 1 | single, up to 64 | 7400 | 0.94 | 1 | 13.2 | 2 |
+| read | 8 | 1 | batch | 17925 | 0.36 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 11086 | 5.32 | 1 | 13.3 | 2 |
+| read | 8 | 8 | batch | 52240 | 1.07 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 11895 | 2.40 | 1 | 13.2 | 2 |
+| read | 32 | 1 | batch | 63049 | 0.44 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 13516 | 18.70 | 1 | 13.3 | 2 |
+| read | 32 | 8 | batch | 142557 | 1.58 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 13708 | 8.58 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 113749 | 0.94 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 13474 | 74.51 | 1 | 13.3 | 2 |
+| read | 128 | 8 | batch | 205267 | 4.70 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 13341 | 74.56 | 1 | 13.6 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 26433 | 28.81 | 1 | 14.7 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 1067 | 0.85 | 3 | 34.2 | 2 |
+| migrate | 1 | 1 | batch | 1208 | 0.76 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 3594 | 2.05 | 3 | 34.5 | 2 |
+| migrate | 1 | 8 | batch | 3623 | 2.01 | 3 | 44.2 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 2941 | 2.39 | 3 | 34.1 | 2 |
+| migrate | 8 | 1 | batch | 6767 | 1.08 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 6102 | 9.88 | 3 | 34.3 | 2 |
+| migrate | 8 | 8 | batch | 22688 | 2.59 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4469 | 6.69 | 3 | 34.2 | 2 |
+| migrate | 32 | 1 | batch | 21251 | 1.36 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 5965 | 42.40 | 3 | 34.3 | 2 |
+| migrate | 32 | 8 | batch | 55860 | 4.29 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5891 | 21.75 | 3 | 34.2 | 2 |
+| migrate | 128 | 1 | batch | 38681 | 3.02 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6229 | 161.04 | 3 | 34.3 | 2 |
+| migrate | 128 | 8 | batch | 81551 | 12.47 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 6992 | 145.35 | 3 | 34.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 9579 | 77.04 | 3 | 38.7 | 1.1 |
+after: load averages: 13.15 16.34 22.01
+
+## Pass 3, net10.0
+before: load averages: 13.15 16.34 22.01
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.18 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.17 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 3617 | 0.25 | 1 | 13.5 | 2 |
+| read | 1 | 1 | batch | 3819 | 0.22 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 9739 | 0.72 | 1 | 13.6 | 2 |
+| read | 1 | 8 | batch | 10072 | 0.71 | 1 | 16.6 | 2 |
+| read | 8 | 1 | single, up to 64 | 8826 | 0.79 | 1 | 13.2 | 2 |
+| read | 8 | 1 | batch | 25748 | 0.28 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 13718 | 4.16 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 61517 | 0.92 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 12440 | 2.38 | 1 | 13.2 | 2 |
+| read | 32 | 1 | batch | 66469 | 0.42 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 13526 | 18.63 | 1 | 13.3 | 2 |
+| read | 32 | 8 | batch | 128072 | 1.77 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 13344 | 8.97 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 106859 | 1.03 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 12235 | 81.49 | 1 | 13.2 | 2 |
+| read | 128 | 8 | batch | 203277 | 4.75 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 15426 | 65.28 | 1 | 13.4 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 31922 | 30.49 | 1 | 14.7 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 1326 | 0.68 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 1369 | 0.67 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 3558 | 2.03 | 3 | 34.5 | 2 |
+| migrate | 1 | 8 | batch | 3607 | 2.06 | 3 | 44.2 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 3011 | 2.38 | 3 | 34.2 | 2 |
+| migrate | 8 | 1 | batch | 7251 | 0.98 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 6319 | 9.68 | 3 | 34.2 | 2 |
+| migrate | 8 | 8 | batch | 23340 | 2.51 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4567 | 6.18 | 3 | 34.2 | 2 |
+| migrate | 32 | 1 | batch | 19093 | 1.50 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 6331 | 39.77 | 3 | 34.3 | 2 |
+| migrate | 32 | 8 | batch | 54205 | 4.26 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5710 | 22.30 | 3 | 34.2 | 2 |
+| migrate | 128 | 1 | batch | 40140 | 2.87 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6467 | 154.19 | 3 | 34.3 | 2 |
+| migrate | 128 | 8 | batch | 75996 | 13.40 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 6409 | 156.71 | 3 | 34.5 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 9800 | 76.76 | 3 | 38.7 | 1.1 |
+after: load averages: 11.47 15.39 21.34
+
+## Pass 3, net11.0
+before: load averages: 11.47 15.39 21.34
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.18 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 0.18 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 2869 | 0.30 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 3186 | 0.28 | 1 | 16.8 | 2 |
+| read | 1 | 8 | single, up to 64 | 8872 | 0.78 | 1 | 13.9 | 2 |
+| read | 1 | 8 | batch | 9184 | 0.76 | 1 | 16.9 | 2 |
+| read | 8 | 1 | single, up to 64 | 4071 | 1.02 | 1 | 13.5 | 2 |
+| read | 8 | 1 | batch | 2103 | 0.63 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 4071 | 7.70 | 1 | 13.4 | 2 |
+| read | 8 | 8 | batch | 5783 | 2.38 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 5546 | 3.85 | 1 | 13.4 | 2 |
+| read | 32 | 1 | batch | 11135 | 1.29 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 9355 | 24.67 | 1 | 13.5 | 2 |
+| read | 32 | 8 | batch | 45912 | 2.35 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 5855 | 15.57 | 1 | 13.5 | 2 |
+| read | 128 | 1 | batch | 53989 | 1.40 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 6733 | 124.85 | 1 | 13.5 | 2 |
+| read | 128 | 8 | batch | 122061 | 6.45 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 12021 | 76.59 | 1 | 13.8 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 3860 | 203.12 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 288 | 2.21 | 3 | 34.9 | 2 |
+| migrate | 1 | 1 | batch | 170 | 4.13 | 3 | 44.7 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 1321 | 5.26 | 3 | 35.2 | 2 |
+| migrate | 1 | 8 | batch | 2040 | 3.21 | 3 | 45.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 1970 | 3.78 | 3 | 35.0 | 2 |
+| migrate | 8 | 1 | batch | 4334 | 1.67 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 5375 | 11.59 | 3 | 35.3 | 2 |
+| migrate | 8 | 8 | batch | 18094 | 3.24 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 4049 | 7.21 | 3 | 35.2 | 2 |
+| migrate | 32 | 1 | batch | 13637 | 2.14 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 5170 | 48.84 | 3 | 35.3 | 2 |
+| migrate | 32 | 8 | batch | 46624 | 5.28 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 5013 | 25.29 | 3 | 35.3 | 2 |
+| migrate | 128 | 1 | batch | 33975 | 3.44 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 6672 | 153.27 | 3 | 35.2 | 2 |
+| migrate | 128 | 8 | batch | 74692 | 13.57 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 6889 | 145.59 | 3 | 35.5 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 10533 | 80.25 | 3 | 38.5 | 1.1 |
+after: load averages: 23.10 18.32 22.07
+
+# netem delay 1ms
+
+## Pass 1, net10.0
+before: load averages: 14.50 31.44 32.67
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.88 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.74 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 345 | 2.75 | 1 | 13.6 | 2 |
+| read | 1 | 1 | batch | 358 | 2.82 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 2735 | 2.76 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 2056 | 2.83 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 1891 | 3.19 | 1 | 13.1 | 2 |
+| read | 8 | 1 | batch | 896 | 4.31 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 4141 | 7.31 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 15584 | 3.74 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 4077 | 6.23 | 1 | 13.0 | 2 |
+| read | 32 | 1 | batch | 10271 | 2.94 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 12455 | 20.32 | 1 | 13.2 | 2 |
+| read | 32 | 8 | batch | 70395 | 3.17 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 9946 | 12.43 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 28305 | 4.28 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 13093 | 76.89 | 1 | 13.2 | 2 |
+| read | 128 | 8 | batch | 155330 | 6.56 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 14744 | 68.41 | 1 | 13.5 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 24481 | 41.35 | 1 | 14.6 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 101 | 9.33 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 102 | 9.36 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 875 | 8.97 | 3 | 34.1 | 2 |
+| migrate | 1 | 8 | batch | 873 | 9.13 | 3 | 44.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 654 | 12.03 | 3 | 33.8 | 2 |
+| migrate | 8 | 1 | batch | 814 | 9.30 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 4621 | 13.24 | 3 | 34.1 | 2 |
+| migrate | 8 | 8 | batch | 6709 | 9.16 | 0.375 | 17.9 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 2397 | 13.23 | 3 | 34.0 | 2 |
+| migrate | 32 | 1 | batch | 3078 | 10.16 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 5868 | 42.81 | 3 | 34.2 | 2 |
+| migrate | 32 | 8 | batch | 24677 | 10.19 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 4103 | 30.32 | 3 | 34.1 | 2 |
+| migrate | 128 | 1 | batch | 8567 | 15.06 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 5650 | 176.21 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | batch | 63601 | 15.72 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 6880 | 144.94 | 3 | 34.4 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 8360 | 120.56 | 3 | 38.7 | 1.1 |
+after: load averages: 14.07 28.78 31.62
+
+## Pass 1, net11.0
+before: load averages: 14.07 28.78 31.62
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.81 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.89 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 309 | 3.02 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 330 | 2.93 | 1 | 16.8 | 2 |
+| read | 1 | 8 | single, up to 64 | 2368 | 3.06 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 2204 | 3.21 | 1 | 16.8 | 2 |
+| read | 8 | 1 | single, up to 64 | 2010 | 3.36 | 1 | 13.4 | 2 |
+| read | 8 | 1 | batch | 2798 | 2.88 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 11666 | 5.03 | 1 | 13.6 | 2 |
+| read | 8 | 8 | batch | 18963 | 3.06 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 4873 | 6.51 | 1 | 13.5 | 2 |
+| read | 32 | 1 | batch | 9842 | 3.03 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 12918 | 19.50 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 68440 | 3.31 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 10748 | 11.60 | 1 | 13.6 | 2 |
+| read | 128 | 1 | batch | 25977 | 4.92 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 13177 | 76.68 | 1 | 13.6 | 2 |
+| read | 128 | 8 | batch | 158309 | 6.29 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 14814 | 68.40 | 1 | 14.0 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 24168 | 39.33 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 94 | 10.38 | 3 | 34.7 | 2 |
+| migrate | 1 | 1 | batch | 108 | 8.98 | 3 | 44.6 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 725 | 11.01 | 3 | 35.0 | 2 |
+| migrate | 1 | 8 | batch | 809 | 9.28 | 3 | 44.8 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 669 | 11.91 | 3 | 34.7 | 2 |
+| migrate | 8 | 1 | batch | 819 | 9.12 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 4793 | 12.97 | 3 | 35.2 | 2 |
+| migrate | 8 | 8 | batch | 6354 | 9.49 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 2360 | 13.47 | 3 | 35.0 | 2 |
+| migrate | 32 | 1 | batch | 3118 | 9.66 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 5626 | 44.72 | 3 | 35.2 | 2 |
+| migrate | 32 | 8 | batch | 26701 | 9.28 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 4426 | 28.84 | 3 | 35.2 | 2 |
+| migrate | 128 | 1 | batch | 8674 | 14.90 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 5742 | 175.19 | 3 | 35.2 | 2 |
+| migrate | 128 | 8 | batch | 62044 | 15.92 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 7231 | 139.83 | 3 | 35.4 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 8194 | 123.03 | 3 | 38.5 | 1.1 |
+after: load averages: 9.23 24.97 30.03
+
+## Pass 2, net11.0
+before: load averages: 9.23 24.97 30.03
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.98 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.94 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 317 | 2.98 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 327 | 2.94 | 1 | 16.8 | 2 |
+| read | 1 | 8 | single, up to 64 | 2409 | 3.00 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 2380 | 3.06 | 1 | 16.7 | 2 |
+| read | 8 | 1 | single, up to 64 | 1805 | 3.25 | 1 | 13.4 | 2 |
+| read | 8 | 1 | batch | 2110 | 3.03 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 7286 | 7.12 | 1 | 13.7 | 2 |
+| read | 8 | 8 | batch | 13854 | 3.64 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 5138 | 6.03 | 1 | 13.5 | 2 |
+| read | 32 | 1 | batch | 9676 | 3.02 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 13231 | 19.42 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 70986 | 3.11 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 10183 | 12.45 | 1 | 13.6 | 2 |
+| read | 128 | 1 | batch | 28203 | 4.43 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 8670 | 107.82 | 1 | 13.5 | 2 |
+| read | 128 | 8 | batch | 146259 | 6.39 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 12046 | 80.89 | 1 | 13.9 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 17510 | 49.00 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 55 | 11.84 | 3 | 34.9 | 2 |
+| migrate | 1 | 1 | batch | 84 | 10.48 | 3 | 44.7 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 331 | 11.19 | 3 | 34.9 | 2 |
+| migrate | 1 | 8 | batch | 515 | 10.50 | 3 | 44.7 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 349 | 15.49 | 3 | 34.6 | 2 |
+| migrate | 8 | 1 | batch | 672 | 10.55 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 4024 | 15.46 | 3 | 35.1 | 2 |
+| migrate | 8 | 8 | batch | 6068 | 10.38 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 1063 | 19.32 | 3 | 34.8 | 2 |
+| migrate | 32 | 1 | batch | 956 | 14.67 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 2034 | 118.87 | 3 | 34.9 | 2 |
+| migrate | 32 | 8 | batch | 6931 | 23.20 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1853 | 66.10 | 3 | 34.7 | 2 |
+| migrate | 128 | 1 | batch | 6019 | 15.81 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 2919 | 236.14 | 3 | 35.1 | 2 |
+| migrate | 128 | 8 | batch | 20493 | 32.67 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 3877 | 233.84 | 3 | 35.5 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1771 | 255.60 | 3 | 38.5 | 1.1 |
+after: load averages: 26.15 26.22 30.10
+
+## Pass 2, net10.0
+before: load averages: 14.94 22.41 28.12
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.95 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.98 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 326 | 2.92 | 1 | 13.6 | 2 |
+| read | 1 | 1 | batch | 327 | 2.95 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 2399 | 3.05 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 2394 | 3.04 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 2216 | 3.09 | 1 | 13.1 | 2 |
+| read | 8 | 1 | batch | 2485 | 2.97 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 7712 | 6.69 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 14723 | 3.54 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 4199 | 6.61 | 1 | 13.0 | 2 |
+| read | 32 | 1 | batch | 10119 | 2.98 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 12409 | 20.35 | 1 | 13.2 | 2 |
+| read | 32 | 8 | batch | 65889 | 3.67 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 9341 | 13.63 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 35228 | 3.15 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 10015 | 92.56 | 1 | 13.2 | 2 |
+| read | 128 | 8 | batch | 130107 | 6.66 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 11472 | 78.02 | 1 | 14.0 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 21333 | 43.01 | 1 | 14.6 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 110 | 8.98 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 117 | 8.34 | 3 | 43.9 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 895 | 8.77 | 3 | 34.1 | 2 |
+| migrate | 1 | 8 | batch | 573 | 10.15 | 3 | 43.9 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 610 | 11.11 | 3 | 33.8 | 2 |
+| migrate | 8 | 1 | batch | 894 | 8.92 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 3931 | 15.48 | 3 | 34.1 | 2 |
+| migrate | 8 | 8 | batch | 6756 | 9.08 | 0.375 | 17.9 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 1741 | 16.42 | 3 | 33.9 | 2 |
+| migrate | 32 | 1 | batch | 2023 | 11.24 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 2380 | 74.39 | 3 | 34.0 | 2 |
+| migrate | 32 | 8 | batch | 22360 | 10.98 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 3808 | 33.60 | 3 | 34.1 | 2 |
+| migrate | 128 | 1 | batch | 10702 | 11.84 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 5365 | 184.95 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | batch | 61277 | 15.86 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5889 | 167.62 | 3 | 34.4 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 7385 | 128.65 | 3 | 38.7 | 1.1 |
+after: load averages: 13.92 20.86 27.18
+
+## Pass 3, net10.0
+before: load averages: 13.92 20.86 27.18
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.91 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.93 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 310 | 2.98 | 1 | 13.6 | 2 |
+| read | 1 | 1 | batch | 334 | 2.90 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 2277 | 3.11 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 2297 | 3.09 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 2301 | 3.10 | 1 | 13.1 | 2 |
+| read | 8 | 1 | batch | 1520 | 3.09 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 4706 | 9.19 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 9880 | 4.14 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 3501 | 6.81 | 1 | 13.0 | 2 |
+| read | 32 | 1 | batch | 4086 | 5.55 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 5841 | 33.77 | 1 | 13.2 | 2 |
+| read | 32 | 8 | batch | 61722 | 3.30 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 5711 | 18.40 | 1 | 13.1 | 2 |
+| read | 128 | 1 | batch | 21101 | 4.38 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 3895 | 158.66 | 1 | 13.2 | 2 |
+| read | 128 | 8 | batch | 69783 | 12.07 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 7078 | 125.96 | 1 | 13.2 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 14503 | 57.67 | 1 | 14.7 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 87 | 10.91 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 89 | 10.91 | 3 | 43.9 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 802 | 9.63 | 3 | 34.1 | 2 |
+| migrate | 1 | 8 | batch | 848 | 9.01 | 3 | 44.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 242 | 16.92 | 3 | 33.7 | 2 |
+| migrate | 8 | 1 | batch | 333 | 14.40 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1992 | 23.14 | 3 | 33.9 | 2 |
+| migrate | 8 | 8 | batch | 5833 | 8.95 | 0.375 | 17.9 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 2002 | 15.38 | 3 | 34.0 | 2 |
+| migrate | 32 | 1 | batch | 4414 | 6.65 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 4701 | 53.37 | 3 | 34.2 | 2 |
+| migrate | 32 | 8 | batch | 21331 | 10.72 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 3603 | 35.44 | 3 | 34.1 | 2 |
+| migrate | 128 | 1 | batch | 10200 | 11.90 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 3044 | 269.30 | 3 | 34.0 | 2 |
+| migrate | 128 | 8 | batch | 50093 | 19.49 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 4883 | 192.72 | 3 | 34.3 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 3096 | 254.62 | 3 | 38.7 | 1.1 |
+after: load averages: 21.57 21.86 27.16
+
+## Pass 3, net11.0
+before: load averages: 14.97 20.18 26.10
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 2.84 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 2.91 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 311 | 2.94 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 336 | 2.63 | 1 | 16.8 | 2 |
+| read | 1 | 8 | single, up to 64 | 2262 | 3.12 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 2188 | 3.16 | 1 | 16.8 | 2 |
+| read | 8 | 1 | single, up to 64 | 2049 | 3.38 | 1 | 13.4 | 2 |
+| read | 8 | 1 | batch | 2636 | 2.87 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 11132 | 5.23 | 1 | 13.7 | 2 |
+| read | 8 | 8 | batch | 16705 | 3.45 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 4410 | 6.98 | 1 | 13.5 | 2 |
+| read | 32 | 1 | batch | 9401 | 3.05 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 12668 | 19.96 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 62785 | 3.54 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 9539 | 12.97 | 1 | 13.5 | 2 |
+| read | 128 | 1 | batch | 27758 | 4.30 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 11998 | 82.96 | 1 | 13.6 | 2 |
+| read | 128 | 8 | batch | 164349 | 5.82 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 14292 | 71.20 | 1 | 13.8 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 24090 | 41.51 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 100 | 9.70 | 3 | 34.8 | 2 |
+| migrate | 1 | 1 | batch | 101 | 9.34 | 3 | 44.6 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 760 | 10.02 | 3 | 35.0 | 2 |
+| migrate | 1 | 8 | batch | 556 | 10.50 | 3 | 44.8 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 652 | 11.95 | 3 | 34.7 | 2 |
+| migrate | 8 | 1 | batch | 467 | 13.06 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 2832 | 17.05 | 3 | 35.0 | 2 |
+| migrate | 8 | 8 | batch | 4130 | 10.90 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 1418 | 17.23 | 3 | 35.0 | 2 |
+| migrate | 32 | 1 | batch | 1526 | 14.98 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 3206 | 57.98 | 3 | 35.0 | 2 |
+| migrate | 32 | 8 | batch | 22248 | 10.70 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 3903 | 32.19 | 3 | 35.1 | 2 |
+| migrate | 128 | 1 | batch | 8952 | 14.53 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 4933 | 200.69 | 3 | 35.2 | 2 |
+| migrate | 128 | 8 | batch | 53580 | 18.64 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 2817 | 323.42 | 3 | 36.4 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1747 | 462.22 | 3 | 38.5 | 1.1 |
+after: load averages: 19.03 19.76 25.50
+
+# netem delay 10ms, without MAX_LOAD
+
+## Pass 1, net10.0
+before: load averages: 9.38 16.71 20.50
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 11.59 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 11.51 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 84 | 11.87 | 1 | 13.4 | 2 |
+| read | 1 | 1 | batch | 82 | 12.17 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 655 | 11.88 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 634 | 12.01 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 620 | 12.42 | 1 | 13.0 | 2 |
+| read | 8 | 1 | batch | 639 | 12.26 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 4260 | 14.81 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 4810 | 12.93 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 1835 | 14.37 | 1 | 13.0 | 2 |
+| read | 32 | 1 | batch | 2479 | 12.15 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4099 | 55.35 | 1 | 13.3 | 2 |
+| read | 32 | 8 | batch | 16478 | 12.99 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 3054 | 34.52 | 1 | 13.1 | 2 |
+| read | 128 | 1 | batch | 7912 | 13.88 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 4721 | 211.53 | 1 | 13.2 | 2 |
+| read | 128 | 8 | batch | 61557 | 15.99 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 11114 | 89.58 | 1 | 13.4 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 4730 | 194.12 | 1 | 14.6 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 27 | 36.09 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 28 | 35.69 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 215 | 37.32 | 3 | 34.2 | 2 |
+| migrate | 1 | 8 | batch | 214 | 36.76 | 3 | 44.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 212 | 37.74 | 3 | 33.8 | 2 |
+| migrate | 8 | 1 | batch | 217 | 37.16 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1476 | 42.94 | 3 | 33.9 | 2 |
+| migrate | 8 | 8 | batch | 1676 | 38.60 | 0.375 | 17.9 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 760 | 41.77 | 3 | 33.9 | 2 |
+| migrate | 32 | 1 | batch | 843 | 38.23 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1641 | 152.66 | 3 | 34.0 | 2 |
+| migrate | 32 | 8 | batch | 6483 | 39.02 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1417 | 91.04 | 3 | 34.0 | 2 |
+| migrate | 128 | 1 | batch | 3202 | 39.93 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1686 | 558.44 | 3 | 34.0 | 2 |
+| migrate | 128 | 8 | batch | 22388 | 44.68 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5602 | 174.09 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1641 | 516.94 | 3 | 38.6 | 1.1 |
+after: load averages: 9.18 15.22 19.66
+
+## Pass 1, net11.0
+before: load averages: 9.18 15.22 19.66
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 11.57 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 11.57 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 83 | 11.85 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 83 | 11.96 | 1 | 16.7 | 2 |
+| read | 1 | 8 | single, up to 64 | 661 | 11.73 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 644 | 12.11 | 1 | 16.8 | 2 |
+| read | 8 | 1 | single, up to 64 | 645 | 12.12 | 1 | 13.4 | 2 |
+| read | 8 | 1 | batch | 656 | 11.79 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 4313 | 14.27 | 1 | 13.5 | 2 |
+| read | 8 | 8 | batch | 4924 | 12.96 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 2161 | 14.22 | 1 | 13.4 | 2 |
+| read | 32 | 1 | batch | 2615 | 11.81 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4812 | 52.36 | 1 | 13.6 | 2 |
+| read | 32 | 8 | batch | 19874 | 12.41 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 3999 | 31.41 | 1 | 13.5 | 2 |
+| read | 128 | 1 | batch | 9737 | 12.97 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 4825 | 205.79 | 1 | 13.5 | 2 |
+| read | 128 | 8 | batch | 51766 | 16.07 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 6133 | 122.08 | 1 | 13.6 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 3381 | 272.25 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 22 | 39.34 | 3 | 35.0 | 2 |
+| migrate | 1 | 1 | batch | 23 | 39.71 | 3 | 44.7 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 189 | 39.16 | 3 | 34.9 | 2 |
+| migrate | 1 | 8 | batch | 206 | 38.07 | 3 | 44.8 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 188 | 40.31 | 3 | 34.6 | 2 |
+| migrate | 8 | 1 | batch | 186 | 38.73 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1089 | 46.33 | 3 | 34.9 | 2 |
+| migrate | 8 | 8 | batch | 1042 | 40.55 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 647 | 42.53 | 3 | 34.9 | 2 |
+| migrate | 32 | 1 | batch | 668 | 40.38 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1593 | 151.51 | 3 | 34.8 | 2 |
+| migrate | 32 | 8 | batch | 6597 | 38.67 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1534 | 83.56 | 3 | 35.0 | 2 |
+| migrate | 128 | 1 | batch | 3244 | 37.82 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1578 | 595.33 | 3 | 34.9 | 2 |
+| migrate | 128 | 8 | batch | 23021 | 43.29 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 4731 | 202.77 | 3 | 35.3 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1511 | 560.78 | 3 | 38.5 | 1.1 |
+after: load averages: 12.49 14.95 19.22
+
+## Pass 2, net11.0
+before: load averages: 12.49 14.95 19.22
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 11.66 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 11.77 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 84 | 11.76 | 1 | 13.7 | 2 |
+| read | 1 | 1 | batch | 73 | 12.31 | 1 | 16.7 | 2 |
+| read | 1 | 8 | single, up to 64 | 445 | 12.28 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 591 | 12.76 | 1 | 16.8 | 2 |
+| read | 8 | 1 | single, up to 64 | 415 | 13.51 | 1 | 13.5 | 2 |
+| read | 8 | 1 | batch | 519 | 11.70 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 4054 | 14.70 | 1 | 13.5 | 2 |
+| read | 8 | 8 | batch | 5131 | 12.00 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 1937 | 14.51 | 1 | 13.4 | 2 |
+| read | 32 | 1 | batch | 2359 | 12.12 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4896 | 51.32 | 1 | 13.5 | 2 |
+| read | 32 | 8 | batch | 20633 | 12.08 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 4282 | 29.67 | 1 | 13.5 | 2 |
+| read | 128 | 1 | batch | 9556 | 13.27 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 4956 | 200.15 | 1 | 13.5 | 2 |
+| read | 128 | 8 | batch | 63959 | 15.86 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 8872 | 97.87 | 1 | 14.0 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 4728 | 192.53 | 1 | 14.5 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 28 | 35.52 | 3 | 34.8 | 2 |
+| migrate | 1 | 1 | batch | 28 | 35.95 | 3 | 44.7 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 216 | 37.04 | 3 | 35.0 | 2 |
+| migrate | 1 | 8 | batch | 214 | 37.71 | 3 | 44.8 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 213 | 37.06 | 3 | 34.6 | 2 |
+| migrate | 8 | 1 | batch | 220 | 36.43 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1461 | 43.23 | 3 | 35.0 | 2 |
+| migrate | 8 | 8 | batch | 1684 | 37.24 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 749 | 42.84 | 3 | 34.8 | 2 |
+| migrate | 32 | 1 | batch | 630 | 40.45 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1184 | 219.13 | 3 | 34.8 | 2 |
+| migrate | 32 | 8 | batch | 3949 | 51.51 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1388 | 90.55 | 3 | 34.8 | 2 |
+| migrate | 128 | 1 | batch | 2167 | 54.34 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1678 | 571.93 | 3 | 34.9 | 2 |
+| migrate | 128 | 8 | batch | 18941 | 49.42 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 3336 | 242.56 | 3 | 35.1 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 643 | 1321.13 | 3 | 38.5 | 1.1 |
+after: load averages: 16.06 15.04 18.92
+
+## Pass 2, net10.0
+before: load averages: 16.06 15.04 18.92
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 12.77 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 12.67 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 42 | 13.66 | 1 | 13.5 | 2 |
+| read | 1 | 1 | batch | 47 | 13.79 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 252 | 23.60 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 346 | 16.31 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 359 | 15.33 | 1 | 13.0 | 2 |
+| read | 8 | 1 | batch | 499 | 13.70 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 3901 | 15.59 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 3153 | 14.67 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 2111 | 14.35 | 1 | 13.0 | 2 |
+| read | 32 | 1 | batch | 2596 | 11.92 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4782 | 52.55 | 1 | 13.2 | 2 |
+| read | 32 | 8 | batch | 13766 | 13.04 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 2026 | 48.43 | 1 | 13.1 | 2 |
+| read | 128 | 1 | batch | 5593 | 18.23 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 2716 | 368.56 | 1 | 13.1 | 2 |
+| read | 128 | 8 | batch | 44381 | 18.98 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 10610 | 93.90 | 1 | 13.4 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 3649 | 266.56 | 1 | 14.7 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 27 | 37.20 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 25 | 37.48 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 211 | 38.26 | 3 | 34.1 | 2 |
+| migrate | 1 | 8 | batch | 129 | 38.65 | 3 | 44.0 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 87 | 66.06 | 3 | 33.6 | 2 |
+| migrate | 8 | 1 | batch | 150 | 45.23 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 898 | 55.33 | 3 | 33.8 | 2 |
+| migrate | 8 | 8 | batch | 1096 | 43.07 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 727 | 42.31 | 3 | 33.8 | 2 |
+| migrate | 32 | 1 | batch | 800 | 37.24 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1582 | 150.80 | 3 | 33.9 | 2 |
+| migrate | 32 | 8 | batch | 6534 | 38.21 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1458 | 88.33 | 3 | 33.9 | 2 |
+| migrate | 128 | 1 | batch | 3167 | 40.34 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1694 | 544.79 | 3 | 34.0 | 2 |
+| migrate | 128 | 8 | batch | 23348 | 41.49 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5502 | 178.46 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1717 | 489.52 | 3 | 38.7 | 1.1 |
+after: load averages: 28.76 19.71 20.41
+
+## Pass 3, net10.0
+before: load averages: 28.76 19.71 20.41
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 11.82 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 11.49 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 85 | 11.65 | 1 | 13.4 | 2 |
+| read | 1 | 1 | batch | 84 | 11.74 | 1 | 16.5 | 2 |
+| read | 1 | 8 | single, up to 64 | 621 | 12.44 | 1 | 13.4 | 2 |
+| read | 1 | 8 | batch | 644 | 12.12 | 1 | 16.5 | 2 |
+| read | 8 | 1 | single, up to 64 | 646 | 12.12 | 1 | 13.0 | 2 |
+| read | 8 | 1 | batch | 633 | 12.09 | 0.125 | 7.5 | 2 |
+| read | 8 | 8 | single, up to 64 | 4344 | 14.26 | 1 | 13.2 | 2 |
+| read | 8 | 8 | batch | 4962 | 12.58 | 0.125 | 7.5 | 2 |
+| read | 32 | 1 | single, up to 64 | 1942 | 15.99 | 1 | 13.2 | 2 |
+| read | 32 | 1 | batch | 2481 | 12.52 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4709 | 53.80 | 1 | 13.2 | 2 |
+| read | 32 | 8 | batch | 19882 | 12.55 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 3899 | 31.21 | 1 | 13.2 | 2 |
+| read | 128 | 1 | batch | 8874 | 13.75 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 3305 | 290.43 | 1 | 13.1 | 2 |
+| read | 128 | 8 | batch | 48217 | 16.74 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 8294 | 110.38 | 1 | 13.4 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 4391 | 205.39 | 1 | 14.6 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 23 | 37.37 | 3 | 34.1 | 2 |
+| migrate | 1 | 1 | batch | 27 | 36.56 | 3 | 44.0 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 166 | 41.41 | 3 | 34.2 | 2 |
+| migrate | 1 | 8 | batch | 167 | 39.84 | 3 | 43.9 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 173 | 37.37 | 3 | 33.7 | 2 |
+| migrate | 8 | 1 | batch | 183 | 38.30 | 0.375 | 17.9 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1496 | 41.67 | 3 | 33.9 | 2 |
+| migrate | 8 | 8 | batch | 1571 | 38.82 | 0.375 | 17.9 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 735 | 43.06 | 3 | 33.8 | 2 |
+| migrate | 32 | 1 | batch | 849 | 37.70 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1682 | 146.13 | 3 | 34.0 | 2 |
+| migrate | 32 | 8 | batch | 6482 | 38.45 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1360 | 94.03 | 3 | 33.9 | 2 |
+| migrate | 128 | 1 | batch | 3191 | 39.38 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1687 | 525.85 | 3 | 34.0 | 2 |
+| migrate | 128 | 8 | batch | 22372 | 43.89 | 0.023 | 15.7 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5596 | 179.28 | 3 | 34.2 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1595 | 519.10 | 3 | 38.6 | 1.1 |
+after: load averages: 16.35 17.76 19.63
+
+## Pass 3, net11.0
+before: load averages: 16.35 17.76 19.63
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 12.23 ms (median)
+Target: 2.2.2, https, HTTP/2.0, round trip 11.61 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| read | 1 | 1 | single, up to 64 | 83 | 12.07 | 1 | 13.6 | 2 |
+| read | 1 | 1 | batch | 84 | 11.83 | 1 | 16.6 | 2 |
+| read | 1 | 8 | single, up to 64 | 631 | 12.41 | 1 | 13.7 | 2 |
+| read | 1 | 8 | batch | 636 | 12.16 | 1 | 16.7 | 2 |
+| read | 8 | 1 | single, up to 64 | 574 | 12.74 | 1 | 13.4 | 2 |
+| read | 8 | 1 | batch | 496 | 12.04 | 0.125 | 7.6 | 2 |
+| read | 8 | 8 | single, up to 64 | 3380 | 15.46 | 1 | 13.5 | 2 |
+| read | 8 | 8 | batch | 4667 | 13.01 | 0.125 | 7.6 | 2 |
+| read | 32 | 1 | single, up to 64 | 1560 | 14.86 | 1 | 13.4 | 2 |
+| read | 32 | 1 | batch | 2527 | 12.27 | 0.031 | 6.6 | 2 |
+| read | 32 | 8 | single, up to 64 | 4851 | 51.83 | 1 | 13.5 | 2 |
+| read | 32 | 8 | batch | 18699 | 13.47 | 0.031 | 6.6 | 2 |
+| read | 128 | 1 | single, up to 64 | 4149 | 30.26 | 1 | 13.5 | 2 |
+| read | 128 | 1 | batch | 9861 | 12.61 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 64 | 4903 | 201.69 | 1 | 13.5 | 2 |
+| read | 128 | 8 | batch | 65982 | 15.28 | 0.008 | 6.8 | 2 |
+| read | 128 | 8 | single, up to 256 | 13072 | 77.50 | 1 | 13.8 | 2 |
+| read | 128 | 8 | single, up to 64 connections | 4020 | 242.22 | 1 | 14.6 | 1.1 |
+| migrate | 1 | 1 | single, up to 64 | 27 | 36.73 | 3 | 34.8 | 2 |
+| migrate | 1 | 1 | batch | 28 | 36.05 | 3 | 44.6 | 2 |
+| migrate | 1 | 8 | single, up to 64 | 212 | 37.74 | 3 | 34.9 | 2 |
+| migrate | 1 | 8 | batch | 212 | 37.30 | 3 | 44.7 | 2 |
+| migrate | 8 | 1 | single, up to 64 | 211 | 37.63 | 3 | 34.6 | 2 |
+| migrate | 8 | 1 | batch | 219 | 36.48 | 0.375 | 18.0 | 2 |
+| migrate | 8 | 8 | single, up to 64 | 1480 | 42.71 | 3 | 34.9 | 2 |
+| migrate | 8 | 8 | batch | 1701 | 37.10 | 0.375 | 18.0 | 2 |
+| migrate | 32 | 1 | single, up to 64 | 699 | 43.77 | 3 | 34.9 | 2 |
+| migrate | 32 | 1 | batch | 839 | 37.99 | 0.094 | 15.5 | 2 |
+| migrate | 32 | 8 | single, up to 64 | 1620 | 154.50 | 3 | 34.9 | 2 |
+| migrate | 32 | 8 | batch | 6039 | 41.09 | 0.094 | 15.5 | 2 |
+| migrate | 128 | 1 | single, up to 64 | 1432 | 89.90 | 3 | 34.9 | 2 |
+| migrate | 128 | 1 | batch | 3158 | 40.16 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 64 | 1688 | 539.97 | 3 | 34.9 | 2 |
+| migrate | 128 | 8 | batch | 22624 | 44.92 | 0.023 | 15.6 | 2 |
+| migrate | 128 | 8 | single, up to 256 | 5669 | 171.64 | 3 | 35.1 | 2 |
+| migrate | 128 | 8 | single, up to 64 connections | 1699 | 532.92 | 3 | 38.5 | 1.1 |
+after: load averages: 11.00 16.01 18.84

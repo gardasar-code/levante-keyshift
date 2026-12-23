@@ -10,16 +10,20 @@ namespace Levante.Keyshift.Vault;
 /// </summary>
 internal sealed class TransitTransport : IDisposable
 {
+    private const string ReloadKind = "client_certificate";
+
     private readonly Lock _gate = new();
     private readonly VaultTransitOptions _options;
     private readonly TimeProvider _timeProvider;
+    private readonly VaultTelemetry _telemetry;
     private readonly X509ChainPolicy _serverPolicy;
     private Connections _current;
     private long _checkedAt;
 
-    public TransitTransport(VaultTransitOptions options, TimeProvider timeProvider)
+    public TransitTransport(VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider)
     {
         _options = options;
+        _telemetry = telemetry;
         _timeProvider = timeProvider;
         _checkedAt = timeProvider.GetTimestamp();
         _serverPolicy = CreateServerPolicy(options);
@@ -60,11 +64,14 @@ internal sealed class TransitTransport : IDisposable
                 var previous = _current;
                 _current = new Connections(_options, _serverPolicy, certificate);
                 previous.Dispose();
+                _telemetry.RecordReload(ReloadKind, isApplied: true);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
         {
             // The two files are not replaced at the same moment. The previous pair works until the next check.
+            // A pair that stays broken is loaded again and counted on every check.
+            _telemetry.RecordReload(ReloadKind, isApplied: false);
         }
     }
 

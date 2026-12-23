@@ -106,8 +106,69 @@ form:
 - The certificate file may also contain intermediates; they are sent to the server.
 - The key must not be encrypted. Make it readable only by the application user.
 - The files are checked once per `TokenRefreshInterval`. After a change new requests use new connections, and running ones finish on
-  the old ones. If the new files are missing or do not match each other, the previous pair stays in use: watch the expiry date.
+  the old ones. If the new files are missing or do not match each other, the previous pair stays in use: watch the expiry date and
+  the [`keyshift.vault.reloads`](../reference/telemetry.md) metric.
 - The certificate only opens the connection. The token is still required: the SDK does not log in with the certificate.
+
+### Post-quantum key exchange
+
+The SDK does not choose the key exchange group and does not see which one was agreed: .NET has no API for this. The group
+depends on the platform and the server. If either side lacks the hybrid group `X25519MLKEM768`, the connection silently uses an
+ordinary one.
+
+Measured on 23 December 2026 with the Transit adapter. The server is OpenSSL 3.5.5 that offers `X25519MLKEM768`, `X25519` and
+`P-256`; the group is taken from the server:
+
+| Where the application runs | TLS | Group |
+|---|---|---|
+| `dotnet/aspnet:11.0`, .NET 11.0.1, Ubuntu 26.04, OpenSSL 3.5.5 | 1.3 | `X25519MLKEM768` |
+| `dotnet/aspnet:10.0-resolute`, .NET 10.0.16, Ubuntu 26.04, OpenSSL 3.5.5 | 1.3 | `X25519MLKEM768` |
+| `dotnet/aspnet:10.0`, .NET 10.0.15, Ubuntu 24.04, OpenSSL 3.0.13 | 1.3 | `X25519` |
+| macOS 27.2.1, .NET 10.0.16 and 11.0.1 | 1.2 | `P-256` |
+
+Windows was not measured. HashiCorp Vault 2.2.2 and OpenBao 2.7.4 with default TLS settings agreed on `X25519MLKEM768` when the
+client offered it, and on `X25519` when it did not. So they support the hybrid group but do not require it.
+
+To see the group, run this in the application image. It needs OpenSSL 3.5 or later and shows the choice of OpenSSL with the same
+settings, not of the application itself:
+
+```bash
+openssl s_client -connect vault.example.invalid:8200 -brief < /dev/null
+# Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+#### Requiring the group on Linux
+
+Only the platform can require the group. Put this into a file, for example `/etc/keyshift/openssl.cnf`, and set
+`OPENSSL_CONF=/etc/keyshift/openssl.cnf` for the application process:
+
+```ini
+config_diagnostics = 1
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_sect
+
+[ssl_sect]
+system_default = tls_sect
+
+[tls_sect]
+Groups = X25519MLKEM768
+```
+
+Then a server without the group is refused with `ProviderUnavailable` before the token is sent. Checked with the images on Ubuntu
+26.04 from the table. The limits:
+
+- OpenSSL 3.5 or later is needed. On OpenSSL 3.0.13 the same file changed nothing: the connection used `X25519` without an error.
+- A wrong path in `OPENSSL_CONF` is ignored without an error, and the group is not required. A mistake in the group name is ignored
+  too if `config_diagnostics = 1` is missing. With it, .NET 11 refuses every connection and .NET 10 crashes at the first one.
+- So check the result: point the application at a test server without the group and make sure that it is refused.
+- The setting applies to every TLS connection of the process, both outgoing and incoming: databases, other services, its own
+  HTTPS endpoint. Each peer must support the group.
+- The file is used instead of the system `openssl.cnf`. If your image changes the system file, copy those settings.
+- If TLS ends at a proxy or a load balancer, the group is agreed separately on each leg. Check the leg from the proxy to the KMS too.
+
+What this protects and what it does not is described in [Security](security.md#post-quantum-status).
 
 ## Namespaces
 

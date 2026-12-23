@@ -60,6 +60,8 @@
   items:
     - name: Настройка Vault
       href: ../../../docs/operations/vault.ru.md
+    - name: Шифрование существующих данных
+      href: ../../../docs/operations/plaintext.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
     - name: Безопасность и ограничения

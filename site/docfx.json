@@ -85,6 +85,40 @@
     "fileMetadata": {
       "_lang": {
         "../**/*.ru.md": "ru"
+      },
+      "description": {
+        "../CHANGELOG.md": "Release notes of the Levante.Keyshift packages: new features, fixes, security and breaking changes.",
+        "../CHANGELOG.ru.md": "История выпусков пакетов Levante.Keyshift: новые возможности, исправления, безопасность и несовместимые изменения.",
+        "../docs/architecture/overview.md": "How Levante.Keyshift encrypts, reads and migrates a record: policies, wire format, AES-256-GCM and KMS adapters for .NET.",
+        "../docs/architecture/overview.ru.md": "Как Levante.Keyshift шифрует, читает и переносит запись: политики, формат, AES-256-GCM и адаптеры KMS для .NET.",
+        "../docs/architecture/threat-model.md": "STRIDE threat model of the Levante.Keyshift encryption SDK: trust boundaries, threats, protection and residual risks.",
+        "../docs/architecture/threat-model.ru.md": "Модель угроз STRIDE для SDK шифрования Levante.Keyshift: границы доверия, угрозы, защита и остаточные риски.",
+        "../docs/architecture/decisions/README.md": "Architecture decision records of Levante.Keyshift: envelope encryption, Vault Transit, wire format, key commitment and rotation.",
+        "../docs/architecture/decisions/README.ru.md": "Архитектурные решения Levante.Keyshift: envelope encryption, Vault Transit, формат записи, key commitment и ротация.",
+        "../docs/development/acceptance.md": "Acceptance checks of Levante.Keyshift on real HashiCorp Vault and OpenBao servers over TLS, with results.",
+        "../docs/development/acceptance.ru.md": "Приёмочные проверки Levante.Keyshift на настоящих серверах HashiCorp Vault и OpenBao по TLS и их результаты.",
+        "../docs/development/audit.md": "Guide for a security auditor of Levante.Keyshift: where to look, what must always hold and what is in doubt.",
+        "../docs/development/audit.ru.md": "Руководство для аудитора безопасности Levante.Keyshift: куда смотреть, что должно выполняться всегда и в чём есть сомнения.",
+        "../docs/development/performance.md": "Envelope encryption benchmarks for Levante.Keyshift on .NET: time and memory per operation, with measurement conditions.",
+        "../docs/development/performance.ru.md": "Замеры envelope encryption в Levante.Keyshift на .NET: время и память на операцию, условия измерений.",
+        "../docs/development/release.md": "How Levante.Keyshift packages are versioned and published to nuget.org from GitHub Actions.",
+        "../docs/development/release.ru.md": "Как пакеты Levante.Keyshift получают версию и публикуются на nuget.org из GitHub Actions.",
+        "../docs/operations/migration.md": "Move encrypted data from HashiCorp Vault to OpenBao or rotate a KMS key without re-encrypting the data: steps, code and rollback.",
+        "../docs/operations/migration.ru.md": "Как перенести зашифрованные данные из HashiCorp Vault в OpenBao или сменить ключ KMS без перешифрования: шаги, код и откат.",
+        "../docs/operations/plaintext.md": "Encrypt plaintext that is already in PostgreSQL without stopping the application: steps, SQL, checks and rollback.",
+        "../docs/operations/plaintext.ru.md": "Как зашифровать открытый текст, который уже лежит в PostgreSQL, без остановки приложения: шаги, SQL, проверки и откат.",
+        "../docs/operations/security.md": "What Levante.Keyshift protects against, what it does not, and its limits: algorithms, memory, supply chain.",
+        "../docs/operations/security.ru.md": "От чего Levante.Keyshift защищает, от чего нет и какие у него ограничения: алгоритмы, память, цепочка поставки.",
+        "../docs/operations/vault.md": "Set up Transit in HashiCorp Vault or OpenBao for envelope encryption in .NET: key, permissions, token, TLS and client certificate.",
+        "../docs/operations/vault.ru.md": "Настройка Transit в HashiCorp Vault или OpenBao для envelope encryption в .NET: ключ, права, токен, TLS и клиентский сертификат.",
+        "../docs/reference/configuration.md": "Levante.Keyshift configuration reference: policies, read and write routes, tenants and Vault Transit options.",
+        "../docs/reference/configuration.ru.md": "Справочник настроек Levante.Keyshift: политики, маршруты чтения и записи, арендаторы и параметры Vault Transit.",
+        "../docs/reference/errors.md": "Levante.Keyshift error codes: what each LKS code means, whether to retry and what to check.",
+        "../docs/reference/errors.ru.md": "Коды ошибок Levante.Keyshift: что значит каждый код LKS, стоит ли повторять и что проверить.",
+        "../docs/reference/format.md": "Wire format of a Levante.Keyshift encrypted record: header, protobuf fields, associated data and key commitment.",
+        "../docs/reference/format.ru.md": "Формат зашифрованной записи Levante.Keyshift: заголовок, поля protobuf, связанные данные и key commitment.",
+        "../docs/reference/telemetry.md": "OpenTelemetry metrics and traces of Levante.Keyshift: names, attributes and alerts worth setting up.",
+        "../docs/reference/telemetry.ru.md": "Метрики и трейсы OpenTelemetry в Levante.Keyshift: названия, атрибуты и полезные оповещения."
       }
     }
   }

@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Tests.Allocations/Tests.Allocations.csproj" />
     <Project Path="tests/Tests.Aspire/Tests.Aspire.csproj" />
     <Project Path="tests/Tests.Benchmarks/Tests.Benchmarks.csproj" />
     <Project Path="tests/Tests.Contract/Tests.Contract.csproj" />
@@ -21,6 +22,7 @@
     <File Path="samples/Directory.Build.props" />
     <Project Path="samples/Samples.AppHost/Samples.AppHost.csproj" />
     <Project Path="samples/Samples.ConsoleDemo/Samples.ConsoleDemo.csproj" />
+    <Project Path="samples/Samples.PackageDemo/Samples.PackageDemo.csproj" />
   </Folder>
   <Folder Name="/- solution items -/">
     <File Path=".editorconfig" />

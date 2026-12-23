@@ -30,10 +30,7 @@ internal static class ProviderCalls
                 {
                     var context = CreateContext(route, associatedData);
                     await route.Provider.UnwrapAsync(wrappedKey, key, context, cancellationToken).ConfigureAwait(false);
-                    return key.HasValue
-                        ? key
-                        : throw new KeyProviderException(
-                            KeyshiftErrorCode.ProviderRejected, "the provider did not return a data key.");
+                    return key.HasValue ? key : throw MissingKey();
                 }
                 catch
                 {
@@ -59,16 +56,20 @@ internal static class ProviderCalls
             },
             cancellationToken);
 
-    private static WrapContext CreateContext(ResolvedRoute route, AssociatedData associatedData) => new(
+    public static WrapContext CreateContext(ResolvedRoute route, AssociatedData associatedData) => new(
         route.KeyId,
         route.Provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding) ? associatedData.ComputeBinding() : default);
 
-    private static bool IsValidWrappedKey(int length) => length is > 0 and <= EnvelopeFormat.MaxWrappedKeySize;
+    public static bool IsValidWrappedKey(int length) => length is > 0 and <= EnvelopeFormat.MaxWrappedKeySize;
 
-    private static KeyProviderException InvalidWrappedKey() =>
+    public static KeyProviderException InvalidWrappedKey() =>
         new(KeyshiftErrorCode.ProviderRejected, "the provider returned a wrapped key of invalid length.");
 
-    private static async Task<T> GuardAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
+    public static KeyProviderException MissingKey() =>
+        new(KeyshiftErrorCode.ProviderRejected, "the provider did not return a data key.");
+
+    /// <summary>Maps any failure of the adapter to the common hierarchy.</summary>
+    public static async Task<T> GuardAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         try

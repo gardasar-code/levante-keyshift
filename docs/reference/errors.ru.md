@@ -21,6 +21,9 @@
 Решайте о повторе по `IsTransient`: адаптер уже повторил запрос сам, поэтому добавляйте только редкие повторы на уровне
 задачи. Отмена вызывающим кодом приходит как `OperationCanceledException`.
 
+Пакетные операции сообщают о тех же ошибках, но в `Error` каждой записи, а не исключением. Если неудачен весь запрос к KMS, у всех
+его записей одна и та же ошибка. Исключением приходят только отмена и ошибки использования.
+
 Transit отвечает `400` и на подмену, и на чужой контекст, и на отозванную версию ключа. SDK эти случаи не различает.
 
 ## Ошибки использования и настройки
@@ -28,11 +31,13 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | Коды | Тип | Где |
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Контекст |
-| 5101–5104 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
-| 5200–5217 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
+| 5005–5006 | `ArgumentException` | Пределы пакета: 128 записей, 32 MiB |
+| 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
+| 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
 | 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
 | 5401–5413 | `OptionsValidationException` | Адаптер Transit |
 | 5414–5415 | `NotSupportedException`, `ArgumentException` | Вызов адаптера Transit |
 | 5416 | `OptionsValidationException` | Адаптер Transit, `CertificateRevocationMode` |
 | 5417–5419 | `OptionsValidationException` | Адаптер Transit, клиентский сертификат |
+| 5420 | `OptionsValidationException` | Адаптер Transit, пересекающиеся шаблоны в `Keys` |

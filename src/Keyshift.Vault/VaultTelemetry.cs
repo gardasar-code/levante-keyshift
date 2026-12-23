@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
 namespace Levante.Keyshift.Vault;
@@ -12,10 +13,16 @@ public static class VaultTransitDiagnostics
 /// <summary>Metrics of HTTP requests to Transit. Key names and addresses are not included in attributes.</summary>
 internal sealed class VaultTelemetry : IDisposable
 {
+    /// <summary>
+    /// Name of the core's <see cref="ActivitySource"/>. The adapter does not reference the core, a test keeps the names equal.
+    /// </summary>
+    internal const string SdkSourceName = "Levante.Keyshift";
+
     private readonly Meter? _ownedMeter;
     private readonly Histogram<double> _duration;
     private readonly Counter<long> _retries;
     private readonly Counter<long> _overloads;
+    private readonly Counter<long> _reloads;
     private readonly KeyValuePair<string, object?> _provider;
 
     public VaultTelemetry(string providerId, IMeterFactory? factory)
@@ -35,6 +42,8 @@ internal sealed class VaultTelemetry : IDisposable
             "keyshift.vault.retries", unit: "{retry}", description: "Transit request retries.");
         _overloads = meter.CreateCounter<long>(
             "keyshift.vault.overloads", unit: "{operation}", description: "Operations rejected by the local queue.");
+        _reloads = meter.CreateCounter<long>(
+            "keyshift.vault.reloads", unit: "{reload}", description: "Reloads of changed client certificate and token files.");
     }
 
     /// <param name="operation">encrypt, decrypt or rewrap.</param>
@@ -43,9 +52,37 @@ internal sealed class VaultTelemetry : IDisposable
     public void RecordRequest(string operation, string status, TimeSpan duration) =>
         _duration.Record(duration.TotalSeconds, _provider, new("operation", operation), new("status", status));
 
-    public void RecordRetry(string operation) => _retries.Add(1, _provider, new("operation", operation));
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="reason"><c>backoff</c> or <c>token_refresh</c>.</param>
+    public void RecordRetry(string operation, string reason) =>
+        _retries.Add(1, _provider, new("operation", operation), new("reason", reason));
 
     public void RecordOverload() => _overloads.Add(1, _provider);
+
+    /// <summary>Not called for the first load and for files that have not changed.</summary>
+    /// <param name="kind">client_certificate or token.</param>
+    /// <param name="isApplied"><see langword="false"/> if the files could not be loaded and the previous value stays.</param>
+    public void RecordReload(string kind, bool isApplied) =>
+        _reloads.Add(1, _provider, new("kind", kind), new("outcome", isApplied ? "applied" : "failed"));
+
+    /// <summary>
+    /// Adds an event with the request identifier to the current span if the SDK created it. Other spans belong to the
+    /// application and are not changed. The identifier is unique, so it never goes into metrics.
+    /// </summary>
+    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="response">Body of a successful response. It may hold a data key.</param>
+    public static void RecordResponse(string operation, ReadOnlySpan<byte> response)
+    {
+        if (Activity.Current is { IsAllDataRequested: true, Source.Name: SdkSourceName } activity
+            && TransitJson.ReadRequestId(response) is { } requestId)
+        {
+            activity.AddEvent(new ActivityEvent("keyshift.vault.response", tags: new ActivityTagsCollection
+            {
+                { "keyshift.vault.operation", operation },
+                { "keyshift.vault.request_id", requestId },
+            }));
+        }
+    }
 
     public void Dispose() => _ownedMeter?.Dispose();
 }

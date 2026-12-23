@@ -10,6 +10,10 @@ namespace Levante.Keyshift.Vault;
 internal sealed class TransitClient : IDisposable
 {
     private const int MaxResponseSize = 64 * 1024;
+    private const int BatchResponseOverhead = 4 * 1024;
+
+    // A result takes about 150 bytes with an AES key in the KMS and about 750 with RSA-4096.
+    private const int MaxBatchItemSize = 1024;
 
     private static readonly MediaTypeHeaderValue Json = new("application/json");
 
@@ -26,20 +30,24 @@ internal sealed class TransitClient : IDisposable
         _options = options;
         _telemetry = telemetry;
         _timeProvider = timeProvider;
-        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider);
+        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider, telemetry);
         _bulkhead = new Bulkhead(options.MaxConcurrency, options.MaxQueueLength);
         _baseUrl = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/v1/{options.Mount}/";
-        _transport = new TransitTransport(options, timeProvider);
+        _transport = new TransitTransport(options, telemetry, timeProvider);
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
     /// <param name="operation">encrypt, decrypt or rewrap.</param>
     /// <param name="keyName">Key name from the options.</param>
     /// <param name="request">Request body. Owned by the caller.</param>
+    /// <param name="batchSize">
+    /// Number of items in <c>batch_input</c>, or <see langword="null"/>. The server answers 400 when at least one item failed, so
+    /// for a batch the body of such a response is returned too.
+    /// </param>
     /// <param name="cancellationToken">Cancellation by the caller.</param>
     /// <exception cref="KeyshiftException">The server refused or is unavailable, or the queue is full.</exception>
     public async Task<SensitiveBytes> SendAsync(
-        string operation, string keyName, SensitiveBytes request, CancellationToken cancellationToken)
+        string operation, string keyName, SensitiveBytes request, int? batchSize, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var startedAt = _timeProvider.GetTimestamp();
@@ -50,7 +58,8 @@ internal sealed class TransitClient : IDisposable
             await EnterAsync(linked.Token).ConfigureAwait(false);
             try
             {
-                return await SendWithRetriesAsync(operation, keyName, request, startedAt, linked.Token).ConfigureAwait(false);
+                return await SendWithRetriesAsync(
+                    operation, keyName, request, batchSize, startedAt, linked.Token).ConfigureAwait(false);
             }
             finally
             {
@@ -96,15 +105,22 @@ internal sealed class TransitClient : IDisposable
     }
 
     private async Task<SensitiveBytes> SendWithRetriesAsync(
-        string operation, string keyName, SensitiveBytes request, long startedAt, CancellationToken cancellationToken)
+        string operation,
+        string keyName,
+        SensitiveBytes request,
+        int? batchSize,
+        long startedAt,
+        CancellationToken cancellationToken)
     {
         var isTokenRefreshed = false;
         for (var retry = 0; ; retry++)
         {
             var token = _tokens.GetToken();
-            var attempt = await SendOnceAsync(operation, keyName, request, token, cancellationToken).ConfigureAwait(false);
+            var attempt = await SendOnceAsync(
+                operation, keyName, request, batchSize, token, cancellationToken).ConfigureAwait(false);
             if (attempt.Body is not null)
             {
+                VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
                 return attempt.Body;
             }
 
@@ -114,6 +130,7 @@ internal sealed class TransitClient : IDisposable
                 isTokenRefreshed = true;
                 if (_tokens.TryRefresh(token))
                 {
+                    _telemetry.RecordRetry(operation, "token_refresh");
                     retry--;
                     continue;
                 }
@@ -130,7 +147,7 @@ internal sealed class TransitClient : IDisposable
                 throw attempt.Failure!;
             }
 
-            _telemetry.RecordRetry(operation);
+            _telemetry.RecordRetry(operation, "backoff");
             await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -143,8 +160,25 @@ internal sealed class TransitClient : IDisposable
         return retryAfter > delay ? retryAfter.Value : delay;
     }
 
+    /// <summary>The header holds seconds or a date (RFC 9110, section 10.2.3). A past date means no pause.</summary>
+    private TimeSpan? GetRetryAfter(RetryConditionHeaderValue? header)
+    {
+        if (header?.Date is not { } date)
+        {
+            return header?.Delta;
+        }
+
+        var remaining = date - _timeProvider.GetUtcNow();
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
     private async Task<Attempt> SendOnceAsync(
-        string operation, string keyName, SensitiveBytes request, string token, CancellationToken cancellationToken)
+        string operation,
+        string keyName,
+        SensitiveBytes request,
+        int? batchSize,
+        string token,
+        CancellationToken cancellationToken)
     {
         var startedAt = _timeProvider.GetTimestamp();
         var status = "canceled";
@@ -154,16 +188,18 @@ internal sealed class TransitClient : IDisposable
             using var connections = _transport.Acquire();
             using var response = await connections.Http.SendAsync(message, cancellationToken).ConfigureAwait(false);
             status = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
-            if (response.StatusCode == HttpStatusCode.OK)
+            if (response.StatusCode == HttpStatusCode.OK
+                || (batchSize is not null && response.StatusCode == HttpStatusCode.BadRequest))
             {
-                return new Attempt(Body: await ReadBodyAsync(response.Content, cancellationToken).ConfigureAwait(false));
+                var maxSize = batchSize is { } count ? BatchResponseOverhead + (count * MaxBatchItemSize) : MaxResponseSize;
+                return new Attempt(Body: await ReadBodyAsync(response.Content, maxSize, cancellationToken).ConfigureAwait(false));
             }
 
             return new Attempt(
                 Failure: CreateFailure(response.StatusCode),
                 Status: response.StatusCode,
                 IsRetryable: IsRetryable(response.StatusCode),
-                RetryAfter: response.Headers.RetryAfter?.Delta);
+                RetryAfter: GetRetryAfter(response.Headers.RetryAfter));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
@@ -198,16 +234,16 @@ internal sealed class TransitClient : IDisposable
         return message;
     }
 
-    private static async Task<SensitiveBytes> ReadBodyAsync(HttpContent content, CancellationToken cancellationToken)
+    private static async Task<SensitiveBytes> ReadBodyAsync(HttpContent content, int maxSize, CancellationToken cancellationToken)
     {
         var declared = content.Headers.ContentLength;
-        if (declared > MaxResponseSize)
+        if (declared > maxSize)
         {
             throw new KeyProviderException(KeyshiftErrorCode.ProviderRejected, "the KMS response is too large.");
         }
 
         // The extra byte shows that the body is longer than allowed.
-        var buffer = new byte[(int)(declared ?? MaxResponseSize) + 1];
+        var buffer = new byte[(int)(declared ?? maxSize) + 1];
         try
         {
             var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);

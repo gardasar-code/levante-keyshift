@@ -2,22 +2,68 @@
 
 # Migration
 
+If the storage still contains plaintext, start with [encrypting existing data](plaintext.md).
+
 ## Another KMS or another key
 
 1. Add the new route to `Read` **on all instances**. Writes still go to the old one.
-2. Make the new route `Write` and keep the old one in `Read`. New records go to the new KMS.
+2. Make the new route `Write` and keep **both** routes in `Read`. New records go to the new KMS.
 3. Start the background migration.
-4. Wait until `keyshift.operation.duration{route="read"}` stops growing, and check the storage and backups.
+4. Make sure that nothing is left on the old route: [how to check](#is-the-migration-finished).
 5. Remove the old route from `Read`, then revoke the permissions on the old key.
 
 > **Do not delete the old key while backups with its wrappings exist.** There will be nothing to restore such records with.
 
-Rollback at steps 1–4 means restoring the previous `Write`: both generations of records are readable.
+The policy at steps 2–4, moving from `vault-a` to `openbao-b`:
+
+```json
+"Write": { "ProviderId": "openbao-b", "KeyId": "profile-key" },
+"Read": [
+  { "ProviderId": "vault-a", "KeyId": "profile-key" },
+  { "ProviderId": "openbao-b", "KeyId": "profile-key" }
+]
+```
+
+The write route is readable without `Read` too, so the last line looks redundant. It is needed for rollback: without it,
+migrated records stop being readable as soon as `Write` is restored.
+
+### Rollback at steps 2–4
+
+1. Stop the background migration. With the previous `Write` the same job moves records back.
+2. Check that the old KMS accepts writes: it is available and the token still has `encrypt` on the old key.
+3. Make sure the new route is in `Read` on all instances, then restore the previous `Write`.
+4. Keep the new route in `Read`. To retire it, start the job again: it returns the records to the old route. Then follow
+   steps 4 and 5 above for the new route.
+
+If migrated records fail with `PolicyViolation` after a rollback, the new route is missing from `Read`. The data is intact:
+add the route and they are readable again.
+
+> **Rollback does not help to read records of an unavailable KMS.** It only changes where new records are written. A record
+> is read only through the KMS that wrapped its key, and the SDK does not try another one.
+
+### Is the migration finished
+
+The answer is in the storage, not in the metrics. All of these must be true:
+
+1. The job has gone over **every** record, and a second full pass returned only `Unchanged`. In the metrics of the job
+   `keyshift.migrations{action="rewrapped"}` did not grow during that pass, and the count of
+   `keyshift.operation.duration{operation="migrate"}` grew only with `outcome="success"`. For batches look at
+   `keyshift.batch.records{operation="migrate_batch"}` instead. A record that failed is not moved.
+2. Backups that you may still restore have been dealt with: either they are kept together with the old key and its route, or
+   they have expired. Restore one to a test environment and read records from it.
+3. As an additional signal, the **count** of `keyshift.operation.duration{operation="decrypt", route="read"}` did not grow over
+   a period in which your data is normally read, nor did `keyshift.batch.records{operation="decrypt_batch", route="read"}`. By itself this proves nothing: records that nobody reads do not show up.
 
 ## Key rotation within one KMS
 
-Old records can be read without migration. To disable the old version, run the migration with `EnableRewrap = true`, and
-then raise `min_decryption_version`.
+Old records can be read without migration. To disable the old version:
+
+1. Run the migration with `EnableRewrap = true`.
+2. Run it again with the same setting. The second full pass must return only `Unchanged`, without failures.
+3. Raise `min_decryption_version`. Records in older backups then become unreadable, so check the backups first, as above.
+
+> **With `EnableRewrap = false` the job always returns `Unchanged`** for the current route, whatever the key version is. Such a
+> pass proves nothing. `route` does not help either: during rotation it is always `write`.
 
 ## Background job
 
@@ -45,6 +91,35 @@ One updated row means success, zero means a conflict. The application must incre
 keep a transaction open while calling the KMS.
 
 An unconditional write will overwrite a change made during the migration. If the process crashes before saving, the previous record stays intact; just retry.
+
+### Many records in one batch
+
+For a large table, move the records in batches of up to 128. The KMS gets three requests per batch instead of three per record:
+
+```csharp
+var records = await store.ReadPageAsync(lastId, EnvelopeBatch.MaxCount, ct);
+var results = await migrator.MigrateBatchAsync(
+    [.. records.Select(x => new EnvelopeBatchItem(x.Envelope, CreateContext(x)))], ct);
+for (var i = 0; i < results.Count; i++)
+{
+    var (record, item) = (records[i], results[i]);
+    if (!item.IsSuccess)
+    {
+        failed.Add(record.Id, item.Error.Code);
+    }
+    else if (item.Result.Value.Action != MigrationAction.Unchanged
+        && !await store.TryReplaceAsync(record.Id, record.Revision, item.Result.Value.Envelope, ct))
+    {
+        conflicts.Add(record.Id);
+    }
+}
+```
+
+- The call does not throw for a failed record, so handle `Error` of each one. Repeat only the failed records and the conflicts, for
+  example with the loop above. If the KMS is unavailable, every record has an error with `IsTransient`: pause the job.
+- All the checks described below stay: each record is verified before the move, and each new wrapping at the target.
+- A batch takes longer than one record, so conflicts with other writes are more likely.
+- Key rotation within one KMS gains nothing from batches: rewrapping is done one record at a time.
 
 | Result | What changed |
 |---|---|
