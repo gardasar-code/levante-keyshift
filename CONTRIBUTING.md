@@ -10,6 +10,7 @@ dotnet restore Levante.Keyshift.slnx
 dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # fast, no Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault and OpenBao in containers
+tests/Tests.Unit.Vault/tls-groups.sh                            # TLS key exchange group, in containers
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
 build/sbom.sh artifacts                                         # CycloneDX SBOM for the packages
 dotnet test --project tests/Tests.Package -c Release            # install from artifacts

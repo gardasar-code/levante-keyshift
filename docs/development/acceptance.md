@@ -42,6 +42,7 @@ On real servers all checks run over TLS with a CA created for the duration of th
 |---|---|
 | Connection with a certificate from the configured CA; rejection without the CA, with a foreign CA, with an expired certificate, with a certificate for another name, with `https` to an HTTP port | `TlsTests` on real servers; `TlsTests` in `Tests.Unit.Vault` on an in-process server |
 | Client certificate (mTLS): connection, rejection without it and with a certificate from a foreign CA; replacing the files without a restart | `TlsTests` on real servers; `ClientCertificateTests` on an in-process server |
+| TLS key exchange group: `X25519MLKEM768` with a server that offers only it or offers it with others, `X25519` with a server without it; `net10.0` and `net11.0` with OpenSSL 3.5 | `TlsGroupTests` in containers, `tests/Tests.Unit.Vault/tls-groups.sh`; skipped in the fast suite where OpenSSL is older or absent |
 | Vault Agent logs in with AppRole, replaces the expired token, the SDK keeps reading | `AgentTests` |
 | The `request_id` from the SDK span finds the entry in the KMS audit log | `AuditTests` on real servers |
 | `X-Vault-Namespace`: key in a namespace, rejection without a namespace, nested namespace | `NamespaceTests` on OpenBao |
