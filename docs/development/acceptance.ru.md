@@ -45,6 +45,7 @@
 | Группа обмена ключами TLS: `X25519MLKEM768` с сервером, который предлагает только её или вместе с другими, `X25519` с сервером без неё; `net10.0` и `net11.0` с OpenSSL 3.5 | `TlsGroupTests` в контейнерах, `tests/Tests.Unit.Vault/tls-groups.sh`; в быстром наборе пропускаются, если OpenSSL старее или его нет |
 | Vault Agent входит по AppRole, заменяет истёкший токен, SDK продолжает читать | `AgentTests` |
 | `request_id` из спана SDK находит запись в журнале KMS | `AuditTests` на реальных серверах |
+| Память на операцию ядра не выходит за предел на обеих платформах | `CoreAllocationTests` |
 | `X-Vault-Namespace`: ключ в namespace, отказ без namespace, вложенный namespace | `NamespaceTests` на OpenBao |
 
 ## Границы проверки
