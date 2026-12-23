@@ -46,6 +46,8 @@
           name: "ADR-018. Пакетные операции"
         - href: ../../../docs/architecture/decisions/adr-019-second-data-cipher.ru.md
           name: "ADR-019. Второй шифр данных"
+        - href: ../../../docs/architecture/decisions/adr-020-archive-for-recipient.ru.md
+          name: "ADR-020. Архивы для получателя без доступа к KMS"
 - name: Справочник
   expanded: true
   items:
