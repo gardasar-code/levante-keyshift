@@ -54,6 +54,34 @@ public sealed class TransitErrorTests
         Assert.Equal(3, fixture.Server.Requests.Count);
     }
 
+    [Theory]
+    [InlineData(503, "token-1", "backoff")]
+    [InlineData(403, "token-2", "token_refresh")]
+    [InlineData(403, "token-1", null)]
+    public async Task Should_Count_Retry_With_Its_Reason_When_First_Request_Fails(int status, string nextToken, string? reason)
+    {
+        using var retries = new VaultMetrics("keyshift.vault.retries");
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, x => x.MaxRetries = status == 503 ? 1 : 0, retries.Register);
+        fixture.Server.Override = async context =>
+        {
+            if (fixture.Server.Requests.Count > 1)
+            {
+                return false;
+            }
+
+            await File.WriteAllTextAsync(fixture.TokenFile, nextToken, Ct);
+            context.Response.StatusCode = status;
+            return true;
+        };
+
+        var error = await Record.ExceptionAsync(() => WrapAsync(fixture));
+
+        Assert.Equal(reason is null, error is KeyProviderException { Code: KeyshiftErrorCode.KeyUnavailable });
+        Assert.Equal(reason is null ? 1 : 2, fixture.Server.Requests.Count);
+        Assert.Equal(reason is null ? [] : [$"operation=encrypt provider.id=vault-a reason={reason}"], retries.Measurements);
+    }
+
     [Fact]
     public async Task Should_Not_Wait_When_Retry_After_Exceeds_Deadline()
     {

@@ -114,6 +114,7 @@ internal sealed class TransitClient : IDisposable
                 isTokenRefreshed = true;
                 if (_tokens.TryRefresh(token))
                 {
+                    _telemetry.RecordRetry(operation, "token_refresh");
                     retry--;
                     continue;
                 }
@@ -130,7 +131,7 @@ internal sealed class TransitClient : IDisposable
                 throw attempt.Failure!;
             }
 
-            _telemetry.RecordRetry(operation);
+            _telemetry.RecordRetry(operation, "backoff");
             await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
