@@ -191,8 +191,12 @@ certificate and replacement of its files. The differences:
 - **The system proxy is not used.** The application must reach the server directly.
 - **HTTP/1.1 only.** Parallel requests open up to `MaxConcurrency` connections instead of one HTTP/2 connection.
 - **Certificates with ECDSA or RSA keys only.** This applies to the server and the client.
+- **The server certificate must allow signatures.** An RSA certificate whose key usage has only `keyEncipherment` is refused: TLS
+  1.3 needs `digitalSignature`. Without the key usage extension the certificate is accepted.
 - **OCSP stapling is not used.** On Linux .NET accepts a revocation status that the server sends itself. In this mode the
   application must reach the CRL or OCSP address of the CA, otherwise the connection is refused.
+- **A slow CRL or OCSP server holds a thread.** When the operation is canceled or its time is over, the connection to the KMS closes at
+  once, but .NET cannot interrupt the download: the thread waits until the download ends or its own timeout passes.
 - **Metrics and traces of `System.Net.Http` show the host with the suffix `.invalid`** and the scheme `http`. This is an address
   inside the process: such a name does not resolve, so a request cannot leave past the TLS. The server receives the real host name.
 - **One more TLS implementation.** Its updates are separate from the updates of the system. The token and the data key also pass
@@ -203,7 +207,7 @@ Where it is checked, on 23 December 2026, with .NET 10.0.16 and 11.0.1:
 | Platform | Result |
 |---|---|
 | Ubuntu 26.04 in a container, arm64, OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
-| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CA added to the system trust, OpenSSL as the server |
+| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, a CA added to the system trust, OpenSSL as the server |
 | Windows; Linux on x64; Linux with an older OpenSSL | **Not verified.** The tests are part of CI on Windows, Linux and macOS, a platform is supported only after they pass there |
 
 HashiCorp Vault 2.2.2 and OpenBao 2.7.4 accept the connection, also with a client certificate.

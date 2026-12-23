@@ -18,4 +18,26 @@
     <ProjectReference Include="..\Keyshift.Vault\Keyshift.Vault.csproj" />
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
+  <!--
+    The package uses internals of Keyshift.Vault, so it works only with the version it was built with: [x.y.z] instead of x.y.z.
+    NuGet has no setting for a project reference, so the version is changed between two of its targets. The second target fails
+    the pack if a new SDK stops doing that.
+  -->
+  <Target Name="RequireExactVaultVersion" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Condition="'%(Filename)' == 'Keyshift.Vault'">
+        <ProjectVersion>[%(ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
+  <Target Name="CheckExactVaultVersion" AfterTargets="GenerateNuspec" Condition="'$(IsPackable)' != 'false'">
+    <ItemGroup>
+      <_PackedNuspec Include="$(NuspecOutputPath)$(PackageId).$(PackageVersion).nuspec" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_PackedNuspecText>$([System.IO.File]::ReadAllText('%(_PackedNuspec.FullPath)'))</_PackedNuspecText>
+    </PropertyGroup>
+    <Error Condition="!$(_PackedNuspecText.Contains('id=&quot;Levante.Keyshift.Vault&quot; version=&quot;[$(PackageVersion)]&quot;'))"
+           Text="The dependency on Levante.Keyshift.Vault is not an exact version." />
+  </Target>
 </Project>
