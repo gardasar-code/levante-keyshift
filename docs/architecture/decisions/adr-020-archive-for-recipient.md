@@ -2,7 +2,7 @@
 
 # ADR-020. Archives for a recipient without access to the KMS
 
-Status: proposed, [#63](https://github.com/gardasar-code/levante-keyshift/issues/63).
+Status: accepted, [#63](https://github.com/gardasar-code/levante-keyshift/issues/63).
 
 ## Context
 
