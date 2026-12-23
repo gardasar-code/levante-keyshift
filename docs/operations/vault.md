@@ -106,7 +106,8 @@ form:
 - The certificate file may also contain intermediates; they are sent to the server.
 - The key must not be encrypted. Make it readable only by the application user.
 - The files are checked once per `TokenRefreshInterval`. After a change new requests use new connections, and running ones finish on
-  the old ones. If the new files are missing or do not match each other, the previous pair stays in use: watch the expiry date.
+  the old ones. If the new files are missing or do not match each other, the previous pair stays in use: watch the expiry date and
+  the [`keyshift.vault.reloads`](../reference/telemetry.md) metric.
 - The certificate only opens the connection. The token is still required: the SDK does not log in with the certificate.
 
 ## Namespaces

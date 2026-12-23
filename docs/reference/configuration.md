@@ -28,7 +28,8 @@ key exists on the server or that the token has access to it.
 
 ## Transit adapter
 
-Read once at startup. Only the contents of the token file can change at runtime.
+Read once at startup. Only the contents of the token and client certificate files can change at runtime. If new
+files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloads`](telemetry.md) grows.
 
 | Setting | Default | Meaning |
 |---|---|---|

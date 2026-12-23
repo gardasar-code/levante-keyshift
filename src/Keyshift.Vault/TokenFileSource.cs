@@ -6,9 +6,10 @@ namespace Levante.Keyshift.Vault;
 /// Token from a Vault Agent file. The modification time is checked once per interval, contents are compared by hash.
 /// <see cref="FileSystemWatcher"/> is not used: it misses symbolic link replacement in Kubernetes.
 /// </summary>
-internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, TimeProvider timeProvider)
+internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, TimeProvider timeProvider, VaultTelemetry telemetry)
 {
     private const int MaxTokenFileSize = 16 * 1024;
+    private const string ReloadKind = "token";
 
     private readonly Lock _gate = new();
     private State? _state;
@@ -39,6 +40,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
             {
                 // The file may be unavailable while being replaced. The prior token works until the server rejects it.
                 Volatile.Write(ref _state, state with { CheckedAt = timeProvider.GetTimestamp() });
+                telemetry.RecordReload(ReloadKind, isApplied: false);
                 return state.Token;
             }
         }
@@ -57,6 +59,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
             }
             catch (KeyProviderException)
             {
+                telemetry.RecordReload(ReloadKind, isApplied: false);
                 return false;
             }
         }
@@ -91,7 +94,13 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
                     throw Unavailable(null);
                 }
 
-                return Save(new State(System.Text.Encoding.ASCII.GetString(content), hash, modifiedAt, checkedAt));
+                var state = Save(new State(System.Text.Encoding.ASCII.GetString(content), hash, modifiedAt, checkedAt));
+                if (previous is not null)
+                {
+                    telemetry.RecordReload(ReloadKind, isApplied: true);
+                }
+
+                return state;
             }
             finally
             {

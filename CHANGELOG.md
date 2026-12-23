@@ -10,6 +10,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Vault:** the `keyshift.vault.reloads` metric shows whether a replaced client certificate or token was picked up. Before, a
+  failed reload was invisible until the old one expired. An alert is described in
+  [telemetry.md](docs/reference/telemetry.md) (#54).
+
 ### Changed
 
 - **Breaking, policy routes:** a route with a key that the provider does not have is now a policy error, `LKS5219`. On reload

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Tests.Shared.Vault;
 using Levante.Keyshift.Vault;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Levante.Keyshift.Tests.Unit.Vault;
 
@@ -129,6 +131,74 @@ public sealed class ClientCertificateTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Count_Failed_Reloads_Until_Recovery_When_Files_Do_Not_Match()
+    {
+        Write(_root);
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        var time = new FakeTimeProvider();
+        await using var fixture = await StartAsync(static x => x.TokenRefreshInterval = TimeSpan.FromSeconds(10), x =>
+        {
+            reloads.Register(x);
+            x.AddSingleton<TimeProvider>(time);
+        });
+        await WrapAsync(fixture);
+        var oldCertificate = await File.ReadAllTextAsync(CertificateFile, Ct);
+        var second = Write(_root);
+        var newCertificate = await File.ReadAllTextAsync(CertificateFile, Ct);
+
+        // The pair stays broken for two checks. Requests between the checks add nothing.
+        await File.WriteAllTextAsync(CertificateFile, oldCertificate, Ct);
+        await WrapAsync(fixture);
+        Assert.Empty(reloads.Measurements);
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            time.Advance(TimeSpan.FromSeconds(10));
+            await WrapAsync(fixture);
+            await WrapAsync(fixture);
+        }
+
+        await File.WriteAllTextAsync(CertificateFile, newCertificate, Ct);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await WrapAsync(fixture);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await WrapAsync(fixture);
+
+        const string failed = "kind=client_certificate outcome=failed provider.id=vault-a";
+        Assert.Equal([failed, failed, "kind=client_certificate outcome=applied provider.id=vault-a"], reloads.Measurements);
+        Assert.Equal(second, fixture.Server.ClientCertificates.Last()[0]);
+    }
+
+    [Fact]
+    public async Task Should_Count_Only_Failed_Reload_When_File_Disappears_And_Returns()
+    {
+        Write(_root);
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        await using var fixture = await StartAsync(configureServices: reloads.Register);
+        await WrapAsync(fixture);
+        var key = await File.ReadAllTextAsync(KeyFile, Ct);
+
+        File.Delete(KeyFile);
+        await WrapAsync(fixture);
+        await File.WriteAllTextAsync(KeyFile, key, Ct);
+        await WrapAsync(fixture);
+
+        Assert.Equal(["kind=client_certificate outcome=failed provider.id=vault-a"], reloads.Measurements);
+    }
+
+    [Fact]
+    public async Task Should_Not_Count_Reload_When_Files_Are_Not_Changed()
+    {
+        Write(_root);
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        await using var fixture = await StartAsync(configureServices: reloads.Register);
+
+        await WrapAsync(fixture);
+        await WrapAsync(fixture);
+
+        Assert.Empty(reloads.Measurements);
+    }
+
+    [Fact]
     public async Task Should_Finish_Request_When_Certificate_Is_Replaced_During_It()
     {
         Write(_root);
@@ -214,7 +284,8 @@ public sealed class ClientCertificateTests : IDisposable
         return certificate.Thumbprint;
     }
 
-    private async Task<TransitFixture> StartAsync(Action<VaultTransitOptions>? change = null)
+    private async Task<TransitFixture> StartAsync(
+        Action<VaultTransitOptions>? change = null, Action<IServiceCollection>? configureServices = null)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using var issued = _root.Issue("CN=keyshift-test", key, "1.3.6.1.5.5.7.3.1", IPAddress.Loopback);
@@ -235,6 +306,7 @@ public sealed class ClientCertificateTests : IDisposable
                 x.TokenRefreshInterval = TimeSpan.Zero;
                 change?.Invoke(x);
             },
+            configureServices,
             server: server.AddKey(TransitFixture.KeyName));
     }
 

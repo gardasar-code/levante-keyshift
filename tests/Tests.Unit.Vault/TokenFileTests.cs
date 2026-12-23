@@ -9,10 +9,15 @@ namespace Levante.Keyshift.Tests.Unit.Vault;
 public sealed class TokenFileTests : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("keyshift-");
+    private readonly VaultTelemetry _telemetry = new("vault-a", null);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public void Dispose() => _directory.Delete(recursive: true);
+    public void Dispose()
+    {
+        _telemetry.Dispose();
+        _directory.Delete(recursive: true);
+    }
 
     [Fact]
     public async Task Should_Use_New_Token_When_Server_Rejects_Old_One()
@@ -35,7 +40,7 @@ public sealed class TokenFileTests : IDisposable
     {
         var time = new FakeTimeProvider();
         var path = Write("token", "first");
-        var source = new TokenFileSource(path, TimeSpan.FromSeconds(10), time);
+        var source = new TokenFileSource(path, TimeSpan.FromSeconds(10), time, _telemetry);
         Assert.Equal("first", source.GetToken());
 
         File.WriteAllText(path, "second");
@@ -51,7 +56,7 @@ public sealed class TokenFileTests : IDisposable
     {
         var time = new FakeTimeProvider();
         var path = Write("token", "first");
-        var source = new TokenFileSource(path, TimeSpan.Zero, time);
+        var source = new TokenFileSource(path, TimeSpan.Zero, time, _telemetry);
         Assert.Equal("first", source.GetToken());
 
         File.Delete(path);
@@ -76,7 +81,7 @@ public sealed class TokenFileTests : IDisposable
         Directory.CreateSymbolicLink(data, "v1");
         var path = Path.Combine(_directory.FullName, "token");
         File.CreateSymbolicLink(path, Path.Combine("..data", "token"));
-        var source = new TokenFileSource(path, TimeSpan.Zero, TimeProvider.System);
+        var source = new TokenFileSource(path, TimeSpan.Zero, TimeProvider.System, _telemetry);
         Assert.Equal("token-v1", source.GetToken());
 
         Directory.Delete(data);
@@ -92,11 +97,75 @@ public sealed class TokenFileTests : IDisposable
     [InlineData("токен")]
     public void Should_Reject_Token_When_It_Could_Break_Http_Header(string content)
     {
-        var source = new TokenFileSource(Write("token", content), TimeSpan.Zero, TimeProvider.System);
+        var source = new TokenFileSource(Write("token", content), TimeSpan.Zero, TimeProvider.System, _telemetry);
 
         var error = Assert.Throws<KeyProviderException>(source.GetToken);
 
         Assert.Equal((KeyshiftErrorCode.ProviderUnavailable, true), (error.Code, error.IsTransient));
+    }
+
+    [Fact]
+    public async Task Should_Count_Failed_Reload_Once_Per_Interval_When_File_Is_Missing()
+    {
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        var time = new FakeTimeProvider();
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, static x => x.TokenRefreshInterval = TimeSpan.FromSeconds(10), x => Register(x, reloads, time));
+        await WrapAsync(fixture.Provider);
+        File.Delete(fixture.TokenFile);
+
+        await WrapAsync(fixture.Provider);
+        Assert.Empty(reloads.Measurements);
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            time.Advance(TimeSpan.FromSeconds(10));
+            await WrapAsync(fixture.Provider);
+            await WrapAsync(fixture.Provider);
+        }
+
+        await File.WriteAllTextAsync(fixture.TokenFile, "token-2", Ct);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await WrapAsync(fixture.Provider);
+        await WrapAsync(fixture.Provider);
+
+        const string failed = "kind=token outcome=failed provider.id=vault-a";
+        Assert.Equal([failed, failed, "kind=token outcome=applied provider.id=vault-a"], reloads.Measurements);
+        Assert.Equal("token-2", fixture.Server.Requests.Last().Token);
+    }
+
+    [Fact]
+    public async Task Should_Not_Count_Reload_When_File_Content_Is_The_Same()
+    {
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, static x => x.TokenRefreshInterval = TimeSpan.Zero, reloads.Register);
+        await WrapAsync(fixture.Provider);
+        await WrapAsync(fixture.Provider);
+
+        File.SetLastWriteTimeUtc(fixture.TokenFile, DateTime.UtcNow.AddMinutes(1));
+        await WrapAsync(fixture.Provider);
+        fixture.Server.Tokens["other"] = 0;
+        await Assert.ThrowsAsync<KeyProviderException>(() => WrapAsync(fixture.Provider));
+
+        Assert.Empty(reloads.Measurements);
+    }
+
+    [Theory]
+    [InlineData("token-2", "applied")]
+    [InlineData("two\nlines", "failed")]
+    public async Task Should_Count_Reload_When_Server_Rejects_Token_And_File_Is_Changed(string content, string outcome)
+    {
+        using var reloads = new VaultMetrics("keyshift.vault.reloads");
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, static x => x.TokenRefreshInterval = TimeSpan.FromHours(1), reloads.Register);
+        await WrapAsync(fixture.Provider);
+        fixture.Server.Tokens["token-2"] = 0;
+        await File.WriteAllTextAsync(fixture.TokenFile, content, Ct);
+
+        var error = await Record.ExceptionAsync(() => WrapAsync(fixture.Provider));
+
+        Assert.Equal(outcome == "failed", error is KeyProviderException);
+        Assert.Equal([$"kind=token outcome={outcome} provider.id=vault-a"], reloads.Measurements);
     }
 
     [Fact]
@@ -116,6 +185,12 @@ public sealed class TokenFileTests : IDisposable
         Assert.Equal(20, a.Server.Requests.Count);
         Assert.All(a.Server.Requests, static x => Assert.Equal(("token-a", "team-a"), (x.Token, x.Namespace)));
         Assert.All(b.Server.Requests, static x => Assert.Equal(("token-b", ""), (x.Token, x.Namespace)));
+    }
+
+    private static void Register(IServiceCollection services, VaultMetrics metrics, TimeProvider time)
+    {
+        metrics.Register(services);
+        services.AddSingleton(time);
     }
 
     private static void Register(IServiceCollection services, string providerId, TransitFixture fixture, string? ns) =>

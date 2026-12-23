@@ -18,14 +18,22 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 | `keyshift.vault.request.duration` | Гистограмма, с | `provider.id`, `operation`, `status` |
 | `keyshift.vault.retries` | Счётчик | `provider.id`, `operation` |
 | `keyshift.vault.overloads` | Счётчик | `provider.id` |
+| `keyshift.vault.reloads` | Счётчик | `provider.id`, `kind`: `client_certificate`, `token`; `outcome`: `applied`, `failed` |
 
 `route` равен `write`, если запись уже на текущем маршруте, и `read`, если ещё нет. Число
 измерений с `operation="decrypt"` и `route="read"` показывает, сколько чтений остаётся на старом KMS. Записи, которые никто
 не читает, в нём не видны, поэтому для [завершения миграции](../operations/migration.ru.md#закончена-ли-миграция) его
 недостаточно.
 
+`keyshift.vault.reloads` считает перезагрузки файлов клиентского сертификата и токена. `failed` — файлов нет, они испорчены
+или не подходят друг другу, и работает прежний сертификат или токен. Первая загрузка и файлы без изменений не считаются.
+Файлы проверяются только во время операций, не чаще раза в `TokenRefreshInterval`; токен читается ещё и после 403. Пока
+проблема остаётся, каждая проверка добавляет ещё один `failed`.
+
 Операция создаёт спан `keyshift.{operation}` с теми же атрибутами. Арендатор, назначение, объект и имена ключей в телеметрию
 не попадают. HTTP-спаны адаптера отключены намеренно: в адресе запроса есть имя ключа.
 
 Стоит настроить оповещения: `keyshift.policy.reloads{outcome="rejected"}`, рост `outcome="authentication_failed"`,
-любое значение `keyshift.vault.overloads`.
+любое значение `keyshift.vault.overloads`, `keyshift.vault.reloads{outcome="failed"}`, который растёт несколько
+`TokenRefreshInterval` подряд. Один `failed` во время замены файлов — это нормально. Если он не прекращается, то с
+истечением старого сертификата перестанут открываться соединения, а с истечением старого токена — выполняться запросы.

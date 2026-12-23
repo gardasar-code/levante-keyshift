@@ -16,6 +16,7 @@ internal sealed class VaultTelemetry : IDisposable
     private readonly Histogram<double> _duration;
     private readonly Counter<long> _retries;
     private readonly Counter<long> _overloads;
+    private readonly Counter<long> _reloads;
     private readonly KeyValuePair<string, object?> _provider;
 
     public VaultTelemetry(string providerId, IMeterFactory? factory)
@@ -35,6 +36,8 @@ internal sealed class VaultTelemetry : IDisposable
             "keyshift.vault.retries", unit: "{retry}", description: "Transit request retries.");
         _overloads = meter.CreateCounter<long>(
             "keyshift.vault.overloads", unit: "{operation}", description: "Operations rejected by the local queue.");
+        _reloads = meter.CreateCounter<long>(
+            "keyshift.vault.reloads", unit: "{reload}", description: "Reloads of changed client certificate and token files.");
     }
 
     /// <param name="operation">encrypt, decrypt or rewrap.</param>
@@ -46,6 +49,12 @@ internal sealed class VaultTelemetry : IDisposable
     public void RecordRetry(string operation) => _retries.Add(1, _provider, new("operation", operation));
 
     public void RecordOverload() => _overloads.Add(1, _provider);
+
+    /// <summary>Not called for the first load and for files that have not changed.</summary>
+    /// <param name="kind">client_certificate or token.</param>
+    /// <param name="isApplied"><see langword="false"/> if the files could not be loaded and the previous value stays.</param>
+    public void RecordReload(string kind, bool isApplied) =>
+        _reloads.Add(1, _provider, new("kind", kind), new("outcome", isApplied ? "applied" : "failed"));
 
     public void Dispose() => _ownedMeter?.Dispose();
 }
