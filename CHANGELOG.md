@@ -38,6 +38,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Documentation
 
+- **Existing data:** a guide to encrypting plaintext that is already in the storage, with a check and a way back for each step
+  before the deletion. The SQL and the job are tested on PostgreSQL (#66).
 - **Website:** [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/) with an overview, the documentation in
   English and Russian, search and the API reference. The packages link to it as the project page (#42, #46, #48).
 - **Landing page:** live diagrams show how a record is encrypted, where keys live, how services reach them, what a second

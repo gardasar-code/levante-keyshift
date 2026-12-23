@@ -105,6 +105,8 @@
         "../docs/development/release.ru.md": "Как пакеты Levante.Keyshift получают версию и публикуются на nuget.org из GitHub Actions.",
         "../docs/operations/migration.md": "Move encrypted data from HashiCorp Vault to OpenBao or rotate a KMS key without re-encrypting the data: steps, code and rollback.",
         "../docs/operations/migration.ru.md": "Как перенести зашифрованные данные из HashiCorp Vault в OpenBao или сменить ключ KMS без перешифрования: шаги, код и откат.",
+        "../docs/operations/plaintext.md": "Encrypt plaintext that is already in PostgreSQL without stopping the application: steps, SQL, checks and rollback.",
+        "../docs/operations/plaintext.ru.md": "Как зашифровать открытый текст, который уже лежит в PostgreSQL, без остановки приложения: шаги, SQL, проверки и откат.",
         "../docs/operations/security.md": "What Levante.Keyshift protects against, what it does not, and its limits: algorithms, memory, supply chain.",
         "../docs/operations/security.ru.md": "От чего Levante.Keyshift защищает, от чего нет и какие у него ограничения: алгоритмы, память, цепочка поставки.",
         "../docs/operations/vault.md": "Set up Transit in HashiCorp Vault or OpenBao for envelope encryption in .NET: key, permissions, token, TLS and client certificate.",
