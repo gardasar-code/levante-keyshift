@@ -19,10 +19,19 @@ internal sealed class StrictTlsConnector : ITlsConnector
             var stream = new StrictTlsStream(socket);
             try
             {
-                await stream.HandshakeAsync(new StrictTlsClient(host, options), cancellationToken).ConfigureAwait(false);
+                // X509Chain may wait for a CRL or OCSP answer and cannot be canceled. The server must not wait together with it.
+                using (cancellationToken.UnsafeRegister(static x => ((Socket)x!).Dispose(), socket))
+                {
+                    await stream.HandshakeAsync(new StrictTlsClient(host, options), cancellationToken).ConfigureAwait(false);
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                // Any error of a socket that the cancellation has closed is the cancellation.
+                cancellationToken.ThrowIfCancellationRequested();
+
                 // Whatever the reason is, a new attempt or another connection would not be better.
                 throw new AuthenticationException("The TLS handshake with the required key exchange group failed.", exception);
             }

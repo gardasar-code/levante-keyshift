@@ -13,7 +13,10 @@ internal sealed class StrictTlsStream(Socket socket) : Stream
     /// <summary>Largest plaintext of one TLS record.</summary>
     private const int MaxRecordSize = 16 * 1024;
 
-    /// <summary>Guards the protocol. It is never held during network I/O.</summary>
+    /// <summary>
+    /// Guards the protocol. It is never held during I/O of this socket. During the handshake it is held while X509Chain checks
+    /// the server certificate, which can include a blocking download of a CRL or an OCSP answer. Nothing else uses the stream then.
+    /// </summary>
     private readonly Lock _lock = new();
     private readonly TlsClientProtocol _protocol = new();
     private readonly byte[] _received = new byte[MaxRecordSize + 512];
@@ -199,7 +202,8 @@ internal sealed class StrictTlsStream(Socket socket) : Stream
         {
             await SendOutputAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException)
+        catch (Exception exception) when (exception is IOException or SocketException
+            or ObjectDisposedException or OperationCanceledException)
         {
             // The server has already closed the connection, or the operation has ended.
         }

@@ -37,7 +37,7 @@ internal sealed class TransitClient : IDisposable
         var authority = options.Address!.GetLeftPart(UriPartial.Authority);
         if (connector is not null)
         {
-            _host = options.Address.Authority;
+            _host = GetHost(options.Address);
             authority = GetInternalAuthority(options.Address);
         }
 
@@ -96,6 +96,16 @@ internal sealed class TransitClient : IDisposable
     {
         var host = address.HostNameType == UriHostNameType.IPv6 ? "ipv6" : address.IdnHost.TrimEnd('.');
         return $"http://{host}.invalid:{address.Port.ToString(CultureInfo.InvariantCulture)}";
+    }
+
+    /// <summary>
+    /// Host header of the real address, as the handler writes it itself: ASCII, without the zone of an IPv6 address and without
+    /// the default port.
+    /// </summary>
+    private static string GetHost(Uri address)
+    {
+        var host = address.HostNameType == UriHostNameType.IPv6 ? address.Host : address.IdnHost;
+        return address.IsDefaultPort ? host : string.Create(CultureInfo.InvariantCulture, $"{host}:{address.Port}");
     }
 
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
