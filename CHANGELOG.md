@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Documentation
+
+- **Landing page:** the number of KMS calls for a long list is given with and without batches (#87).
+
 ## [0.1.0-preview.2] - 2026-12-23
 
 ### Added
