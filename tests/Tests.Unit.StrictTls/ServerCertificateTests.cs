@@ -12,16 +12,17 @@ public sealed class ServerCertificateTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static TheoryData<string> InvalidCertificates => ["other CA", "system trust", "address", "host", "expired", "usage"];
+    public static TheoryData<string> InvalidCertificates => ["other CA", "system trust", "address", "host", "expired", "usage", "RSA key usage"];
 
     public void Dispose() => _authority.Dispose();
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Should_Connect_When_Certificate_Is_Issued_By_Configured_Ca(bool isRsa)
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(true, X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment)]
+    public async Task Should_Connect_When_Certificate_Is_Issued_By_Configured_Ca(bool isRsa, X509KeyUsageFlags? keyUsage)
     {
-        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, isRsa: isRsa), NoCheck);
+        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, isRsa: isRsa, keyUsage: keyUsage), NoCheck);
     }
 
     [Fact]
@@ -61,6 +62,8 @@ public sealed class ServerCertificateTests : IDisposable
             "host" => _authority.IssuePem(host: "vault.example.invalid"),
             "expired" => _authority.IssuePem(IPAddress.Loopback, isExpired: true),
             "usage" => _authority.IssuePem(IPAddress.Loopback, usage: TestAuthority.ClientUsage),
+            "RSA key usage" => _authority.IssuePem(
+                IPAddress.Loopback, isRsa: true, keyUsage: X509KeyUsageFlags.KeyEncipherment),
             _ => _authority.IssuePem(IPAddress.Loopback),
         };
 

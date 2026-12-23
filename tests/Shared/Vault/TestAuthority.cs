@@ -49,7 +49,8 @@ internal sealed class TestAuthority : IDisposable
         string? host = null,
         string usage = ServerUsage,
         bool isRsa = false,
-        bool isExpired = false)
+        bool isExpired = false,
+        X509KeyUsageFlags? keyUsage = null)
     {
         var now = DateTimeOffset.UtcNow;
         using AsymmetricAlgorithm key = isRsa ? RSA.Create(2048) : ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -75,6 +76,11 @@ internal sealed class TestAuthority : IDisposable
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage)], false));
         request.CertificateExtensions.Add(
             X509AuthorityKeyIdentifierExtension.CreateFromCertificate(_certificate, true, false));
+        if (keyUsage is { } flags)
+        {
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(flags, true));
+        }
+
         if (crl is not null)
         {
             request.CertificateExtensions.Add(CertificateRevocationListBuilder.BuildCrlDistributionPointExtension([crl]));

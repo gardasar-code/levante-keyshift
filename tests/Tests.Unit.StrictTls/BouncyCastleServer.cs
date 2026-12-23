@@ -25,6 +25,7 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
     private readonly int[] _groups;
     private readonly bool _requiresClientCertificate;
     private int _connections;
+    private int _writes;
 
     private BouncyCastleServer(
         Uri backend, IssuedCertificate certificate, string[] intermediates, int[] groups, bool requiresClientCertificate)
@@ -47,6 +48,9 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
 
     /// <summary>TCP connections that the client has not closed yet.</summary>
     public int OpenConnections => _open.Count;
+
+    /// <summary>Writes to all clients, also the incomplete ones.</summary>
+    public int Writes => Volatile.Read(ref _writes);
 
     /// <summary>Extensions of each ClientHello.</summary>
     public ConcurrentQueue<IDictionary<int, byte[]>> ClientHellos { get; } = new();
@@ -241,6 +245,7 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
             }
 
             inner.Write(buffer, offset, count);
+            Interlocked.Increment(ref owner._writes);
         }
 
         protected override void Dispose(bool disposing)

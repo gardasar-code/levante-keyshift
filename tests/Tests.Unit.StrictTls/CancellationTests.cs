@@ -1,17 +1,27 @@
 using System.Diagnostics;
+using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Tests.Shared.Vault;
 using Levante.Keyshift.Vault;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Levante.Keyshift.Tests.Unit.StrictTls;
 
 /// <summary>Cancellation and the deadline end the operation and close its socket at every stage.</summary>
 public sealed class CancellationTests
 {
-    /// <summary>Much longer than any test, so only a cancellation can end an operation in time.</summary>
-    private static readonly TimeSpan Never = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// Much longer than any test. The clock of the provider moves only when a test moves it, so an operation cannot end before
+    /// the stage under test is reached.
+    /// </summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>Less than the 5 seconds during which .NET keeps an attempt to connect after its request is canceled.</summary>
     private static readonly TimeSpan AtOnce = TimeSpan.FromSeconds(3);
+
+    private readonly FakeTimeProvider _time = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -37,7 +47,7 @@ public sealed class CancellationTests
     {
         await using var server = RawServer.Start();
         await using var fixture = await StrictStand.StartFixtureAsync(
-            new Uri($"https://127.0.0.1:{server.Port}"), Ct, configure: x => SetTimeout(x, isTimeout));
+            new Uri($"https://127.0.0.1:{server.Port}"), Ct, configure: SetTimeout, configureServices: UseClock);
 
         await AssertEndedAsync(fixture.Provider, isTimeout, () => server.Received.Length > 0);
 
@@ -49,12 +59,37 @@ public sealed class CancellationTests
     [MemberData(nameof(Stages))]
     public async Task Should_Close_Socket_When_Operation_Ends_During_Response(string stage, bool isTimeout)
     {
-        await using var stand = await StrictStand.StartAsync(Ct, x => SetTimeout(x, isTimeout));
-        Stall(stand, stage);
+        await using var stand = await StrictStand.StartAsync(Ct, SetTimeout, UseClock);
+        var isReached = Stall(stand, stage);
 
-        await AssertEndedAsync(stand.Provider, isTimeout, () => !stand.Transit.Requests.IsEmpty);
+        await AssertEndedAsync(stand.Provider, isTimeout, isReached);
 
         await StrictStand.WaitAsync(() => stand.Tls.OpenConnections == 0, Ct);
+    }
+
+    /// <summary>The check of the chain blocks its thread until the CA answers, but the connection must not wait for it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Should_Close_Socket_When_Operation_Ends_During_Revocation_Check(bool isTimeout)
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Not verified on this system: the test needs the CRL download of .NET on Linux.");
+        await using var crl = RawServer.Start();
+        await using var stand = await StrictStand.StartAsync(
+            Ct,
+            x =>
+            {
+                SetTimeout(x);
+                x.CertificateRevocationMode = X509RevocationMode.Online;
+            },
+            UseClock,
+            x => x.IssuePem(IPAddress.Loopback, crl: $"http://127.0.0.1:{crl.Port}/ca.crl"));
+
+        await AssertEndedAsync(stand.Provider, isTimeout, () => crl.Received.Length > 0);
+
+        await StrictStand.WaitAsync(() => stand.Tls.OpenConnections == 0, Ct, AtOnce);
+        Assert.Empty(stand.Transit.Requests);
+        Assert.Equal(1, stand.Tls.Connections);
     }
 
     [Fact]
@@ -62,8 +97,8 @@ public sealed class CancellationTests
     {
         await using var server = RawServer.Start();
         await using var silent = await StrictStand.StartFixtureAsync(
-            new Uri($"https://127.0.0.1:{server.Port}"), Ct, configure: static x => SetTimeout(x, isTimeout: false));
-        await using var stand = await StrictStand.StartAsync(Ct, static x => SetTimeout(x, isTimeout: false));
+            new Uri($"https://127.0.0.1:{server.Port}"), Ct, configure: SetTimeout);
+        await using var stand = await StrictStand.StartAsync(Ct, SetTimeout);
         Stall(stand, "body");
 
         for (var i = 1; i <= 20; i++)
@@ -79,10 +114,23 @@ public sealed class CancellationTests
         Assert.Equal(1, stand.Tls.OpenConnections);
     }
 
-    private static void SetTimeout(VaultTransitOptions options, bool isTimeout) =>
-        options.OperationTimeout = isTimeout ? TimeSpan.FromMilliseconds(500) : Never;
+    private static void SetTimeout(VaultTransitOptions options) => options.OperationTimeout = OperationTimeout;
 
-    private static void Stall(StrictStand stand, string stage) => stand.Transit.Override = async context =>
+    /// <returns>Whether the server has sent everything that it sends at this stage.</returns>
+    private static Func<bool> Stall(StrictStand stand, string stage)
+    {
+        var writesBefore = int.MaxValue;
+        stand.Transit.Override = context =>
+        {
+            Volatile.Write(ref writesBefore, stand.Tls.Writes);
+            return StallAsync(stand, stage, context);
+        };
+        return () => stage == "headers"
+            ? !stand.Transit.Requests.IsEmpty
+            : stand.Tls.Writes > Volatile.Read(ref writesBefore);
+    }
+
+    private static async Task<bool> StallAsync(StrictStand stand, string stage, HttpContext context)
     {
         if (stage == "record")
         {
@@ -108,25 +156,29 @@ public sealed class CancellationTests
         }
 
         return true;
-    };
+    }
 
-    private static async Task AssertEndedAsync(IKeyWrappingProvider provider, bool isTimeout, Func<bool> isReached)
+    private void UseClock(IServiceCollection services) => services.AddSingleton<TimeProvider>(_time);
+
+    private async Task AssertEndedAsync(IKeyWrappingProvider provider, bool isTimeout, Func<bool> isReached)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         var operation = StrictStand.WrapAsync(provider, cancellation.Token);
+        await StrictStand.WaitAsync(isReached, Ct);
+        Assert.False(operation.IsCompleted);
         var startedAt = Stopwatch.GetTimestamp();
         if (isTimeout)
         {
+            _time.Advance(OperationTimeout);
             var error = await Assert.ThrowsAsync<KeyProviderException>(() => operation);
             Assert.Equal(KeyshiftErrorCode.ProviderTimeout, error.Code);
         }
         else
         {
-            await StrictStand.WaitAsync(isReached, Ct);
             await cancellation.CancelAsync();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
         }
 
-        Assert.True(Stopwatch.GetElapsedTime(startedAt) < TimeSpan.FromSeconds(30));
+        Assert.True(Stopwatch.GetElapsedTime(startedAt) < AtOnce);
     }
 }
