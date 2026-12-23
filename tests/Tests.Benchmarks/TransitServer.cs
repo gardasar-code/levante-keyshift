@@ -18,7 +18,7 @@ internal sealed record TransitServer(Uri Address, string TokenFile, string? CaCe
     public void Configure(VaultTransitOptions options)
     {
         options.Address = Address;
-        options.AllowInsecureHttp = Address.IsLoopback;
+        options.AllowInsecureHttp = Address.IsLoopback && Address.Scheme == Uri.UriSchemeHttp;
         options.TokenFile = TokenFile;
         options.CaCertificateFile = CaCertificateFile;
 

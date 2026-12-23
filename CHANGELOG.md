@@ -22,8 +22,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   group (#59).
 - **Strict TLS, experimental and not released:** `Levante.Keyshift.Vault.StrictTls` requires the hybrid group `X25519MLKEM768` for
   one Transit provider and refuses the connection otherwise. It is the only package that depends on `BouncyCastle.Cryptography`.
-  How it differs from the usual TLS is described in [vault.md](docs/operations/vault.md#requiring-the-group-for-one-provider)
-  (#59, ADR-017).
+  How it differs from the usual TLS and where it is verified is described in
+  [vault.md](docs/operations/vault.md#requiring-the-group-for-one-provider) (#59, #60, ADR-017).
 
 ### Documentation
 

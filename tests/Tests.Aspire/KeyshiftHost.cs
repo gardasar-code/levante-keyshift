@@ -1,4 +1,5 @@
 using Levante.Keyshift.Vault;
+using Levante.Keyshift.Vault.StrictTls;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Aspire;
@@ -10,12 +11,19 @@ internal sealed class KeyshiftHost : IAsyncDisposable
 
     /// <summary>The first provider is the write route, the rest are read-only.</summary>
     public KeyshiftHost(params (string ProviderId, Action<VaultTransitOptions> Configure)[] providers)
+        : this(VaultTlsMode.SystemDefault, providers)
+    {
+    }
+
+    /// <summary>All providers use the given TLS mode.</summary>
+    public KeyshiftHost(
+        VaultTlsMode tlsMode, params (string ProviderId, Action<VaultTransitOptions> Configure)[] providers)
     {
         var services = new ServiceCollection();
         var policy = new PolicyOptions { Purpose = Context.Purpose, Write = CreateRoute(providers[0].ProviderId) };
         foreach (var (providerId, configure) in providers)
         {
-            services.AddKeyshiftVaultTransit(providerId, configure);
+            services.AddKeyshiftVaultTransit(providerId, configure, tlsMode);
         }
 
         foreach (var (providerId, _) in providers.Skip(1))

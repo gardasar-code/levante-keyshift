@@ -137,6 +137,43 @@ is the only limit.
 Not measured: a server with storage and an audit log, other clients on the same server, records of different keys in one batch, and
 batches where some records fail.
 
+## Strict TLS and the usual one
+
+[Strict TLS](../operations/vault.md#requiring-the-group-for-one-provider) against the TLS of the platform, writes of 256 bytes to Vault
+2.2.2. [Raw results](../../tests/Tests.Benchmarks/results/2026-12-23-tls.txt). Each number is the median of six passes, three on
+.NET 10 and three on .NET 11; load average on macOS 4–12. HTTP/2 is what the adapter uses by default; HTTP/1.1 is here because strict TLS has
+only that. The client ran on Linux in a container next to the server (OpenSSL 3.5.5, where the usual TLS takes the hybrid group too)
+and on macOS (where it is TLS 1.2 with `P-256`).
+
+| Client | Connection | Threads | Transport | Writes/s | p50, ms | p99, ms | CPU, µs | Allocated, KiB | Connections |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Linux | pooled | 1 | strict, HTTP/1.1 | 7,600 | 0.12 | 0.38 | 120 | 11 | 1 |
+| Linux | pooled | 1 | usual, HTTP/1.1 | 8,000 | 0.10 | 0.34 | 110 | 7 | 1 |
+| Linux | pooled | 1 | usual, HTTP/2 | 4,800 | 0.18 | 0.56 | 200 | 9 | 1 |
+| Linux | pooled | 64 | strict, HTTP/1.1 | 44,000 | 0.80 | 7.49 | 28 | 11 | 64 |
+| Linux | pooled | 64 | usual, HTTP/1.1 | 46,000 | 0.79 | 7.75 | 25 | 6 | 64 |
+| Linux | pooled | 64 | usual, HTTP/2 | 15,000 | 3.69 | 9.80 | 31 | 9 | 1 |
+| Linux | new | 1 | strict, HTTP/1.1 | 890 | 0.94 | 1.54 | 1,100 | 462 | — |
+| Linux | new | 1 | usual, HTTP/1.1 | 930 | 0.86 | 1.12 | 1,100 | 84 | — |
+| Linux | new | 1 | usual, HTTP/2 | 800 | 1.00 | 1.36 | 1,300 | 84 | — |
+| macOS | pooled | 1 | strict, HTTP/1.1 | 5,100 | 0.17 | 0.56 | 200 | 11 | 1 |
+| macOS | pooled | 1 | usual, HTTP/1.1 | 5,300 | 0.17 | 0.57 | 190 | 8 | 1 |
+| macOS | pooled | 1 | usual, HTTP/2 | 3,800 | 0.23 | 0.74 | 360 | 10 | 1 |
+| macOS | pooled | 64 | strict, HTTP/1.1 | 34,000 | 1.27 | 7.47 | 77 | 11 | 64 |
+| macOS | pooled | 64 | usual, HTTP/1.1 | 35,000 | 1.24 | 7.60 | 80 | 7 | 64 |
+| macOS | pooled | 64 | usual, HTTP/2 | 15,000 | 3.95 | 10.28 | 120 | 10 | 1 |
+| macOS | new | 1 | strict, HTTP/1.1 | 520 | 1.66 | 2.58 | 1,600 | 480 | — |
+| macOS | new | 1 | usual, HTTP/1.1 | 410 | 2.08 | 4.08 | 1,900 | 110 | — |
+| macOS | new | 1 | usual, HTTP/2 | 360 | 2.42 | 4.04 | 2,700 | 111 | — |
+
+- On an open connection strict TLS is as fast as the usual one over HTTP/1.1 and allocates about 4–5 KiB more per write.
+- With many threads it is about 2–3 times faster than HTTP/2, because the calls do not share one connection. The price is up to
+  `MaxConcurrency` open connections on the server instead of one.
+- A new connection takes about as long, but allocates 4–6 times more: about 460–480 KiB. It is made rarely: connections live for five minutes.
+  This includes the creation of the provider.
+
+There are no thresholds in CI: the spread of its runners is not known yet. Not measured: Windows, Linux on x64, a server over a network.
+
 ## Reproduce
 
 ```bash
@@ -164,6 +201,15 @@ In another terminal:
 port() { docker ps --format '{{.Names}} {{.Ports}}' | sed -nE "s/^$1-[a-z]+ .*127.0.0.1:([0-9]+)->8300.*/\1/p"; }
 run=samples/Samples.AppHost/.run
 MAX_LOAD=15 tests/Tests.Benchmarks/passes.sh 4 load https://127.0.0.1:$(port vault) $run/vault/app.token $run/ca.crt
+```
+
+Strict TLS and the usual one, with the same `port` and `run`. .NET reads the HTTP/2 switch once per process:
+
+```bash
+arguments="https://127.0.0.1:$(port vault) $run/vault/app.token $run/ca.crt"
+export DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=1   # 0 for the usual TLS over HTTP/1.1
+tests/Tests.Benchmarks/passes.sh 3 tls RequireX25519MLKEM768 $arguments
+tests/Tests.Benchmarks/passes.sh 3 tls SystemDefault $arguments
 ```
 
 Batches, with the same `port` and `run`. The delay is added inside the network of the servers, here 10 ms:
