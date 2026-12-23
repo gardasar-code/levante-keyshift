@@ -143,6 +143,18 @@ internal sealed class TransitClient : IDisposable
         return retryAfter > delay ? retryAfter.Value : delay;
     }
 
+    /// <summary>The header holds seconds or a date (RFC 9110, section 10.2.3). A past date means no pause.</summary>
+    private TimeSpan? GetRetryAfter(RetryConditionHeaderValue? header)
+    {
+        if (header?.Date is not { } date)
+        {
+            return header?.Delta;
+        }
+
+        var remaining = date - _timeProvider.GetUtcNow();
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
     private async Task<Attempt> SendOnceAsync(
         string operation, string keyName, SensitiveBytes request, string token, CancellationToken cancellationToken)
     {
@@ -163,7 +175,7 @@ internal sealed class TransitClient : IDisposable
                 Failure: CreateFailure(response.StatusCode),
                 Status: response.StatusCode,
                 IsRetryable: IsRetryable(response.StatusCode),
-                RetryAfter: response.Headers.RetryAfter?.Delta);
+                RetryAfter: GetRetryAfter(response.Headers.RetryAfter));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
