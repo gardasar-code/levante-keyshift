@@ -10,7 +10,7 @@ The full analysis is in the [threat model](../architecture/threat-model.md).
 | Threat | Protection |
 |---|---|
 | Theft of storage or a backup | Data cannot be read without access to the KMS |
-| Modification of a record | AES-256-GCM and `key_commitment` |
+| Modification of a record | Authenticated encryption and `key_commitment` |
 | Moving a record to another tenant or resource | The context is part of the AAD, and with `ContextBinding` also of the wrapping |
 | A record with a substituted address or key | The route is checked against the policy; the address is taken only from configuration |
 | Malicious or huge container | Strict parsing; sizes are checked before memory is allocated |
@@ -32,9 +32,9 @@ swap with OS facilities.
 ## Limits
 
 - The data key is single-use, so reuse of a "key and nonce" pair across records is ruled out.
-- V1 supports only AES-256-GCM and whole objects up to 16 MiB. There is no streaming mode.
-- There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The symmetric
-  AES-256 scheme with Transit does not use public keys, but TLS to the KMS does: see [below](#post-quantum-status).
+- V1 supports AES-256-GCM and ChaCha20-Poly1305, and only whole objects up to 16 MiB. There is no streaming mode.
+- There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The
+  symmetric scheme with Transit does not use public keys, but TLS to the KMS does: see [below](#post-quantum-status).
 - With `CertificateRevocationMode = NoCheck` a revoked KMS certificate is accepted until it expires.
 - Packages are not signed with an author certificate. Their origin is confirmed by the GitHub build attestation, their
   contents by the CycloneDX SBOM in every GitHub Release.
@@ -43,7 +43,7 @@ swap with OS facilities.
 
 | Layer | What protects it today | What a quantum computer changes | Who is responsible |
 |---|---|---|---|
-| Data | AES-256-GCM, a separate key for each record | No replacement expected: the cipher is symmetric ([NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547)) | SDK |
+| Data | AES-256-GCM or ChaCha20-Poly1305, a separate key for each record | No replacement expected: the ciphers are symmetric ([NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547)) | SDK |
 | Wrapping of the data key | AES-256-GCM in Transit with an `aes256-gcm96` key | The same | KMS; you choose the key type |
 | TLS key exchange | `X25519MLKEM768` if both sides support it, otherwise an ordinary group such as `X25519` | An ordinary exchange can be broken, and recorded traffic with data keys and the token opened. The hybrid group is meant to prevent this | Platform and KMS |
 | Certificate signatures | The algorithm your CA uses, usually ECDSA or RSA | The signature can be forged and the KMS impersonated | Your CA, platform and KMS |

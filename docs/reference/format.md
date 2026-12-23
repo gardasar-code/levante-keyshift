@@ -11,7 +11,8 @@ One object is exactly one container. The object boundary is defined by the stora
 
 | Field | Condition |
 |---|---|
-| 1 `format_version`, 2 `algorithm_id` | Required, both equal to 1 |
+| 1 `format_version` | Required, equal to 1 |
+| 2 `algorithm_id` | Required. 1 is AES-256-GCM, 2 is ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)). Both use a 256-bit key |
 | 3 `provider_id`, 4 `key_id` | Required, ASCII `[a-z][a-z0-9-]{0,62}` |
 | 5 `wrapped_dek` | Required, 1–16384 bytes. For Transit — UTF-8 strings `vault:vN:…` |
 | 6 `nonce`, 8 `tag` | Required, exactly 12 and 16 bytes |
@@ -49,5 +50,5 @@ The route and `wrapped_dek` are not part of the AAD, so changing the KMS does no
 
 ## Reference vector
 
-[tests/vectors/vector.json](../../tests/vectors/vector.json) contains only public test keys.
+[tests/vectors/vector.json](../../tests/vectors/vector.json) and `vector.chacha20.json` next to it contain only public test keys.
 Reproduction is described in [tests/vectors/README.md](../../tests/vectors/README.md).

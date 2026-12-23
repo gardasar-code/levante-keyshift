@@ -46,7 +46,7 @@ add the route and they are readable again.
 The answer is in the storage, not in the metrics. All of these must be true:
 
 1. The job has gone over **every** record, and a second full pass returned only `Unchanged`. In the metrics of the job
-   `keyshift.migrations{action="rewrapped"}` did not grow during that pass, and the count of
+   `keyshift.migrations` with `action` `rewrapped` or `reencrypted` did not grow during that pass, and the count of
    `keyshift.operation.duration{operation="migrate"}` grew only with `outcome="success"`. For batches look at
    `keyshift.batch.records{operation="migrate_batch"}` instead. A record that failed is not moved.
 2. Backups that you may still restore have been dealt with: either they are kept together with the old key and its route, or
@@ -125,7 +125,7 @@ for (var i = 0; i < results.Count; i++)
 |---|---|
 | `Unchanged` | Nothing; no need to save |
 | `Rewrapped` | Route and wrapping. The data is byte-for-byte the same |
-| `Reencrypted` | Reserved for an algorithm change; V1 does not return it |
+| `Reencrypted` | Everything: the write route has another `AlgorithmId`, so the data is encrypted again with a new data key |
 
 When moving to another route, the data is first verified in full: a corrupted record is not moved. When rotating on the same
 route, only the wrapping is verified.

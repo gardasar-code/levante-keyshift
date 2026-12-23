@@ -15,8 +15,9 @@ Applied without a restart. An error at startup stops the host; an error on reloa
 | `Policies:n:MaxPlaintextSize` | 16 MiB | Maximum data size on write |
 | `Policies:n:Tenants:Mode` | `Any` | `List` — only `Allowed`, `KeyTemplate` — a separate key per tenant |
 
-A route is a `ProviderId`, `KeyId` and `AlgorithmId` (default 1, AES-256-GCM). It is compared as a whole: two allowed
-routes do not allow combining the provider of one with the key of the other.
+A route is a `ProviderId`, `KeyId` and `AlgorithmId`: 1 is AES-256-GCM (default), 2 is ChaCha20-Poly1305. It is compared as a whole: two
+allowed routes do not allow combining the provider of one with the key of the other. When the second cipher is useful is described in
+[Two layers with different ciphers](../operations/two-ciphers.md).
 
 In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replaced with the 32 hexadecimal digits of the TenantId. It cannot come first: a name must start with a letter.
 

@@ -12,7 +12,7 @@ public sealed class ProviderContractTests(StandFixture stand)
     public async Task Should_Satisfy_Contract_When_Server_Is_Real(string server, bool contextBinding)
     {
         var ct = TestContext.Current.CancellationToken;
-        using var role = await TransitRole.CreateAsync(stand, server, ct, contextBinding, null, "encrypt", "decrypt", "rewrap");
+        using var role = await TransitRole.CreateAsync(stand, server, ct, contextBinding, operations: ["encrypt", "decrypt", "rewrap"]);
         await using var host = new KeyshiftHost(("kms", role.ConfigureForMigration));
 
         await new KeyWrappingProviderContract(host.Provider, TransitRole.KeyId, "missing").VerifyAllAsync(ct);

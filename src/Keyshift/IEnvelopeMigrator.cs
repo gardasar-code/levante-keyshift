@@ -48,8 +48,7 @@ public enum MigrationAction
     Rewrapped = 1,
 
     /// <summary>
-    /// The data was re-encrypted with a new key. Required when the data algorithm changes. V1 knows one algorithm
-    /// and does not return this value yet.
+    /// The data was re-encrypted with a new data key, because the write route uses another data algorithm.
     /// </summary>
     Reencrypted = 2,
 }

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Levante.Keyshift.Crypto;
 using Levante.Keyshift.Format;
 
 namespace Levante.Keyshift.Policies;
@@ -186,9 +187,9 @@ internal sealed class PolicySnapshot
             failures.Add($"LKS5215: {path}.KeyId does not match [a-z][a-z0-9-]{{0,62}} after tenant substitution.");
         }
 
-        if (route.AlgorithmId != EnvelopeFormat.Aes256Gcm)
+        if (!EnvelopeCipher.IsSupported(route.AlgorithmId))
         {
-            failures.Add($"LKS5216: {path}.AlgorithmId is not supported.");
+            failures.Add($"LKS5216: {path}.AlgorithmId is not supported by this version of the SDK or by the platform.");
         }
 
         // Asked only about a well-formed route. A provider without the interface is not checked (ADR-016).

@@ -41,7 +41,7 @@ public sealed class PolicySnapshotTests
                 x.Policies[0].Write!.KeyId = "{tenant}-key";
             }
         },
-        { "LKS5216", static x => x.Policies[0].Write!.AlgorithmId = 2 },
+        { "LKS5216", static x => x.Policies[0].Write!.AlgorithmId = 3 },
     };
 
     [Theory]

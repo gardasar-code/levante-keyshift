@@ -10,7 +10,7 @@ Where to look, what must always hold, and what we doubt ourselves. Threats and r
 | Part | Path | Why it matters |
 |---|---|---|
 | Format | `src/Keyshift/Format`, [format.md](../reference/format.md), `contracts/envelope.proto` | Parses untrusted bytes |
-| Cryptography | `src/Keyshift/Crypto`, `src/Keyshift.Abstractions/SecretKey.cs` | AES-256-GCM, commitment, AAD |
+| Cryptography | `src/Keyshift/Crypto`, `src/Keyshift.Abstractions/SecretKey.cs` | AES-256-GCM, ChaCha20-Poly1305, commitment, AAD |
 | Policies | `src/Keyshift/Policies` | Decides which key is allowed |
 | Operations | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Order of checks |
 | Vault adapter | `src/Keyshift.Vault` | TLS, token, parsing of KMS responses |
@@ -41,7 +41,7 @@ The caller must not change the passed buffers until the operation completes.
 
 ## What we ask to check first
 
-1. **One key for two purposes.** The DEK is used directly for both AES-GCM and HMAC-SHA256, without key derivation. The key is
+1. **One key for two purposes.** The DEK is used directly for both the data cipher and HMAC-SHA256, without key derivation. The key is
    single-use, and the reasoning is in [ADR-012](../architecture/decisions/adr-012-wire-prefix-and-commitment.md). Is this enough?
 2. **What the commitment covers.** It covers the DEK and the context, but not the nonce and the ciphertext, those are protected by the tag.
 3. **The route outside the AAD.** The provider and the key name are not authenticated, so that the KMS can be changed without

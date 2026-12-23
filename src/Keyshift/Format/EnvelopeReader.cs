@@ -90,7 +90,7 @@ internal static class EnvelopeReader
             throw Unsupported("format version is not supported");
         }
 
-        if (algorithm is not (0 or EnvelopeFormat.Aes256Gcm))
+        if (algorithm != 0 && !EnvelopeFormat.IsKnownAlgorithm(algorithm))
         {
             throw Unsupported("algorithm is not supported");
         }

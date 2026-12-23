@@ -47,8 +47,8 @@ internal sealed class TransitAdmin : IDisposable
     public Task EnableTransitAsync(CancellationToken cancellationToken) =>
         PostAsync("sys/mounts/transit", new { type = "transit" }, cancellationToken);
 
-    public Task CreateKeyAsync(string name, CancellationToken cancellationToken) =>
-        PostAsync($"transit/keys/{name}", new { type = "aes256-gcm96" }, cancellationToken);
+    public Task CreateKeyAsync(string name, CancellationToken cancellationToken, string type = "aes256-gcm96") =>
+        PostAsync($"transit/keys/{name}", new { type }, cancellationToken);
 
     public Task RotateKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/rotate", new { }, cancellationToken);

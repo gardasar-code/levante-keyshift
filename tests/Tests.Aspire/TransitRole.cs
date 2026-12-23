@@ -38,11 +38,12 @@ internal sealed class TransitRole : IDisposable
         CancellationToken ct,
         bool contextBinding = true,
         string? keyName = null,
+        string keyType = "aes256-gcm96",
         params string[] operations)
     {
         var admin = await stand.CreateAdminAsync(server, ct);
         var role = new TransitRole(stand, server, keyName ?? $"key-{Guid.NewGuid():N}", admin) { ContextBinding = contextBinding };
-        await admin.CreateKeyAsync(role.KeyName, ct);
+        await admin.CreateKeyAsync(role.KeyName, ct, keyType);
         await role.SetOperationsAsync(ct, operations is [] ? ["encrypt", "decrypt"] : operations);
         await role.IssueTokenAsync(ct);
         return role;

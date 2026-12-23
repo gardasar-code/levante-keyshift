@@ -21,32 +21,38 @@ public sealed class VectorTests
         Assert.Equal(SHA256.HashData(Vector.Hex("aadHex")), data.ComputeBinding());
     }
 
-    [Fact]
-    public void Should_Decrypt_Same_Plaintext_When_Samples_Use_Different_Kms()
+    [Theory]
+    [InlineData(EnvelopeFormat.Aes256Gcm)]
+    [InlineData(EnvelopeFormat.ChaCha20Poly1305)]
+    public void Should_Decrypt_Same_Plaintext_When_Samples_Use_Different_Kms(int algorithmId)
     {
-        Assert.Equal(2, Vector.Samples.Count);
-        foreach (var (providerId, kek, envelope) in Vector.Samples)
+        var vector = GetVector(algorithmId);
+        Assert.Equal(2, vector.Samples.Count);
+        foreach (var (providerId, kek, envelope) in vector.Samples)
         {
             var layout = EnvelopeReader.Read(envelope);
             using var key = Unwrap(kek, envelope[layout.WrappedKey]);
             var plaintext = new byte[envelope[layout.Ciphertext].Length];
 
             EnvelopeCipher.Open(
-                key, AssociatedData.Create(Vector.Context, layout.AlgorithmId), envelope, layout, plaintext);
+                key, AssociatedData.Create(vector.Context, layout.AlgorithmId), envelope, layout, plaintext);
 
-            Assert.Equal(Vector.Hex("plaintextHex"), plaintext);
-            Assert.Equal(Vector.Hex("ciphertextHex"), envelope[layout.Ciphertext]);
-            Assert.Equal(Vector.Hex("nonceHex"), envelope[layout.Nonce]);
-            Assert.Equal(Vector.Hex("tagHex"), envelope[layout.Tag]);
-            Assert.Equal(Vector.Hex("commitmentHex"), envelope[layout.Commitment]);
+            Assert.Equal(algorithmId, layout.AlgorithmId);
+            Assert.Equal(vector.Hex("plaintextHex"), plaintext);
+            Assert.Equal(vector.Hex("ciphertextHex"), envelope[layout.Ciphertext]);
+            Assert.Equal(vector.Hex("nonceHex"), envelope[layout.Nonce]);
+            Assert.Equal(vector.Hex("tagHex"), envelope[layout.Tag]);
+            Assert.Equal(vector.Hex("commitmentHex"), envelope[layout.Commitment]);
             Assert.Equal(System.Text.Encoding.ASCII.GetBytes(providerId), envelope[layout.ProviderId]);
         }
     }
 
-    [Fact]
-    public void Should_Clear_Output_And_Explain_Refusal_When_Tag_Does_Not_Match()
+    [Theory]
+    [InlineData(EnvelopeFormat.Aes256Gcm)]
+    [InlineData(EnvelopeFormat.ChaCha20Poly1305)]
+    public void Should_Clear_Output_And_Explain_Refusal_When_Tag_Does_Not_Match(int algorithmId)
     {
-        var (_, kek, valid) = Vector.Samples[0];
+        var (_, kek, valid) = GetVector(algorithmId).Samples[0];
         byte[] envelope = [.. valid];
         var layout = EnvelopeReader.Read(envelope);
         using var key = Unwrap(kek, envelope[layout.WrappedKey]);
@@ -61,20 +67,22 @@ public sealed class VectorTests
         Assert.All(plaintext, static x => Assert.Equal(0, x));
     }
 
-    [Fact]
-    public void Should_Reproduce_Vector_Bytes_When_Writing_With_Fixed_Key_And_Nonce()
+    [Theory]
+    [InlineData(EnvelopeFormat.Aes256Gcm)]
+    [InlineData(EnvelopeFormat.ChaCha20Poly1305)]
+    public void Should_Reproduce_Vector_Bytes_When_Writing_With_Fixed_Key_And_Nonce(int algorithmId)
     {
-        var (providerId, kek, expected) = Vector.Samples[0];
+        var (providerId, kek, expected) = GetVector(algorithmId).Samples[0];
         var wrapped = expected[EnvelopeReader.Read(expected).WrappedKey];
         using var key = Unwrap(kek, wrapped);
         var provider = System.Text.Encoding.ASCII.GetBytes(providerId);
         var plaintext = Vector.Hex("plaintextHex");
         var actual = new byte[EnvelopeWriter.GetSize(provider.Length, 8, wrapped.Length, plaintext.Length)];
 
-        var layout = EnvelopeWriter.WriteFrame(actual, provider, "test-key"u8, wrapped, plaintext.Length);
+        var layout = EnvelopeWriter.WriteFrame(actual, algorithmId, provider, "test-key"u8, wrapped, plaintext.Length);
         Vector.Hex("nonceHex").CopyTo(actual.AsSpan(layout.Nonce));
         EnvelopeCipher.SealWithExistingNonce(
-            key, AssociatedData.Create(Vector.Context, EnvelopeFormat.Aes256Gcm), plaintext, actual, layout);
+            key, AssociatedData.Create(Vector.Context, algorithmId), plaintext, actual, layout);
 
         Assert.Equal(expected, actual);
     }
@@ -103,6 +111,9 @@ public sealed class VectorTests
         var error = Assert.Throws<EnvelopeFormatException>(() => EnvelopeReader.Read(envelope));
         Assert.Equal(KeyshiftErrorCode.InvalidEnvelope, error.Code);
     }
+
+    private static TestVector GetVector(int algorithmId) =>
+        algorithmId == EnvelopeFormat.Aes256Gcm ? TestVector.Current : TestVector.ChaCha20;
 
     private static SecretKey Unwrap(byte[] kek, byte[] wrapped)
     {

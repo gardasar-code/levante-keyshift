@@ -24,11 +24,21 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
 
             var associatedData = AssociatedData.Create(context, layout.AlgorithmId);
             var target = isWriteRoute ? source : policy.ResolveWrite(context);
-            var wrapped = isWriteRoute
-                ? await RefreshAsync(source, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false)
-                : await TransferAsync(source, target, envelope, layout, associatedData, cancellationToken)
+            MigrationResult result;
+            if (target.AlgorithmId != layout.AlgorithmId)
+            {
+                result = await ReencryptAsync(source, target, envelope, layout, associatedData, context, cancellationToken)
                     .ConfigureAwait(false);
-            var result = CreateResult(envelope, layout, target, wrapped);
+            }
+            else
+            {
+                var wrapped = isWriteRoute
+                    ? await RefreshAsync(source, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false)
+                    : await TransferAsync(source, target, envelope, layout, associatedData, cancellationToken)
+                        .ConfigureAwait(false);
+                result = CreateResult(envelope, layout, target, wrapped);
+            }
+
             telemetry.RecordMigration(result.Action);
             return result;
         }
@@ -71,7 +81,9 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
                     calls, group.Key.Source, group.Key.Target, [.. group], cancellationToken).ConfigureAwait(false);
                 foreach (var entry in group.Where(static x => x.Error is null))
                 {
-                    results.Add(entry, CreateResult(entry.Envelope, entry.Layout, entry.Target!, entry.NewWrappedKey));
+                    results.Add(entry, entry.IsReencrypted
+                        ? new MigrationResult(MigrationAction.Reencrypted, entry.Envelope)
+                        : CreateResult(entry.Envelope, entry.Layout, entry.Target!, entry.NewWrappedKey));
                     entry.Dispose();
                 }
             }
@@ -108,8 +120,23 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         CancellationToken cancellationToken)
     {
         await calls.UnwrapAsync(source, entries, static x => x.WrappedKey, cancellationToken).ConfigureAwait(false);
-        Check(static x => CheckData(x.Key, x.AssociatedData, x.Envelope.Span, x.Layout));
+        Check(static x =>
+        {
+            if (x.ChangesAlgorithm)
+            {
+                x.StartReencryption();
+            }
+            else
+            {
+                CheckData(x.Key, x.AssociatedData, x.Envelope.Span, x.Layout);
+            }
+        });
         await calls.WrapAsync(target, entries, cancellationToken).ConfigureAwait(false);
+        foreach (var entry in entries.Where(static x => x.Error is null && x.ChangesAlgorithm))
+        {
+            entry.FinishReencryption();
+        }
+
         await calls.UnwrapAsync(target, entries, static x => x.NewWrappedKey, cancellationToken).ConfigureAwait(false);
         Check(static x => CheckCommitment(x.Key, x.AssociatedData, x.Envelope.Span, x.Layout));
 
@@ -186,6 +213,41 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         return wrapped;
     }
 
+    /// <summary>
+    /// Another data algorithm: decrypts the record and encrypts it with a new data key. The old key is never used with two
+    /// algorithms.
+    /// </summary>
+    private static async Task<MigrationResult> ReencryptAsync(
+        ResolvedRoute source,
+        ResolvedRoute target,
+        ReadOnlyMemory<byte> envelope,
+        EnvelopeLayout layout,
+        AssociatedData associatedData,
+        EncryptionContext context,
+        CancellationToken cancellationToken)
+    {
+        SensitiveBuffer plaintext;
+        using (var oldKey = await ProviderCalls.UnwrapAsync(
+            source, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false))
+        {
+            plaintext = EnvelopeEncryptor.Open(oldKey, associatedData, envelope.Span, layout);
+        }
+
+        byte[] result;
+        EnvelopeLayout next;
+        var targetData = AssociatedData.Create(context, target.AlgorithmId);
+        using (plaintext)
+        {
+            using var key = SecretKey.Generate();
+            var wrapped = await ProviderCalls.WrapAsync(target, key, targetData, cancellationToken).ConfigureAwait(false);
+            (result, next) = EnvelopeEncryptor.Seal(target, key, wrapped, targetData, plaintext.Span);
+        }
+
+        await VerifyAsync(target, result.AsMemory(next.WrappedKey), result, next, targetData, cancellationToken)
+            .ConfigureAwait(false);
+        return new MigrationResult(MigrationAction.Reencrypted, result);
+    }
+
     private static void CheckData(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
     {
@@ -236,7 +298,7 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         var ciphertext = source[layout.Ciphertext];
         var result = GC.AllocateUninitializedArray<byte>(EnvelopeWriter.GetSize(
             target.Provider.ProviderId.Length, target.KeyId.Length, wrappedKey.Length, ciphertext.Length));
-        var next = EnvelopeEncryptor.WriteFrame(result, target, wrappedKey, ciphertext.Length);
+        var next = EnvelopeEncryptor.WriteFrame(result, target, layout.AlgorithmId, wrappedKey, ciphertext.Length);
         source[layout.Nonce].CopyTo(result.AsSpan(next.Nonce));
         ciphertext.CopyTo(result.AsSpan(next.Ciphertext));
         source[layout.Tag].CopyTo(result.AsSpan(next.Tag));

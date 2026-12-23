@@ -7,7 +7,7 @@ flowchart TB
     app["Application"]
     subgraph core["Levante.Keyshift"]
         direction LR
-        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM"]
+        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM or ChaCha20-Poly1305"]
     end
     port(["IKeyWrappingProvider"])
     vault["Levante.Keyshift.Vault"]
@@ -26,7 +26,7 @@ The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do 
 
 1. The policy for the `Purpose` checks the tenant and the size, then yields the single write route.
 2. A data key is created. The KMS returns its wrapped form.
-3. The data is encrypted with AES-256-GCM. The AAD contains the version, the algorithm and the context.
+3. The data is encrypted with the algorithm of the route, AES-256-GCM by default. The AAD contains the version, the algorithm and the context.
 4. The route, the wrapped key, the ciphertext and `key_commitment` are written to the container.
 
 ## Read

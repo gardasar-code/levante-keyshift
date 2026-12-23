@@ -10,7 +10,7 @@
 | Часть | Путь | Почему важна |
 |---|---|---|
 | Формат | `src/Keyshift/Format`, [format.ru.md](../reference/format.ru.md), `contracts/envelope.proto` | Разбирает недоверенные байты |
-| Криптография | `src/Keyshift/Crypto`, `src/Keyshift.Abstractions/SecretKey.cs` | AES-256-GCM, commitment, AAD |
+| Криптография | `src/Keyshift/Crypto`, `src/Keyshift.Abstractions/SecretKey.cs` | AES-256-GCM, ChaCha20-Poly1305, commitment, AAD |
 | Политики | `src/Keyshift/Policies` | Решают, какой ключ разрешён |
 | Операции | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Порядок проверок |
 | Адаптер Vault | `src/Keyshift.Vault` | TLS, токен, разбор ответов KMS |
@@ -41,7 +41,7 @@
 
 ## Что просим проверить в первую очередь
 
-1. **Один ключ для двух целей.** DEK напрямую используется и для AES-GCM, и для HMAC-SHA256, без вывода ключей. Ключ
+1. **Один ключ для двух целей.** DEK напрямую используется и для шифра данных, и для HMAC-SHA256, без вывода ключей. Ключ
    одноразовый, обоснование — в [ADR-012](../architecture/decisions/adr-012-wire-prefix-and-commitment.ru.md). Достаточно ли этого?
 2. **Что покрывает commitment.** Он покрывает DEK и контекст, но не nonce и шифротекст: их защищает тег.
 3. **Маршрут вне AAD.** Провайдер и имя ключа не аутентифицированы, чтобы менять KMS без перешифрования. Защита — сверка

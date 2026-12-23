@@ -127,7 +127,7 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
         return plaintextLength + MaxOverhead;
     }
 
-    private static SensitiveBuffer Open(
+    internal static SensitiveBuffer Open(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
     {
         var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length);
@@ -166,7 +166,7 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
             var size = EnvelopeWriter.GetSize(
                 route.Provider.ProviderId.Length, route.KeyId.Length, wrapped.Length, plaintext.Length);
             var envelope = allocate(size).Span[..size];
-            var layout = WriteFrame(envelope, route, wrapped, plaintext.Length);
+            var layout = WriteFrame(envelope, route, route.AlgorithmId, wrapped, plaintext.Length);
             EnvelopeCipher.Seal(key, associatedData, plaintext.Span, envelope, layout);
             return size;
         }
@@ -177,14 +177,29 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
         }
     }
 
+    /// <summary>Encrypts the data into a new envelope of the route.</summary>
+    internal static (byte[] Envelope, EnvelopeLayout Layout) Seal(
+        ResolvedRoute route,
+        SecretKey key,
+        ReadOnlySpan<byte> wrappedKey,
+        AssociatedData associatedData,
+        ReadOnlySpan<byte> plaintext)
+    {
+        var envelope = GC.AllocateUninitializedArray<byte>(EnvelopeWriter.GetSize(
+            route.Provider.ProviderId.Length, route.KeyId.Length, wrappedKey.Length, plaintext.Length));
+        var layout = WriteFrame(envelope, route, route.AlgorithmId, wrappedKey, plaintext.Length);
+        EnvelopeCipher.Seal(key, associatedData, plaintext, envelope, layout);
+        return (envelope, layout);
+    }
+
     /// <summary>Writes the envelope headers and route.</summary>
     internal static EnvelopeLayout WriteFrame(
-        Span<byte> envelope, ResolvedRoute route, ReadOnlySpan<byte> wrappedKey, int ciphertextLength)
+        Span<byte> envelope, ResolvedRoute route, int algorithmId, ReadOnlySpan<byte> wrappedKey, int ciphertextLength)
     {
         Span<byte> ids = stackalloc byte[2 * EnvelopeFormat.MaxIdSize];
         var provider = ids[..Encoding.ASCII.GetBytes(route.Provider.ProviderId, ids)];
         var key = ids[provider.Length..];
         key = key[..Encoding.ASCII.GetBytes(route.KeyId, key)];
-        return EnvelopeWriter.WriteFrame(envelope, provider, key, wrappedKey, ciphertextLength);
+        return EnvelopeWriter.WriteFrame(envelope, algorithmId, provider, key, wrappedKey, ciphertextLength);
     }
 }

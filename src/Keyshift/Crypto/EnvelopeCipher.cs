@@ -1,11 +1,20 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Levante.Keyshift.Format;
 
 namespace Levante.Keyshift.Crypto;
 
-/// <summary>AES-256-GCM and key commitment over a laid-out envelope.</summary>
+/// <summary>Data cipher and key commitment over a laid-out envelope. The layout names the algorithm.</summary>
 internal static class EnvelopeCipher
 {
+    /// <summary>Whether records with this algorithm can be written and read on this platform.</summary>
+    public static bool IsSupported(int algorithmId) => algorithmId switch
+    {
+        EnvelopeFormat.Aes256Gcm => AesGcm.IsSupported,
+        EnvelopeFormat.ChaCha20Poly1305 => ChaCha20Poly1305.IsSupported,
+        _ => false,
+    };
+
     /// <summary>Generates a nonce, encrypts the data directly into the envelope, and writes the tag and commitment.</summary>
     public static void Seal(
         SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> plaintext, Span<byte> envelope, EnvelopeLayout layout)
@@ -36,13 +45,7 @@ internal static class EnvelopeCipher
 
             try
             {
-                using var aes = new AesGcm(dek, EnvelopeFormat.TagSize);
-                aes.Decrypt(
-                    state.Envelope[state.Layout.Nonce],
-                    state.Envelope[state.Layout.Ciphertext],
-                    state.Envelope[state.Layout.Tag],
-                    state.Plaintext,
-                    state.AssociatedData.Aad);
+                Decrypt(dek, state);
             }
             catch (AuthenticationTagMismatchException)
             {
@@ -69,16 +72,65 @@ internal static class EnvelopeCipher
         var operation = new SealOperation(associatedData, plaintext, envelope, layout);
         key.Read(operation, static (dek, state) =>
         {
-            using var aes = new AesGcm(dek, EnvelopeFormat.TagSize);
-            aes.Encrypt(
-                state.Envelope[state.Layout.Nonce],
-                state.Plaintext,
-                state.Envelope[state.Layout.Ciphertext],
-                state.Envelope[state.Layout.Tag],
-                state.AssociatedData.Aad);
+            Encrypt(dek, state);
             HMACSHA256.HashData(dek, state.AssociatedData.CommitmentInput, state.Envelope[state.Layout.Commitment]);
         });
     }
+
+    private static void Encrypt(ReadOnlySpan<byte> dek, SealOperation state)
+    {
+        var nonce = state.Envelope[state.Layout.Nonce];
+        var ciphertext = state.Envelope[state.Layout.Ciphertext];
+        var tag = state.Envelope[state.Layout.Tag];
+        switch (state.Layout.AlgorithmId)
+        {
+            case EnvelopeFormat.Aes256Gcm:
+                using (var aes = new AesGcm(dek, EnvelopeFormat.TagSize))
+                {
+                    aes.Encrypt(nonce, state.Plaintext, ciphertext, tag, state.AssociatedData.Aad);
+                }
+
+                break;
+            case EnvelopeFormat.ChaCha20Poly1305:
+                using (var chacha = new ChaCha20Poly1305(dek))
+                {
+                    chacha.Encrypt(nonce, state.Plaintext, ciphertext, tag, state.AssociatedData.Aad);
+                }
+
+                break;
+            default:
+                throw UnknownAlgorithm();
+        }
+    }
+
+    private static void Decrypt(ReadOnlySpan<byte> dek, OpenOperation state)
+    {
+        var nonce = state.Envelope[state.Layout.Nonce];
+        var ciphertext = state.Envelope[state.Layout.Ciphertext];
+        var tag = state.Envelope[state.Layout.Tag];
+        switch (state.Layout.AlgorithmId)
+        {
+            case EnvelopeFormat.Aes256Gcm:
+                using (var aes = new AesGcm(dek, EnvelopeFormat.TagSize))
+                {
+                    aes.Decrypt(nonce, ciphertext, tag, state.Plaintext, state.AssociatedData.Aad);
+                }
+
+                break;
+            case EnvelopeFormat.ChaCha20Poly1305:
+                using (var chacha = new ChaCha20Poly1305(dek))
+                {
+                    chacha.Decrypt(nonce, ciphertext, tag, state.Plaintext, state.AssociatedData.Aad);
+                }
+
+                break;
+            default:
+                throw UnknownAlgorithm();
+        }
+    }
+
+    // The reader and the policy let only known algorithms through.
+    private static UnreachableException UnknownAlgorithm() => new("The data algorithm is unknown.");
 
     // The reason is deliberately not specified: the same response for a wrong key, a wrong context, and corruption.
     private static EnvelopeAuthenticationException Failed() =>

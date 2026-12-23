@@ -10,6 +10,15 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Second cipher:** `AlgorithmId` 2 of a route encrypts the data with ChaCha20-Poly1305. With a `chacha20-poly1305` key in the
+  second KMS, a record encrypted twice stays sealed even if AES is broken: [guide](docs/operations/two-ciphers.md). The default
+  is still AES-256-GCM, and existing records do not change. **Update every instance before the first write with algorithm 2:** older
+  versions do not read it (#90).
+- **Migration:** if the write route has another `AlgorithmId`, `MigrateAsync` and `MigrateBatchAsync` encrypt the data again with a
+  new data key and return `Reencrypted`. Save such a result like `Rewrapped` (#90).
+
 ### Documentation
 
 - **Landing page:** the number of KMS calls for a long list is given with and without batches (#87).
