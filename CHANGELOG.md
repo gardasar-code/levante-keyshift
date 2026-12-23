@@ -31,6 +31,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   if migrated records fail with `PolicyViolation` (#50).
 - **Migration:** how to tell that it is finished, for another route and for key rotation. The `route="read"` metric is only an
   additional signal (#56).
+- **README:** the KMS and the key change through configuration. The algorithm does not: V1 has only AES-256-GCM (#53).
 
 ## [0.1.0-preview.1] - 2026-12-22
 
