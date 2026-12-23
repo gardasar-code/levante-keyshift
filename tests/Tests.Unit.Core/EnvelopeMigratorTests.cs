@@ -67,6 +67,29 @@ public sealed class EnvelopeMigratorTests : IDisposable
         }
     }
 
+    /// <summary>The mistake the guide warns about: the new route was only in Write and disappeared with the rollback.</summary>
+    [Fact]
+    [Trait("Acceptance", "T12")]
+    public async Task Should_Refuse_Migrated_Record_Until_Its_Route_Is_In_Read_When_Write_Route_Is_Rolled_Back()
+    {
+        var original = await _stand.EncryptAsync(Plaintext, Ct);
+        _stand.WriteTo("kms-b");
+        _stand.ReadAlsoFrom("kms-a");
+        var migrated = await _stand.MigrateAsync(original, Ct);
+        Assert.Equal(Plaintext, await _stand.ReadAsync(migrated.Envelope, Ct));
+
+        _stand.WriteTo("kms-a");
+        var calls = (_stand.KmsA.Calls, _stand.KmsB.Calls);
+        var error = await Assert.ThrowsAsync<KeyshiftPolicyException>(() => _stand.ReadAsync(migrated.Envelope, Ct));
+
+        // No implicit fallback: neither KMS is asked.
+        Assert.Equal(KeyshiftErrorCode.PolicyViolation, error.Code);
+        Assert.Equal(calls, (_stand.KmsA.Calls, _stand.KmsB.Calls));
+
+        _stand.ReadAlsoFrom("kms-b");
+        Assert.Equal(Plaintext, await _stand.ReadAsync(migrated.Envelope, Ct));
+    }
+
     [Fact]
     [Trait("Acceptance", "T13")]
     public async Task Should_Keep_Concurrent_Update_When_Record_Changes_During_Migration()
