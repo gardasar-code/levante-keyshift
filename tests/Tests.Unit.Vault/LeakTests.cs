@@ -81,6 +81,13 @@ public sealed class LeakTests
             await fixture.Provider.UnwrapAsync(wrapped, destination, TransitFixture.Context(), Ct);
         }
 
+        using (var destination = SecretKey.CreateEmpty())
+        {
+            var errors = await ((IBatchKeyWrappingProvider)fixture.Provider).UnwrapBatchAsync(
+                TransitFixture.KeyId, [new UnwrapBatchItem(wrapped, destination, TransitFixture.Context(2).Binding)], Ct);
+            Capture($"exception {Assert.Single(errors)}");
+        }
+
         span.Stop();
 
         // Listeners are process-wide: parallel tests keep writing to the list, so a snapshot is checked.

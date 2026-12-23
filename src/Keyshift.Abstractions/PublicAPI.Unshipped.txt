@@ -1,6 +1,4 @@
 #nullable enable
-const Levante.Keyshift.EncryptionContext.MaxTextBytes = 256 -> int
-const Levante.Keyshift.SecretKey.Size = 32 -> int
 Levante.Keyshift.EncryptionContext
 Levante.Keyshift.EncryptionContext.EncryptionContext() -> void
 Levante.Keyshift.EncryptionContext.Equals(Levante.Keyshift.EncryptionContext other) -> bool
@@ -12,6 +10,9 @@ Levante.Keyshift.EnvelopeAuthenticationException
 Levante.Keyshift.EnvelopeAuthenticationException.EnvelopeAuthenticationException(string! message) -> void
 Levante.Keyshift.EnvelopeFormatException
 Levante.Keyshift.EnvelopeFormatException.EnvelopeFormatException(Levante.Keyshift.KeyshiftErrorCode code, string! message) -> void
+Levante.Keyshift.IBatchKeyWrappingProvider
+Levante.Keyshift.IBatchKeyWrappingProvider.UnwrapBatchAsync(string! keyId, System.Collections.Generic.IReadOnlyList<Levante.Keyshift.UnwrapBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.KeyshiftException?>!>!
+Levante.Keyshift.IBatchKeyWrappingProvider.WrapBatchAsync(string! keyId, System.Collections.Generic.IReadOnlyList<Levante.Keyshift.WrapBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.WrapBatchResult>!>!
 Levante.Keyshift.IKeyRouteValidator
 Levante.Keyshift.IKeyRouteValidator.CanServe(string! keyId) -> bool
 Levante.Keyshift.IKeyWrappingProvider
@@ -60,6 +61,35 @@ Levante.Keyshift.SecretKey.Dispose() -> void
 Levante.Keyshift.SecretKey.HasValue.get -> bool
 Levante.Keyshift.SecretKey.Import(System.ReadOnlySpan<byte> value) -> void
 Levante.Keyshift.SecretKey.Read<TState>(TState state, System.Buffers.ReadOnlySpanAction<byte, TState>! action) -> void
+Levante.Keyshift.UnwrapBatchItem
+Levante.Keyshift.UnwrapBatchItem.Binding.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.UnwrapBatchItem.Binding.init -> void
+Levante.Keyshift.UnwrapBatchItem.Deconstruct(out System.ReadOnlyMemory<byte> WrappedKey, out Levante.Keyshift.SecretKey! Destination, out System.ReadOnlyMemory<byte> Binding) -> void
+Levante.Keyshift.UnwrapBatchItem.Destination.get -> Levante.Keyshift.SecretKey!
+Levante.Keyshift.UnwrapBatchItem.Destination.init -> void
+Levante.Keyshift.UnwrapBatchItem.Equals(Levante.Keyshift.UnwrapBatchItem other) -> bool
+Levante.Keyshift.UnwrapBatchItem.UnwrapBatchItem() -> void
+Levante.Keyshift.UnwrapBatchItem.UnwrapBatchItem(System.ReadOnlyMemory<byte> WrappedKey, Levante.Keyshift.SecretKey! Destination, System.ReadOnlyMemory<byte> Binding) -> void
+Levante.Keyshift.UnwrapBatchItem.WrappedKey.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.UnwrapBatchItem.WrappedKey.init -> void
+Levante.Keyshift.WrapBatchItem
+Levante.Keyshift.WrapBatchItem.Binding.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.WrapBatchItem.Binding.init -> void
+Levante.Keyshift.WrapBatchItem.DataKey.get -> Levante.Keyshift.SecretKey!
+Levante.Keyshift.WrapBatchItem.DataKey.init -> void
+Levante.Keyshift.WrapBatchItem.Deconstruct(out Levante.Keyshift.SecretKey! DataKey, out System.ReadOnlyMemory<byte> Binding) -> void
+Levante.Keyshift.WrapBatchItem.Equals(Levante.Keyshift.WrapBatchItem other) -> bool
+Levante.Keyshift.WrapBatchItem.WrapBatchItem() -> void
+Levante.Keyshift.WrapBatchItem.WrapBatchItem(Levante.Keyshift.SecretKey! DataKey, System.ReadOnlyMemory<byte> Binding) -> void
+Levante.Keyshift.WrapBatchResult
+Levante.Keyshift.WrapBatchResult.Deconstruct(out System.ReadOnlyMemory<byte> WrappedKey, out Levante.Keyshift.KeyshiftException? Error) -> void
+Levante.Keyshift.WrapBatchResult.Equals(Levante.Keyshift.WrapBatchResult other) -> bool
+Levante.Keyshift.WrapBatchResult.Error.get -> Levante.Keyshift.KeyshiftException?
+Levante.Keyshift.WrapBatchResult.Error.init -> void
+Levante.Keyshift.WrapBatchResult.WrapBatchResult() -> void
+Levante.Keyshift.WrapBatchResult.WrapBatchResult(System.ReadOnlyMemory<byte> WrappedKey, Levante.Keyshift.KeyshiftException? Error = null) -> void
+Levante.Keyshift.WrapBatchResult.WrappedKey.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.WrapBatchResult.WrappedKey.init -> void
 Levante.Keyshift.WrapContext
 Levante.Keyshift.WrapContext.Binding.get -> System.ReadOnlyMemory<byte>
 Levante.Keyshift.WrapContext.Binding.init -> void
@@ -69,22 +99,39 @@ Levante.Keyshift.WrapContext.KeyId.get -> string!
 Levante.Keyshift.WrapContext.KeyId.init -> void
 Levante.Keyshift.WrapContext.WrapContext() -> void
 Levante.Keyshift.WrapContext.WrapContext(string! KeyId, System.ReadOnlyMemory<byte> Binding = default(System.ReadOnlyMemory<byte>)) -> void
+const Levante.Keyshift.EncryptionContext.MaxTextBytes = 256 -> int
+const Levante.Keyshift.SecretKey.Size = 32 -> int
 override Levante.Keyshift.EncryptionContext.GetHashCode() -> int
 override Levante.Keyshift.EncryptionContext.ToString() -> string!
 override Levante.Keyshift.RewrapResult.GetHashCode() -> int
+override Levante.Keyshift.UnwrapBatchItem.GetHashCode() -> int
+override Levante.Keyshift.WrapBatchItem.GetHashCode() -> int
+override Levante.Keyshift.WrapBatchResult.GetHashCode() -> int
 override Levante.Keyshift.WrapContext.GetHashCode() -> int
 override Levante.Keyshift.WrapContext.ToString() -> string!
 static Levante.Keyshift.EncryptionContext.Create(System.Guid tenantId, string! purpose, string! resourceId) -> Levante.Keyshift.EncryptionContext
+static Levante.Keyshift.EncryptionContext.TryCreate(System.Guid tenantId, string? purpose, string? resourceId, out Levante.Keyshift.EncryptionContext context) -> bool
 static Levante.Keyshift.EncryptionContext.operator !=(Levante.Keyshift.EncryptionContext left, Levante.Keyshift.EncryptionContext right) -> bool
 static Levante.Keyshift.EncryptionContext.operator ==(Levante.Keyshift.EncryptionContext left, Levante.Keyshift.EncryptionContext right) -> bool
-static Levante.Keyshift.EncryptionContext.TryCreate(System.Guid tenantId, string? purpose, string? resourceId, out Levante.Keyshift.EncryptionContext context) -> bool
 static Levante.Keyshift.RewrapResult.Changed(System.ReadOnlyMemory<byte> wrappedKey) -> Levante.Keyshift.RewrapResult
+static Levante.Keyshift.RewrapResult.Unchanged.get -> Levante.Keyshift.RewrapResult
 static Levante.Keyshift.RewrapResult.operator !=(Levante.Keyshift.RewrapResult left, Levante.Keyshift.RewrapResult right) -> bool
 static Levante.Keyshift.RewrapResult.operator ==(Levante.Keyshift.RewrapResult left, Levante.Keyshift.RewrapResult right) -> bool
-static Levante.Keyshift.RewrapResult.Unchanged.get -> Levante.Keyshift.RewrapResult
+static Levante.Keyshift.UnwrapBatchItem.operator !=(Levante.Keyshift.UnwrapBatchItem left, Levante.Keyshift.UnwrapBatchItem right) -> bool
+static Levante.Keyshift.UnwrapBatchItem.operator ==(Levante.Keyshift.UnwrapBatchItem left, Levante.Keyshift.UnwrapBatchItem right) -> bool
+static Levante.Keyshift.WrapBatchItem.operator !=(Levante.Keyshift.WrapBatchItem left, Levante.Keyshift.WrapBatchItem right) -> bool
+static Levante.Keyshift.WrapBatchItem.operator ==(Levante.Keyshift.WrapBatchItem left, Levante.Keyshift.WrapBatchItem right) -> bool
+static Levante.Keyshift.WrapBatchResult.operator !=(Levante.Keyshift.WrapBatchResult left, Levante.Keyshift.WrapBatchResult right) -> bool
+static Levante.Keyshift.WrapBatchResult.operator ==(Levante.Keyshift.WrapBatchResult left, Levante.Keyshift.WrapBatchResult right) -> bool
 static Levante.Keyshift.WrapContext.operator !=(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
 static Levante.Keyshift.WrapContext.operator ==(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
 ~override Levante.Keyshift.EncryptionContext.Equals(object obj) -> bool
 ~override Levante.Keyshift.RewrapResult.Equals(object obj) -> bool
 ~override Levante.Keyshift.RewrapResult.ToString() -> string
+~override Levante.Keyshift.UnwrapBatchItem.Equals(object obj) -> bool
+~override Levante.Keyshift.UnwrapBatchItem.ToString() -> string
+~override Levante.Keyshift.WrapBatchItem.Equals(object obj) -> bool
+~override Levante.Keyshift.WrapBatchItem.ToString() -> string
+~override Levante.Keyshift.WrapBatchResult.Equals(object obj) -> bool
+~override Levante.Keyshift.WrapBatchResult.ToString() -> string
 ~override Levante.Keyshift.WrapContext.Equals(object obj) -> bool

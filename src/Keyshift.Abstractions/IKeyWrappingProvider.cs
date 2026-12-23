@@ -63,7 +63,7 @@ public enum ProviderCapabilities
     /// <summary>The provider honors <see cref="WrapContext.Binding"/>.</summary>
     ContextBinding = 2,
 
-    /// <summary>Reserved for batch operations. The V1 core does not use this capability.</summary>
+    /// <summary><see cref="IBatchKeyWrappingProvider"/> is supported.</summary>
     Batch = 4,
 }
 

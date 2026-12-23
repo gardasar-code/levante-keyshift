@@ -1,7 +1,7 @@
 namespace Levante.Keyshift.Tests.Shared;
 
 /// <summary>Provider decorator: counts calls and allows overriding the behavior before each of them.</summary>
-internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappingProvider
+internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappingProvider, IBatchKeyWrappingProvider
 {
     private int _calls;
 
@@ -14,6 +14,21 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
 
     /// <summary>Number of unwrap calls.</summary>
     public int Unwraps { get; private set; }
+
+    /// <summary>Sizes of the batches, in the order of the calls.</summary>
+    public List<int> Batches { get; } = [];
+
+    /// <summary>All data keys that went through the provider in batches.</summary>
+    public List<SecretKey> BatchKeys { get; } = [];
+
+    /// <summary>Action after a batch call, when the data keys are already filled.</summary>
+    public Action? AfterBatch { get; set; }
+
+    /// <summary>Override of the results of a batch wrap.</summary>
+    public Func<IReadOnlyList<WrapBatchResult>, IReadOnlyList<WrapBatchResult>>? ChangeWrappedBatch { get; set; }
+
+    /// <summary>Override of the results of a batch unwrap.</summary>
+    public Func<IReadOnlyList<KeyshiftException?>, IReadOnlyList<KeyshiftException?>>? ChangeUnwrappedBatch { get; set; }
 
     /// <summary>Last binding passed to the provider.</summary>
     public byte[] LastBinding { get; private set; } = [];
@@ -56,6 +71,29 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
         return result.IsChanged && ChangeWrapped is { } change
             ? RewrapResult.Changed(change(result.WrappedKey.ToArray()))
             : result;
+    }
+
+    public async Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(
+        string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken)
+    {
+        Batches.Add(items.Count);
+        BatchKeys.AddRange(items.Select(static x => x.DataKey));
+        await EnterAsync(new WrapContext(keyId, items[0].Binding), cancellationToken);
+        var results = await ((IBatchKeyWrappingProvider)inner).WrapBatchAsync(keyId, items, cancellationToken);
+        AfterBatch?.Invoke();
+        return ChangeWrappedBatch is { } change ? change(results) : results;
+    }
+
+    public async Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken)
+    {
+        Batches.Add(items.Count);
+        BatchKeys.AddRange(items.Select(static x => x.Destination));
+        await EnterAsync(new WrapContext(keyId, items[0].Binding), cancellationToken);
+        BeforeUnwrap?.Invoke();
+        var errors = await ((IBatchKeyWrappingProvider)inner).UnwrapBatchAsync(keyId, items, cancellationToken);
+        AfterBatch?.Invoke();
+        return ChangeUnwrappedBatch is { } change ? change(errors) : errors;
     }
 
     private async Task EnterAsync(WrapContext context, CancellationToken cancellationToken)

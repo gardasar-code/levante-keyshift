@@ -47,11 +47,12 @@ The answer is in the storage, not in the metrics. All of these must be true:
 
 1. The job has gone over **every** record, and a second full pass returned only `Unchanged`. In the metrics of the job
    `keyshift.migrations{action="rewrapped"}` did not grow during that pass, and the count of
-   `keyshift.operation.duration{operation="migrate"}` grew only with `outcome="success"`. A record that failed is not moved.
+   `keyshift.operation.duration{operation="migrate"}` grew only with `outcome="success"`. For batches look at
+   `keyshift.batch.records{operation="migrate_batch"}` instead. A record that failed is not moved.
 2. Backups that you may still restore have been dealt with: either they are kept together with the old key and its route, or
    they have expired. Restore one to a test environment and read records from it.
 3. As an additional signal, the **count** of `keyshift.operation.duration{operation="decrypt", route="read"}` did not grow over
-   a period in which your data is normally read. By itself this proves nothing: records that nobody reads do not show up.
+   a period in which your data is normally read, nor did `keyshift.batch.records{operation="decrypt_batch", route="read"}`. By itself this proves nothing: records that nobody reads do not show up.
 
 ## Key rotation within one KMS
 
@@ -90,6 +91,35 @@ One updated row means success, zero means a conflict. The application must incre
 keep a transaction open while calling the KMS.
 
 An unconditional write will overwrite a change made during the migration. If the process crashes before saving, the previous record stays intact; just retry.
+
+### Many records in one batch
+
+For a large table, move the records in batches of up to 128. The KMS gets three requests per batch instead of three per record:
+
+```csharp
+var records = await store.ReadPageAsync(lastId, EnvelopeBatch.MaxCount, ct);
+var results = await migrator.MigrateBatchAsync(
+    [.. records.Select(x => new EnvelopeBatchItem(x.Envelope, CreateContext(x)))], ct);
+for (var i = 0; i < results.Count; i++)
+{
+    var (record, item) = (records[i], results[i]);
+    if (!item.IsSuccess)
+    {
+        failed.Add(record.Id, item.Error.Code);
+    }
+    else if (item.Result.Value.Action != MigrationAction.Unchanged
+        && !await store.TryReplaceAsync(record.Id, record.Revision, item.Result.Value.Envelope, ct))
+    {
+        conflicts.Add(record.Id);
+    }
+}
+```
+
+- The call does not throw for a failed record, so handle `Error` of each one. Repeat only the failed records and the conflicts, for
+  example with the loop above. If the KMS is unavailable, every record has an error with `IsTransient`: pause the job.
+- All the checks described below stay: each record is verified before the move, and each new wrapping at the target.
+- A batch takes longer than one record, so conflicts with other writes are more likely.
+- Key rotation within one KMS gains nothing from batches: rewrapping is done one record at a time.
 
 | Result | What changed |
 |---|---|

@@ -13,6 +13,7 @@ The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 | Metric | Type | Attributes |
 |---|---|---|
 | `keyshift.operation.duration` | Histogram, s | `operation`, `outcome`, `provider.id`, `route` |
+| `keyshift.batch.records` | Counter | `operation`, `outcome`, `provider.id`, `route` |
 | `keyshift.migrations` | Counter | `action`: `unchanged`, `rewrapped`, `reencrypted` |
 | `keyshift.policy.reloads` | Counter | `outcome`: `applied`, `rejected` |
 | `keyshift.vault.request.duration` | Histogram, s | `provider.id`, `operation`, `status` |
@@ -24,6 +25,12 @@ The SDK uses `System.Diagnostics` and does not depend on OpenTelemetry.
 measurements with `operation="decrypt"` and `route="read"` shows how many reads still go to the old KMS. It does not show
 records that nobody reads, so it is not enough to
 [finish a migration](../operations/migration.md#is-the-migration-finished).
+
+A batch is one measurement of `keyshift.operation.duration` with `operation` `decrypt_batch` or `migrate_batch` and without a
+provider or route: it may use several. If at least one record failed, its `outcome` is `failed_records`. The outcome and route
+of each record are in `keyshift.batch.records`, so if you use batches, look at both metrics: for example, reads that still go
+to the old KMS are also counted by `keyshift.batch.records{operation="decrypt_batch", route="read"}`. In
+`keyshift.vault.request.duration` a batch is one request, and `status="400"` there may mean that only some of its items failed.
 
 `keyshift.vault.retries` counts repeated requests. `backoff` is a retry after a temporary failure, limited by `MaxRetries`.
 `token_refresh` is one repeat after a 403, when the file already has a new token; `MaxRetries` does not limit it.
@@ -51,13 +58,15 @@ object together with its trace, the trace leads to the event, and the event to t
   or deleted.
 - The identifier exists only when the SDK span is recorded. Without it, nothing is added, and application spans are never
   changed.
-- A failed request has no identifier: Vault and OpenBao do not return it with an error.
+- A failed request has no identifier: Vault and OpenBao do not return it with an error. A batch in which only some items failed
+  does have one.
+- A batch is one request, so all its records share one identifier and one entry in the KMS log.
 - A value that is not a UUID is dropped, the operation continues.
 - The identifier is not in metrics: it is unique for every request.
 
 ## Alerts
 
-Alerts worth setting up: `keyshift.policy.reloads{outcome="rejected"}`, growth of `outcome="authentication_failed"`,
+Alerts worth setting up: `keyshift.policy.reloads{outcome="rejected"}`, growth of `outcome="authentication_failed"` (for batches, in `keyshift.batch.records`),
 any value of `keyshift.vault.overloads`, `keyshift.vault.reloads{outcome="failed"}` that keeps growing for several
 `TokenRefreshInterval` in a row. A single `failed` is normal while files are being replaced. A lasting one means that
 connections will fail when the old certificate expires, or requests when the old token does.

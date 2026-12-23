@@ -47,11 +47,12 @@
 
 1. Задача обошла **каждую** запись, и второй полный проход вернул только `Unchanged`. В метриках задачи за этот проход
    `keyshift.migrations{action="rewrapped"}` не вырос, а число измерений `keyshift.operation.duration{operation="migrate"}`
-   росло только с `outcome="success"`. Запись с ошибкой не перенесена.
+   росло только с `outcome="success"`. Для пакетов смотрите `keyshift.batch.records{operation="migrate_batch"}`. Запись с ошибкой
+   не перенесена.
 2. С резервными копиями, которые ещё могут понадобиться, всё решено: они либо хранятся вместе со старым ключом и его
    маршрутом, либо устарели. Восстановите одну на стенде и прочитайте из неё записи.
 3. Дополнительный признак: **число измерений** `keyshift.operation.duration{operation="decrypt", route="read"}` не росло за
-   период, в который ваши данные обычно читают. Само по себе это ничего не доказывает: записи, которые никто не читает, там
+   период, в который ваши данные обычно читают, как и `keyshift.batch.records{operation="decrypt_batch", route="read"}`. Само по себе это ничего не доказывает: записи, которые никто не читает, там
    не видны.
 
 ## Ротация ключа внутри одного KMS
@@ -93,6 +94,35 @@ UPDATE records SET envelope = $3, revision = revision + 1 WHERE id = $1 AND revi
 
 Безусловная запись затрёт изменение, сделанное во время
 миграции. Если процесс упадёт до сохранения, прежняя запись останется целой, достаточно повторить.
+
+### Много записей одним пакетом
+
+Большую таблицу переносите пакетами до 128 записей. KMS получает три запроса на пакет вместо трёх на каждую запись:
+
+```csharp
+var records = await store.ReadPageAsync(lastId, EnvelopeBatch.MaxCount, ct);
+var results = await migrator.MigrateBatchAsync(
+    [.. records.Select(x => new EnvelopeBatchItem(x.Envelope, CreateContext(x)))], ct);
+for (var i = 0; i < results.Count; i++)
+{
+    var (record, item) = (records[i], results[i]);
+    if (!item.IsSuccess)
+    {
+        failed.Add(record.Id, item.Error.Code);
+    }
+    else if (item.Result.Value.Action != MigrationAction.Unchanged
+        && !await store.TryReplaceAsync(record.Id, record.Revision, item.Result.Value.Envelope, ct))
+    {
+        conflicts.Add(record.Id);
+    }
+}
+```
+
+- Из-за неудачной записи вызов не бросает исключение, поэтому обработайте `Error` каждой. Повторяйте только неудачные записи и
+  конфликты, например циклом выше. Если KMS недоступен, у всех записей ошибка с `IsTransient`: приостановите задачу.
+- Все проверки, описанные ниже, остаются: каждая запись проверяется до переноса, а каждая новая обёртка — у цели.
+- Пакет выполняется дольше одной записи, поэтому конфликты с другими записями вероятнее.
+- Ротации ключа внутри одного KMS пакеты ничего не дают: обёртки перевыпускаются по одной.
 
 | Результат | Что изменилось |
 |---|---|

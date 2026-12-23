@@ -3,7 +3,7 @@ using System.Buffers;
 namespace Levante.Keyshift;
 
 /// <summary>Encrypts data with a fresh key and protects that key in the KMS selected by the policy.</summary>
-/// <remarks>The instance is thread-safe. Each operation makes one KMS call.</remarks>
+/// <remarks>The instance is thread-safe. Each operation on one record makes one KMS call.</remarks>
 public interface IEnvelopeEncryptor
 {
     /// <summary>Encrypts data and returns a new envelope.</summary>
@@ -36,6 +36,21 @@ public interface IEnvelopeEncryptor
     /// <exception cref="KeyshiftException">The envelope, context, or route failed validation, or the KMS refused.</exception>
     Task<SensitiveBuffer> DecryptAsync(
         ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifies and decrypts many envelopes. Records with the same KMS and key go in one request if the provider supports
+    /// <see cref="ProviderCapabilities.Batch"/>; otherwise the calls are made one by one.
+    /// </summary>
+    /// <param name="items">Envelopes, each with its own context. Limits: <see cref="EnvelopeBatch"/>.</param>
+    /// <param name="cancellationToken">Cancellation token. After cancellation there are no partial results.</param>
+    /// <returns>
+    /// Data or an error for each record, in the order of <paramref name="items"/>. The caller must dispose the result.
+    /// </returns>
+    /// <exception cref="ArgumentException">The batch exceeds a limit, or a context was not created by its factory.</exception>
+    /// <exception cref="NotSupportedException">This implementation does not support batches.</exception>
+    Task<DecryptBatchResult> DecryptBatchAsync(
+        IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("LKS5105: this implementation does not support batches.");
 
     /// <summary>Gets the upper bound of the envelope size for any route and wrapped key.</summary>
     /// <param name="plaintextLength">Data length, from 0 to <see cref="EnvelopeFormat.MaxPlaintextSize"/>.</param>

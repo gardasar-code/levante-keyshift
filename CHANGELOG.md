@@ -17,6 +17,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   [telemetry.md](docs/reference/telemetry.md) (#54).
 - **Vault:** the SDK span has the `request_id` of each successful KMS response, so an operation can be found in the audit log
   of Vault or OpenBao. This does not replace an access log in the application (#65).
+- **Batches:** `IEnvelopeEncryptor.DecryptBatchAsync` and `IEnvelopeMigrator.MigrateBatchAsync` process up to 128 records with one KMS
+  request per step instead of one per record. The result is reported for each record, so check `Error`: a failed record does not
+  throw. Single operations do not change. The Transit adapter supports batches, your own one can through
+  `IBatchKeyWrappingProvider`; without it the calls are made one by one. The new `keyshift.batch.records` metric counts records
+  with their outcome (#61, ADR-018).
 
 ### Changed
 
@@ -57,8 +62,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Post-quantum:** what protects each layer today and who is responsible for it, which platforms agree on `X25519MLKEM768` with
   the KMS, and how to require it on Linux (#57).
 - **Performance:** the published numbers are for .NET 10 and .NET 11, over TLS, with raw results and the commands to repeat them (#62).
-- **Performance:** a comparison of Transit batches with single calls, for reading many records and for moving them to another KMS.
-  The SDK itself still sends single calls (#61).
+- **Performance:** a comparison of batches with single calls, for reading many records and for moving them to another KMS (#61).
 
 ### Tests
 

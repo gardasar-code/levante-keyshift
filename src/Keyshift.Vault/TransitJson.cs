@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Text;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -49,11 +50,101 @@ internal static class TransitJson
         return writer.ToSensitiveBytes();
     }
 
+    /// <summary>The <c>batch_input</c> body. Each item gets its position as <c>reference</c>.</summary>
+    /// <param name="count">Number of items.</param>
+    /// <param name="wrappedKeysSize">Total length of the wrapped keys in the items.</param>
+    /// <param name="writeItem">Writes the properties of an item: a key or a wrapped key, and a binding.</param>
+    public static SensitiveBytes CreateBatchRequest(int count, int wrappedKeysSize, Action<Utf8JsonWriter, int> writeItem)
+    {
+        // Everything in an item except the wrapped key takes less than 256 bytes.
+        var writer = new FixedBufferWriter(256 + (256 * count) + (6 * wrappedKeysSize));
+        try
+        {
+            using var json = new Utf8JsonWriter(writer, WriterOptions);
+            json.WriteStartObject();
+            json.WriteStartArray("batch_input"u8);
+            for (var i = 0; i < count; i++)
+            {
+                json.WriteStartObject();
+                writeItem(json, i);
+                json.WriteString("reference"u8, i.ToString(CultureInfo.InvariantCulture));
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+        catch
+        {
+            writer.Clear();
+            throw;
+        }
+
+        return writer.ToSensitiveBytes();
+    }
+
+    /// <summary>Writes the data key of a batch item.</summary>
+    public static void WritePlaintext(Utf8JsonWriter json, ReadOnlySpan<byte> dataKey, ReadOnlySpan<byte> binding)
+    {
+        json.WriteBase64String("plaintext"u8, dataKey);
+        WriteBinding(json, binding);
+    }
+
+    /// <summary>Writes the wrapped key of a batch item.</summary>
+    public static void WriteCiphertext(Utf8JsonWriter json, ReadOnlySpan<byte> wrappedKey, ReadOnlySpan<byte> binding)
+    {
+        json.WriteString("ciphertext"u8, wrappedKey);
+        WriteBinding(json, binding);
+    }
+
+    /// <summary>
+    /// Finds the values in <c>data.batch_results</c>. Every item must be in its place and carry its <c>reference</c>.
+    /// </summary>
+    /// <param name="response">Response body.</param>
+    /// <param name="name"><c>ciphertext</c> or <c>plaintext</c>.</param>
+    /// <param name="count">Number of items in the request.</param>
+    /// <returns>
+    /// Position of each value in the response, or <see langword="null"/> for an item with <c>error</c>. Such an item may also have
+    /// an empty value, so only the absence of <c>error</c> means success.
+    /// </returns>
+    /// <exception cref="KeyProviderException">Items are missing, repeated or unexpected, or there are no results.</exception>
+    public static Range?[] ReadBatch(ReadOnlySpan<byte> response, ReadOnlySpan<byte> name, int count)
+    {
+        try
+        {
+            var reader = FindDataProperty(response, "batch_results"u8, JsonTokenType.StartArray);
+            var values = new Range?[count];
+            var index = 0;
+            while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
+            {
+                if (index == count)
+                {
+                    throw Invalid();
+                }
+
+                values[index] = ReadBatchItem(ref reader, name, index);
+                index++;
+            }
+
+            return reader.TokenType == JsonTokenType.EndArray && index == count ? values : throw Invalid();
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            throw Invalid();
+        }
+    }
+
     /// <summary>Reads <c>data.ciphertext</c>.</summary>
     /// <exception cref="KeyProviderException">The response is invalid.</exception>
-    public static byte[] ReadCiphertext(ReadOnlySpan<byte> response)
+    public static byte[] ReadCiphertext(ReadOnlySpan<byte> response) =>
+        ReadCiphertext(FindDataProperty(response, "ciphertext"u8, JsonTokenType.String));
+
+    /// <summary>Reads the value of a batch item found by <see cref="ReadBatch"/>.</summary>
+    /// <exception cref="KeyProviderException">The value is invalid.</exception>
+    public static byte[] ReadCiphertextValue(ReadOnlySpan<byte> value) => ReadCiphertext(ReadValue(value));
+
+    private static byte[] ReadCiphertext(Utf8JsonReader reader)
     {
-        var reader = FindDataProperty(response, "ciphertext"u8);
         var value = new byte[reader.ValueSpan.Length];
         var length = CopyValue(reader, value);
         var result = value.AsSpan(0, length);
@@ -64,9 +155,16 @@ internal static class TransitJson
     /// <param name="response">Response body.</param>
     /// <param name="destination">Key buffer, 32 bytes.</param>
     /// <exception cref="KeyProviderException">The response is invalid or the key length differs.</exception>
-    public static void ReadPlaintext(ReadOnlySpan<byte> response, Span<byte> destination)
+    public static void ReadPlaintext(ReadOnlySpan<byte> response, Span<byte> destination) =>
+        ReadPlaintext(FindDataProperty(response, "plaintext"u8, JsonTokenType.String), destination);
+
+    /// <summary>Reads the value of a batch item found by <see cref="ReadBatch"/>.</summary>
+    /// <exception cref="KeyProviderException">The value is invalid or the key length differs.</exception>
+    public static void ReadPlaintextValue(ReadOnlySpan<byte> value, Span<byte> destination) =>
+        ReadPlaintext(ReadValue(value), destination);
+
+    private static void ReadPlaintext(Utf8JsonReader reader, Span<byte> destination)
     {
-        var reader = FindDataProperty(response, "plaintext"u8);
         const int encodedSize = 44;
         Span<byte> encoded = stackalloc byte[encodedSize];
         Span<byte> decoded = stackalloc byte[encodedSize];
@@ -181,8 +279,50 @@ internal static class TransitJson
         }
     }
 
-    /// <summary>Returns a reader positioned on the string value of <c>data.{name}</c>.</summary>
-    private static Utf8JsonReader FindDataProperty(ReadOnlySpan<byte> response, ReadOnlySpan<byte> name)
+    private static Range? ReadBatchItem(ref Utf8JsonReader reader, ReadOnlySpan<byte> name, int index)
+    {
+        Range? value = null;
+        var isFailed = false;
+        var isReferenced = false;
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var isValue = reader.ValueTextEquals(name);
+            var isReference = reader.ValueTextEquals("reference"u8);
+            isFailed |= reader.ValueTextEquals("error"u8);
+            reader.Read();
+            if (isValue)
+            {
+                value = value is null && reader.TokenType == JsonTokenType.String
+                    ? (int)reader.TokenStartIndex..(int)reader.BytesConsumed
+                    : throw Invalid();
+            }
+            else if (isReference)
+            {
+                isReferenced = !isReferenced
+                    && reader.TokenType == JsonTokenType.String
+                    && reader.ValueTextEquals(index.ToString(CultureInfo.InvariantCulture))
+                        ? true
+                        : throw Invalid();
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+
+        return !isReferenced || (value is null && !isFailed) ? throw Invalid() : isFailed ? null : value;
+    }
+
+    /// <summary>Returns a reader positioned on a string that was already found in a valid response.</summary>
+    private static Utf8JsonReader ReadValue(ReadOnlySpan<byte> value)
+    {
+        var reader = new Utf8JsonReader(value);
+        reader.Read();
+        return reader;
+    }
+
+    /// <summary>Returns a reader positioned on the value of <c>data.{name}</c>.</summary>
+    private static Utf8JsonReader FindDataProperty(ReadOnlySpan<byte> response, ReadOnlySpan<byte> name, JsonTokenType type)
     {
         try
         {
@@ -201,7 +341,7 @@ internal static class TransitJson
                 reader.Read();
                 if (isTarget)
                 {
-                    return reader.TokenType == JsonTokenType.String ? reader : throw Invalid();
+                    return reader.TokenType == type ? reader : throw Invalid();
                 }
 
                 if (isData && reader.TokenType == JsonTokenType.StartObject)
@@ -251,6 +391,8 @@ internal static class TransitJson
         public Memory<byte> GetMemory(int sizeHint = 0) => _buffer.AsMemory(_length);
 
         public Span<byte> GetSpan(int sizeHint = 0) => _buffer.AsSpan(_length);
+
+        public void Clear() => CryptographicOperations.ZeroMemory(_buffer);
 
         public SensitiveBytes ToSensitiveBytes() => new(_buffer, _length);
     }
