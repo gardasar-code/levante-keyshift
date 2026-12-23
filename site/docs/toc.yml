@@ -56,6 +56,8 @@
   items:
     - name: Vault setup
       href: ../../docs/operations/vault.md
+    - name: Encrypting existing data
+      href: ../../docs/operations/plaintext.md
     - name: Migration
       href: ../../docs/operations/migration.md
     - name: Security and limits

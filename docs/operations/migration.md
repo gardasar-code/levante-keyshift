@@ -2,6 +2,8 @@
 
 # Migration
 
+If the storage still contains plaintext, start with [encrypting existing data](plaintext.md).
+
 ## Another KMS or another key
 
 1. Add the new route to `Read` **on all instances**. Writes still go to the old one.
