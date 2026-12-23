@@ -44,7 +44,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   English and Russian, search and the API reference. The packages link to it as the project page (#42, #46, #48).
 - **Landing page:** live diagrams show how a record is encrypted, where keys live, how services reach them, what a second
   layer gives and how to prepare for quantum computers (#72). The provider switch example keeps old records readable
-  (#77).
+  (#77). The page says when the package is useful, what it costs and how it differs from known solutions, starts with a demo, and opens
+  in the browser language (#81).
 - **Search:** website pages tell search engines their description, address and language version, and the package
   descriptions and tags name HashiCorp Vault, AES-GCM and key rotation (#69).
 - **Samples:** `Samples.PackageDemo` uses the packages from nuget.org and runs without Docker (#43).
