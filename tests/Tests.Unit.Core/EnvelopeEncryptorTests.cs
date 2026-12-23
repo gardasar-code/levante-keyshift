@@ -178,6 +178,7 @@ public sealed class EnvelopeEncryptorTests : IDisposable
         var envelope = new byte[EnvelopeWriter.GetSize(providerId.Length, keyId.Length, 80, 4)];
         EnvelopeWriter.WriteFrame(
             envelope,
+            EnvelopeFormat.Aes256Gcm,
             System.Text.Encoding.ASCII.GetBytes(providerId),
             System.Text.Encoding.ASCII.GetBytes(keyId),
             new byte[80],

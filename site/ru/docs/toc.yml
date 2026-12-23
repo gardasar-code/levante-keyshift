@@ -44,6 +44,8 @@
           name: "ADR-017. Обязательный гибридный TLS до KMS"
         - href: ../../../docs/architecture/decisions/adr-018-batch-operations.ru.md
           name: "ADR-018. Пакетные операции"
+        - href: ../../../docs/architecture/decisions/adr-019-second-data-cipher.ru.md
+          name: "ADR-019. Второй шифр данных"
 - name: Справочник
   expanded: true
   items:
@@ -64,6 +66,8 @@
       href: ../../../docs/operations/plaintext.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
+    - name: Два слоя с разными шифрами
+      href: ../../../docs/operations/two-ciphers.ru.md
     - name: Безопасность и ограничения
       href: ../../../docs/operations/security.ru.md
 - name: Разработка

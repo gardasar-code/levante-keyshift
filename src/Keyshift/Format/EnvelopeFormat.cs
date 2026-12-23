@@ -12,6 +12,9 @@ public static class EnvelopeFormat
     /// <summary>Identifier of the AES-256-GCM algorithm with a 128-bit tag.</summary>
     public const int Aes256Gcm = 1;
 
+    /// <summary>Identifier of the ChaCha20-Poly1305 algorithm (RFC 8439): 256-bit key, 128-bit tag.</summary>
+    public const int ChaCha20Poly1305 = 2;
+
     internal const uint FormatVersion = 1;
     internal const int MaxWrappedKeySize = 16384;
     internal const int MaxIdSize = 63;
@@ -28,6 +31,9 @@ public static class EnvelopeFormat
     /// <param name="data">The beginning of the data or the whole data.</param>
     /// <returns><see langword="true"/> if the data starts with the signature. Envelope validity is not checked.</returns>
     public static bool IsEnvelope(ReadOnlySpan<byte> data) => data.StartsWith(Prefix);
+
+    /// <summary>Whether this version of the SDK knows the algorithm. The platform may still not support it.</summary>
+    internal static bool IsKnownAlgorithm(uint algorithmId) => algorithmId is Aes256Gcm or ChaCha20Poly1305;
 
     /// <summary>Validates a provider or key name: ASCII <c>[a-z][a-z0-9-]{0,62}</c>.</summary>
     internal static bool IsValidId(ReadOnlySpan<byte> id)

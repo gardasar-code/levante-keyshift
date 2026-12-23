@@ -81,6 +81,9 @@ public sealed class RouteOptions
     /// </summary>
     public string KeyId { get; set; } = string.Empty;
 
-    /// <summary>Data algorithm. V1 supports only <see cref="EnvelopeFormat.Aes256Gcm"/>.</summary>
+    /// <summary>
+    /// Data algorithm: <see cref="EnvelopeFormat.Aes256Gcm"/> or <see cref="EnvelopeFormat.ChaCha20Poly1305"/>. The wrapping of
+    /// the data key depends on the KMS key, not on this value.
+    /// </summary>
     public int AlgorithmId { get; set; } = EnvelopeFormat.Aes256Gcm;
 }

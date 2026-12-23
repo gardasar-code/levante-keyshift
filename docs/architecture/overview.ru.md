@@ -7,7 +7,7 @@ flowchart TB
     app["Application"]
     subgraph core["Levante.Keyshift"]
         direction LR
-        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM"]
+        policies["Policies<br/>purpose → route"] ~~~ format["Format<br/>Wire v1"] ~~~ crypto["Crypto<br/>AES-256-GCM or ChaCha20-Poly1305"]
     end
     port(["IKeyWrappingProvider"])
     vault["Levante.Keyshift.Vault"]
@@ -26,7 +26,7 @@ flowchart TB
 
 1. Политика по `Purpose` проверяет арендатора и размер, затем даёт единственный маршрут записи.
 2. Создаётся ключ данных. KMS возвращает его обёртку.
-3. Данные шифруются AES-256-GCM. AAD содержит версию, алгоритм и контекст.
+3. Данные шифруются алгоритмом маршрута, по умолчанию AES-256-GCM. AAD содержит версию, алгоритм и контекст.
 4. Маршрут, обёртка, шифротекст и `key_commitment` записываются в контейнер.
 
 ## Чтение

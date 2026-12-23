@@ -96,6 +96,7 @@ Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions
 const Levante.Keyshift.EnvelopeBatch.MaxCount = 128 -> int
 const Levante.Keyshift.EnvelopeBatch.MaxTotalSize = 33554432 -> int
 const Levante.Keyshift.EnvelopeFormat.Aes256Gcm = 1 -> int
+const Levante.Keyshift.EnvelopeFormat.ChaCha20Poly1305 = 2 -> int
 const Levante.Keyshift.EnvelopeFormat.MaxEnvelopeSize = 17825792 -> int
 const Levante.Keyshift.EnvelopeFormat.MaxPlaintextSize = 16777216 -> int
 const Levante.Keyshift.KeyshiftDiagnostics.ActivitySourceName = "Levante.Keyshift" -> string!

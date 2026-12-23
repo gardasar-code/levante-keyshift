@@ -11,7 +11,8 @@
 
 | Поле | Условие |
 |---|---|
-| 1 `format_version`, 2 `algorithm_id` | Обязательны, оба равны 1 |
+| 1 `format_version` | Обязательно, равно 1 |
+| 2 `algorithm_id` | Обязательно. 1 — AES-256-GCM, 2 — ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)). Ключ у обоих 256 бит |
 | 3 `provider_id`, 4 `key_id` | Обязательны, ASCII `[a-z][a-z0-9-]{0,62}` |
 | 5 `wrapped_dek` | Обязательно, 1–16384 байт. Для Transit — UTF-8 строки `vault:vN:…` |
 | 6 `nonce`, 8 `tag` | Обязательны, ровно 12 и 16 байт |
@@ -49,5 +50,5 @@
 
 ## Эталон
 
-[tests/vectors/vector.json](../../tests/vectors/vector.json) содержит только публичные тестовые ключи.
+[tests/vectors/vector.json](../../tests/vectors/vector.json) и `vector.chacha20.json` рядом содержат только публичные тестовые ключи.
 Воспроизведение описано в [tests/vectors/README.md](../../tests/vectors/README.ru.md).

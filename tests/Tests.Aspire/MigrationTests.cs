@@ -18,7 +18,7 @@ public sealed class MigrationTests(StandFixture stand)
     {
         // A key without binding does not need decrypt for migration: the server itself updates the wrap.
         string[] operations = contextBinding ? ["encrypt", "decrypt"] : ["encrypt", "rewrap"];
-        using var role = await TransitRole.CreateAsync(stand, server, Ct, contextBinding, null, operations);
+        using var role = await TransitRole.CreateAsync(stand, server, Ct, contextBinding, operations: operations);
         await using var worker = new KeyshiftHost(("kms", role.ConfigureForMigration));
         var original = await worker.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
 

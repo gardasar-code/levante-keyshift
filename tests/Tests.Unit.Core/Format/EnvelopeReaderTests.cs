@@ -82,7 +82,7 @@ public sealed class EnvelopeReaderTests
             {
                 { "format version is not supported", Build(static x => x.FormatVersion = 2) },
                 { "format version is not supported", Build(static x => x.FormatVersion = uint.MaxValue) },
-                { "algorithm is not supported", Build(static x => x.AlgorithmId = 2) },
+                { "algorithm is not supported", Build(static x => x.AlgorithmId = 3) },
                 { "envelope version is not supported", [0x4B, 0x53, 0x02, 0x00, .. valid[4..]] },
                 { "envelope version is not supported", [0x4B, 0x53, 0x01, 0x01, .. valid[4..]] },
                 { "envelope version is not supported", [0x4B, 0x53, 0x02, 0x00] },
@@ -201,7 +201,8 @@ public sealed class EnvelopeReaderTests
     {
         var buffer = new byte[EnvelopeWriter.GetSize(6, 5, 300, ciphertextLength)];
 
-        var layout = EnvelopeWriter.WriteFrame(buffer, "kms-aa"u8, "key-1"u8, new byte[300], ciphertextLength);
+        var layout = EnvelopeWriter.WriteFrame(
+            buffer, EnvelopeFormat.ChaCha20Poly1305, "kms-aa"u8, "key-1"u8, new byte[300], ciphertextLength);
 
         Assert.Equal(buffer.Length, layout.Commitment.End.Value);
         // For an empty ciphertext the ranges differ, but both are empty.

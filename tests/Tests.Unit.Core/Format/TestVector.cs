@@ -11,6 +11,9 @@ internal sealed class TestVector
 
     public static TestVector Current { get; } = Load("vector.json");
 
+    /// <summary>The same record with ChaCha20-Poly1305.</summary>
+    public static TestVector ChaCha20 { get; } = Load("vector.chacha20.json");
+
     public static TestVector Legacy { get; } = Load("vector.legacy.json");
 
     public EncryptionContext Context => EncryptionContext.Create(

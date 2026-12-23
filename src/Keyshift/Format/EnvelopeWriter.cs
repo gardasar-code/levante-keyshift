@@ -20,12 +20,14 @@ internal static class EnvelopeWriter
 
     /// <summary>Writes the headers, route, and wrapped key. The caller fills in the other fields by the layout.</summary>
     /// <param name="destination">Buffer of size <see cref="GetSize"/>.</param>
+    /// <param name="algorithmId">Data algorithm.</param>
     /// <param name="providerId">Provider name.</param>
     /// <param name="keyId">Key name.</param>
     /// <param name="wrappedKey">Wrapped key.</param>
     /// <param name="ciphertextLength">Ciphertext length.</param>
     public static EnvelopeLayout WriteFrame(
         Span<byte> destination,
+        int algorithmId,
         ReadOnlySpan<byte> providerId,
         ReadOnlySpan<byte> keyId,
         ReadOnlySpan<byte> wrappedKey,
@@ -36,7 +38,7 @@ internal static class EnvelopeWriter
         destination[position++] = 1 << 3;
         destination[position++] = (byte)EnvelopeFormat.FormatVersion;
         destination[position++] = 2 << 3;
-        destination[position++] = EnvelopeFormat.Aes256Gcm;
+        destination[position++] = (byte)algorithmId;
 
         var provider = Reserve(destination, ref position, 3, providerId.Length);
         providerId.CopyTo(destination[provider]);
@@ -53,7 +55,7 @@ internal static class EnvelopeWriter
         var commitment = Reserve(destination, ref position, 9, EnvelopeFormat.CommitmentSize);
 
         return new EnvelopeLayout(
-            EnvelopeFormat.Aes256Gcm, provider, key, wrapped, nonce, ciphertext, tag, commitment);
+            algorithmId, provider, key, wrapped, nonce, ciphertext, tag, commitment);
     }
 
     private static int GetFieldSize(int length) => 1 + GetVarintSize(length) + length;

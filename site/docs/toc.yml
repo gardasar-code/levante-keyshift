@@ -44,6 +44,8 @@
           name: "ADR-017. Mandatory hybrid TLS to the KMS"
         - href: ../../docs/architecture/decisions/adr-018-batch-operations.md
           name: "ADR-018. Batch operations"
+        - href: ../../docs/architecture/decisions/adr-019-second-data-cipher.md
+          name: "ADR-019. Second data cipher"
 - name: Reference
   expanded: true
   items:
@@ -64,6 +66,8 @@
       href: ../../docs/operations/plaintext.md
     - name: Migration
       href: ../../docs/operations/migration.md
+    - name: Two layers with different ciphers
+      href: ../../docs/operations/two-ciphers.md
     - name: Security and limits
       href: ../../docs/operations/security.md
 - name: Development

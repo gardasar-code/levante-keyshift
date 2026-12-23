@@ -64,7 +64,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 
 | ID | Threat | Protection | Status |
 |---|---|---|---|
-| T1 | Changing data, nonce, tag or commitment (B3) | AES-256-GCM and `key_commitment`; data is returned only after both checks. `EnvelopeEncryptorTests`, `VectorTests` | Closed |
+| T1 | Changing data, nonce, tag or commitment (B3) | AEAD and `key_commitment`; data is returned only after both checks. `EnvelopeEncryptorTests`, `VectorTests` | Closed |
 | T2 | Moving a record to another tenant, purpose or object (B3) | The context is in the AAD, in the commitment and, with `ContextBinding`, in the wrapping. Fields have length prefixes, so they cannot flow into each other | Closed |
 | T3 | Replacing the wrapped key with one from another record (B3) | The commitment and the tag do not match. `EnvelopeEncryptorTests` | Closed |
 | T4 | One container that opens with two keys (B3) | `key_commitment` is checked before decryption | Closed |

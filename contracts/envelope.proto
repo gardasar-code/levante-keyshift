@@ -6,7 +6,7 @@ option csharp_namespace = "Levante.Keyshift.Wire.V1";
 
 message Envelope {
   uint32 format_version = 1;  // always 1
-  uint32 algorithm_id = 2;    // 1 = AES-256-GCM, 128-bit tag
+  uint32 algorithm_id = 2;    // 1 = AES-256-GCM, 2 = ChaCha20-Poly1305, both with a 128-bit tag
   string provider_id = 3;     // ASCII [a-z][a-z0-9-]{0,62}
   string key_id = 4;          // ASCII [a-z][a-z0-9-]{0,62}
   bytes wrapped_dek = 5;      // 1..16384 bytes, opaque to the SDK
