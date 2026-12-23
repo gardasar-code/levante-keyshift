@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Levante.Keyshift.Vault;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,26 +14,23 @@ internal static class TransitLoad
 {
     private static readonly TimeSpan Warmup = TimeSpan.FromSeconds(0.5);
     private static readonly TimeSpan Duration = TimeSpan.FromSeconds(2);
+    private static readonly ConcurrentDictionary<KeyshiftErrorCode, int> ErrorCodes = new();
     private static readonly EncryptionContext Context = EncryptionContext.Create(Guid.NewGuid(), "profile.email", "profile-1");
 
-    public static async Task RunAsync(Uri address, string tokenFile)
+    public static async Task RunAsync(TransitServer server)
     {
         await using var services = new ServiceCollection()
-            .AddKeyshiftVaultTransit("kms", options =>
-            {
-                options.Address = address;
-                options.AllowInsecureHttp = address.IsLoopback;
-                options.TokenFile = tokenFile;
-                options.Keys.Add(new VaultTransitKeyOptions { KeyId = "profile-key", TransitKeyName = "profile" });
-            })
+            .AddKeyshiftVaultTransit("kms", server.Configure)
             .AddKeyshift(static options => options.Policies.Add(new PolicyOptions
             {
                 Purpose = "profile.email",
-                Write = new RouteOptions { ProviderId = "kms", KeyId = "profile-key" },
+                Write = new RouteOptions { ProviderId = "kms", KeyId = TransitServer.KeyId },
             }))
             .BuildServiceProvider();
         var encryptor = services.GetRequiredService<IEnvelopeEncryptor>();
 
+        Console.WriteLine($"{RuntimeInformation.FrameworkDescription}, {RuntimeInformation.OSDescription}");
+        Console.WriteLine($"Server: {await server.DescribeAsync()}");
         Console.WriteLine("| Operation | Size | Threads | Ops/s | p50, ms | p95, ms | p99, ms | Errors |");
         Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|---:|");
         foreach (var size in new[] { 256, 4096, 65536 })
@@ -50,6 +48,10 @@ internal static class TransitLoad
         var record = await encryptor.EncryptAsync(data, Context);
         await RunOpenAsync(
             2000, i => i % 2 == 0 ? encryptor.EncryptAsync(data, Context) : ReadAsync(encryptor, record));
+        foreach (var (code, count) in ErrorCodes)
+        {
+            Console.WriteLine($"Errors LKS{(int)code}: {count}");
+        }
     }
 
     private static async Task ReadAsync(IEnvelopeEncryptor encryptor, byte[] envelope)
@@ -128,8 +130,9 @@ internal static class TransitLoad
             await operation();
             return Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
         }
-        catch (KeyshiftException)
+        catch (KeyshiftException exception)
         {
+            ErrorCodes.AddOrUpdate(exception.Code, 1, static (_, count) => count + 1);
             return null;
         }
     }

@@ -56,10 +56,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **README:** the KMS and the key change through configuration. The algorithm does not: V1 has only AES-256-GCM (#53).
 - **Post-quantum:** what protects each layer today and who is responsible for it, which platforms agree on `X25519MLKEM768` with
   the KMS, and how to require it on Linux (#57).
+- **Performance:** the published numbers are for .NET 10 and .NET 11, over TLS, with raw results and the commands to repeat them (#62).
 
 ### Tests
 
 - **TLS:** CI checks which key exchange group the Transit adapter agrees on, on `net10.0` and `net11.0` with OpenSSL 3.5 (#57).
+- **Memory:** CI fails when an operation of the core allocates more than its limit, on both frameworks (#62).
 
 ### CI and infrastructure
 
