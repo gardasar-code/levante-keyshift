@@ -134,6 +134,41 @@ internal sealed class FakeTransitServer : IAsyncDisposable
         return true;
     }
 
+    /// <summary>
+    /// Like the verified servers: one failed item gives 400 with the results of the others, and a failed <c>decrypt</c> item has both
+    /// <c>error</c> and an empty <c>plaintext</c>.
+    /// </summary>
+    private static async Task RespondToBatchAsync(HttpContext context, string operation, byte[][] versions, JsonElement items)
+    {
+        var results = items.EnumerateArray().Select(item =>
+        {
+            var result = new Dictionary<string, object> { ["reference"] = item.GetProperty("reference").GetString()! };
+            var binding = Decode(item, "associated_data");
+            try
+            {
+                if (operation == "encrypt")
+                {
+                    result["ciphertext"] = Encrypt(versions, Decode(item, "plaintext"), binding);
+                    result["key_version"] = versions.Length;
+                }
+                else
+                {
+                    result["plaintext"] = Convert.ToBase64String(
+                        Decrypt(versions, item.GetProperty("ciphertext").GetString()!, binding));
+                }
+            }
+            catch (Exception exception) when (exception is CryptographicException or FormatException or IndexOutOfRangeException)
+            {
+                result["plaintext"] = "";
+                result["error"] = "cipher: message authentication failed";
+            }
+
+            return result;
+        }).ToArray();
+        context.Response.StatusCode = results.Any(static x => x.ContainsKey("error")) ? 400 : 200;
+        await context.Response.WriteAsJsonAsync(new { request_id = RequestId, data = new { batch_results = results } });
+    }
+
     private async Task HandleAsync(HttpContext context)
     {
         var token = context.Request.Headers["X-Vault-Token"].ToString();
@@ -158,6 +193,12 @@ internal sealed class FakeTransitServer : IAsyncDisposable
         }
 
         var body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Request.Body);
+        if (body.TryGetProperty("batch_input", out var items))
+        {
+            await RespondToBatchAsync(context, operation, versions, items);
+            return;
+        }
+
         try
         {
             _ = operation switch

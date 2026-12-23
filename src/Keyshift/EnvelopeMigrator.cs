@@ -9,6 +9,8 @@ namespace Levante.Keyshift;
 /// <inheritdoc cref="IEnvelopeMigrator"/>
 internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTelemetry telemetry) : IEnvelopeMigrator
 {
+    private const string MigrateBatch = "migrate_batch";
+
     public async Task<MigrationResult> MigrateAsync(
         ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default)
     {
@@ -23,24 +25,10 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
             var associatedData = AssociatedData.Create(context, layout.AlgorithmId);
             var target = isWriteRoute ? source : policy.ResolveWrite(context);
             var wrapped = isWriteRoute
-                ? await RefreshAsync(source, envelope[layout.WrappedKey], associatedData, cancellationToken)
-                    .ConfigureAwait(false)
+                ? await RefreshAsync(source, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false)
                 : await TransferAsync(source, target, envelope, layout, associatedData, cancellationToken)
                     .ConfigureAwait(false);
-
-            // Without context binding the KMS rewraps on its side: the data key stays there, and the migration role may
-            // have no permission to unwrap it.
-            if (wrapped is { } candidate
-                && (!isWriteRoute || target.Provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding)))
-            {
-                await VerifyAsync(target, candidate, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false);
-            }
-
-            var result = wrapped is { } value
-                ? new MigrationResult(
-                    MigrationAction.Rewrapped,
-                    ReplaceWrappedKey(envelope.Span, layout, target, value.Span))
-                : new MigrationResult(MigrationAction.Unchanged, envelope);
+            var result = CreateResult(envelope, layout, target, wrapped);
             telemetry.RecordMigration(result.Action);
             return result;
         }
@@ -51,23 +39,125 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         }
     }
 
+    public async Task<IReadOnlyList<MigrateBatchItem>> MigrateBatchAsync(
+        IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        using var operation = telemetry.Start(MigrateBatch);
+        BatchEntry[] entries = [];
+        try
+        {
+            entries = EnvelopeBatch.CreateEntries(items);
+            cancellationToken.ThrowIfCancellationRequested();
+            var calls = new BatchCalls();
+            var policy = policies.Current;
+            foreach (var entry in entries)
+            {
+                entry.Prepare(policy);
+            }
+
+            var results = new Dictionary<BatchEntry, MigrationResult>();
+            await calls.ForEachAsync(entries.Where(static x => x.Error is null && x.IsWriteRoute), static x => x.Source!, async entry =>
+            {
+                var wrapped = await RefreshAsync(
+                    entry.Source!, entry.Envelope, entry.Layout, entry.AssociatedData, cancellationToken).ConfigureAwait(false);
+                results.Add(entry, CreateResult(entry.Envelope, entry.Layout, entry.Target!, wrapped));
+            }).ConfigureAwait(false);
+
+            foreach (var group in entries
+                .Where(static x => x.Error is null && !x.IsWriteRoute)
+                .GroupBy(static x => (Source: x.Source!, Target: x.Target!)))
+            {
+                await TransferAsync(
+                    calls, group.Key.Source, group.Key.Target, [.. group], cancellationToken).ConfigureAwait(false);
+                foreach (var entry in group.Where(static x => x.Error is null))
+                {
+                    results.Add(entry, CreateResult(entry.Envelope, entry.Layout, entry.Target!, entry.NewWrappedKey));
+                    entry.Dispose();
+                }
+            }
+
+            foreach (var result in results.Values)
+            {
+                telemetry.RecordMigration(result.Action);
+            }
+
+            telemetry.RecordBatch(operation, MigrateBatch, entries);
+            return Array.ConvertAll(
+                entries, x => x.Error is { } error ? new MigrateBatchItem(error) : new MigrateBatchItem(results[x]));
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+        finally
+        {
+            foreach (var entry in entries)
+            {
+                entry.Dispose();
+            }
+        }
+    }
+
+    /// <summary>The same steps as for a single record, each of them for the whole group.</summary>
+    private static async Task TransferAsync(
+        BatchCalls calls,
+        ResolvedRoute source,
+        ResolvedRoute target,
+        BatchEntry[] entries,
+        CancellationToken cancellationToken)
+    {
+        await calls.UnwrapAsync(source, entries, static x => x.WrappedKey, cancellationToken).ConfigureAwait(false);
+        Check(static x => CheckData(x.Key, x.AssociatedData, x.Envelope.Span, x.Layout));
+        await calls.WrapAsync(target, entries, cancellationToken).ConfigureAwait(false);
+        await calls.UnwrapAsync(target, entries, static x => x.NewWrappedKey, cancellationToken).ConfigureAwait(false);
+        Check(static x => CheckCommitment(x.Key, x.AssociatedData, x.Envelope.Span, x.Layout));
+
+        void Check(Action<BatchEntry> check)
+        {
+            foreach (var entry in entries.Where(static x => x.Error is null))
+            {
+                try
+                {
+                    check(entry);
+                }
+                catch (KeyshiftException exception)
+                {
+                    entry.Fail(exception);
+                }
+            }
+        }
+    }
+
     /// <summary>The route is already the target: if supported, rewraps with the latest version of the same key.</summary>
     private static async Task<ReadOnlyMemory<byte>?> RefreshAsync(
-        ResolvedRoute route, ReadOnlyMemory<byte> wrappedKey, AssociatedData associatedData, CancellationToken cancellationToken)
+        ResolvedRoute route,
+        ReadOnlyMemory<byte> envelope,
+        EnvelopeLayout layout,
+        AssociatedData associatedData,
+        CancellationToken cancellationToken)
     {
         if (!route.Provider.Capabilities.HasFlag(ProviderCapabilities.Rewrap))
         {
             return null;
         }
 
-        var result = await ProviderCalls.RewrapAsync(route, wrappedKey, associatedData, cancellationToken).ConfigureAwait(false);
-        if (result.IsChanged)
+        var result = await ProviderCalls.RewrapAsync(
+            route, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false);
+        if (!result.IsChanged)
         {
-            return result.WrappedKey;
+            // Not a ternary operator: there null would become an empty ReadOnlyMemory, i.e. an envelope without a data key.
+            return null;
         }
 
-        // Not a ternary operator: there null would become an empty ReadOnlyMemory, i.e. an envelope without a data key.
-        return null;
+        // Without context binding the KMS rewraps on its side: the data key stays there, and the migration role may
+        // have no permission to unwrap it.
+        if (route.Provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding))
+        {
+            await VerifyAsync(route, result.WrappedKey, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false);
+        }
+
+        return result.WrappedKey;
     }
 
     /// <summary>
@@ -82,14 +172,25 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         AssociatedData associatedData,
         CancellationToken cancellationToken)
     {
-        using var key = await ProviderCalls.UnwrapAsync(
-            source, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false);
-        using (var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length))
+        byte[] wrapped;
+
+        // The data key is zeroed before the verification, which may wait for the target.
+        using (var key = await ProviderCalls.UnwrapAsync(
+            source, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false))
         {
-            EnvelopeCipher.Open(key, associatedData, envelope.Span, layout, plaintext.WritableSpan);
+            CheckData(key, associatedData, envelope.Span, layout);
+            wrapped = await ProviderCalls.WrapAsync(target, key, associatedData, cancellationToken).ConfigureAwait(false);
         }
 
-        return await ProviderCalls.WrapAsync(target, key, associatedData, cancellationToken).ConfigureAwait(false);
+        await VerifyAsync(target, wrapped, envelope, layout, associatedData, cancellationToken).ConfigureAwait(false);
+        return wrapped;
+    }
+
+    private static void CheckData(
+        SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
+    {
+        using var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length);
+        EnvelopeCipher.Open(key, associatedData, envelope, layout, plaintext.WritableSpan);
     }
 
     /// <summary>
@@ -104,12 +205,24 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         CancellationToken cancellationToken)
     {
         using var key = await ProviderCalls.UnwrapAsync(route, wrappedKey, associatedData, cancellationToken).ConfigureAwait(false);
-        if (!EnvelopeCipher.IsCommitted(key, associatedData, envelope.Span, layout))
+        CheckCommitment(key, associatedData, envelope.Span, layout);
+    }
+
+    private static void CheckCommitment(
+        SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
+    {
+        if (!EnvelopeCipher.IsCommitted(key, associatedData, envelope, layout))
         {
             throw new KeyProviderException(
                 KeyshiftErrorCode.ProviderRejected, "the new wrapped key does not match the envelope.");
         }
     }
+
+    private static MigrationResult CreateResult(
+        ReadOnlyMemory<byte> envelope, EnvelopeLayout layout, ResolvedRoute target, ReadOnlyMemory<byte>? wrappedKey) =>
+        wrappedKey is { } value
+            ? new MigrationResult(MigrationAction.Rewrapped, ReplaceWrappedKey(envelope.Span, layout, target, value.Span))
+            : new MigrationResult(MigrationAction.Unchanged, envelope);
 
     private static byte[] ReplaceWrappedKey(
         ReadOnlySpan<byte> source, EnvelopeLayout layout, ResolvedRoute target, ReadOnlySpan<byte> wrappedKey)

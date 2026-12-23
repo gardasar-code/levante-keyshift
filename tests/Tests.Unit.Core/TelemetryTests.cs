@@ -34,6 +34,35 @@ public sealed class TelemetryTests
     }
 
     [Fact]
+    public async Task Should_Count_Each_Record_When_Batch_Has_Failures()
+    {
+        var factory = CreateFactory();
+        using var keyshift = new TestKeyshift(
+            static x => x.Policies.Add(TestKeyshift.CreatePolicy("kms-b", "kms-a")),
+            x => x.AddSingleton(factory));
+        using var writer = new TestKeyshift(static x => x.Policies.Add(TestKeyshift.CreatePolicy("kms-a")));
+        using var durations = new MetricCollector<double>(factory, KeyshiftDiagnostics.MeterName, "keyshift.operation.duration");
+        using var records = new MetricCollector<long>(factory, KeyshiftDiagnostics.MeterName, "keyshift.batch.records");
+        var foreign = await writer.Encryptor.EncryptAsync(new byte[1], TestKeyshift.Context, Ct);
+
+        using (await keyshift.Encryptor.DecryptBatchAsync(
+            [new EnvelopeBatchItem(new byte[1], TestKeyshift.Context), new EnvelopeBatchItem(foreign, TestKeyshift.Context)], Ct))
+        {
+        }
+
+        // One batch may use several providers, so its duration has no provider and route.
+        var duration = Assert.Single(durations.GetMeasurementSnapshot());
+        Assert.Equal(("decrypt_batch", "failed_records", 2), (duration.Tags["operation"], duration.Tags["outcome"], duration.Tags.Count));
+        Assert.Equal(
+            [
+                "operation=decrypt_batch outcome=invalid_envelope",
+                "operation=decrypt_batch outcome=provider_rejected provider.id=kms-a route=read",
+            ],
+            records.GetMeasurementSnapshot().Select(static x => string.Join(
+                ' ', x.Tags.OrderBy(static tag => tag.Key, StringComparer.Ordinal).Select(static tag => $"{tag.Key}={tag.Value}"))));
+    }
+
+    [Fact]
     [Trait("Acceptance", "T15")]
     public async Task Should_Not_Leak_Markers_When_Operations_Succeed_Or_Fail()
     {

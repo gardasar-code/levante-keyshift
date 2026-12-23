@@ -11,7 +11,7 @@ namespace Levante.Keyshift.Testing;
 /// Not for production.
 /// </summary>
 /// <param name="providerId">Provider name.</param>
-public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider, IKeyRouteValidator
+public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider, IBatchKeyWrappingProvider, IKeyRouteValidator
 {
     private const string TenantMarker = "{tenant}";
     private const int TenantLength = 32;
@@ -29,7 +29,8 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
     public string ProviderId { get; } = providerId;
 
     /// <inheritdoc/>
-    public ProviderCapabilities Capabilities => ProviderCapabilities.Rewrap | ProviderCapabilities.ContextBinding;
+    public ProviderCapabilities Capabilities =>
+        ProviderCapabilities.Rewrap | ProviderCapabilities.ContextBinding | ProviderCapabilities.Batch;
 
     /// <summary>Adds a key with a random value.</summary>
     /// <param name="keyId">Logical key name.</param>
@@ -104,6 +105,37 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
         return Task.FromResult(version == GetVersions(context.KeyId).Length
             ? RewrapResult.Unchanged
             : RewrapResult.Changed(Wrap(dataKey, context)));
+    }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(
+        string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<WrapBatchResult>>(
+            [.. items.Select(x => new WrapBatchResult(Wrap(x.DataKey, new WrapContext(keyId, x.Binding))))]);
+    }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        cancellationToken.ThrowIfCancellationRequested();
+        _ = GetVersions(keyId);
+        return Task.FromResult<IReadOnlyList<KeyshiftException?>>([.. items.Select(KeyshiftException? (x) =>
+        {
+            try
+            {
+                Unwrap(x.WrappedKey.Span, x.Destination, new WrapContext(keyId, x.Binding));
+                return null;
+            }
+            catch (KeyProviderException exception)
+            {
+                return exception;
+            }
+        })]);
     }
 
     private static byte[] GetAssociatedData(WrapContext context) =>

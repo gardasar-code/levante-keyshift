@@ -145,7 +145,7 @@ public sealed class VaultTransitProviderTests
     {
         await using var fixture = await TransitFixture.StartAsync(Ct);
 
-        Assert.Equal(ProviderCapabilities.ContextBinding, fixture.Provider.Capabilities);
+        Assert.Equal(ProviderCapabilities.ContextBinding | ProviderCapabilities.Batch, fixture.Provider.Capabilities);
         await Assert.ThrowsAsync<NotSupportedException>(
             () => fixture.Provider.RewrapAsync("vault:v1:AAAA"u8.ToArray(), TransitFixture.Context(), Ct));
     }

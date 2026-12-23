@@ -10,6 +10,8 @@ namespace Levante.Keyshift;
 /// <inheritdoc cref="IEnvelopeEncryptor"/>
 internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftTelemetry telemetry) : IEnvelopeEncryptor
 {
+    private const string DecryptBatch = "decrypt_batch";
+
     private static readonly int MaxOverhead = EnvelopeWriter.GetSize(
         EnvelopeFormat.MaxIdSize,
         EnvelopeFormat.MaxIdSize,
@@ -52,17 +54,7 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
             using var key = await ProviderCalls.UnwrapAsync(
                 route, envelope[layout.WrappedKey], associatedData, cancellationToken).ConfigureAwait(false);
 
-            var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length);
-            try
-            {
-                EnvelopeCipher.Open(key, associatedData, envelope.Span, layout, plaintext.WritableSpan);
-                return plaintext;
-            }
-            catch
-            {
-                plaintext.Dispose();
-                throw;
-            }
+            return Open(key, associatedData, envelope.Span, layout);
         }
         catch (Exception exception)
         {
@@ -71,11 +63,84 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
         }
     }
 
+    public async Task<DecryptBatchResult> DecryptBatchAsync(
+        IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        using var operation = telemetry.Start(DecryptBatch);
+        BatchEntry[] entries = [];
+        var plaintexts = new Dictionary<BatchEntry, SensitiveBuffer>();
+        try
+        {
+            entries = EnvelopeBatch.CreateEntries(items);
+            cancellationToken.ThrowIfCancellationRequested();
+            var calls = new BatchCalls();
+            var policy = policies.Current;
+            foreach (var entry in entries)
+            {
+                entry.Prepare(policy);
+            }
+
+            foreach (var group in entries.Where(static x => x.Error is null).GroupBy(static x => x.Source!))
+            {
+                await calls.UnwrapAsync(group.Key, group, static x => x.WrappedKey, cancellationToken).ConfigureAwait(false);
+                foreach (var entry in group.Where(static x => x.Error is null))
+                {
+                    try
+                    {
+                        plaintexts.Add(entry, Open(entry.Key, entry.AssociatedData, entry.Envelope.Span, entry.Layout));
+                        entry.Dispose();
+                    }
+                    catch (KeyshiftException exception)
+                    {
+                        entry.Fail(exception);
+                    }
+                }
+            }
+
+            telemetry.RecordBatch(operation, DecryptBatch, entries);
+            return new DecryptBatchResult(
+                Array.ConvertAll(entries, x => new DecryptBatchItem(plaintexts.GetValueOrDefault(x), x.Error)));
+        }
+        catch (Exception exception)
+        {
+            foreach (var plaintext in plaintexts.Values)
+            {
+                plaintext.Dispose();
+            }
+
+            operation.Fail(exception);
+            throw;
+        }
+        finally
+        {
+            foreach (var entry in entries)
+            {
+                entry.Dispose();
+            }
+        }
+    }
+
     public int GetMaxEnvelopeSize(int plaintextLength)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(plaintextLength);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(plaintextLength, EnvelopeFormat.MaxPlaintextSize);
         return plaintextLength + MaxOverhead;
+    }
+
+    private static SensitiveBuffer Open(
+        SecretKey key, AssociatedData associatedData, ReadOnlySpan<byte> envelope, EnvelopeLayout layout)
+    {
+        var plaintext = new SensitiveBuffer(envelope[layout.Ciphertext].Length);
+        try
+        {
+            EnvelopeCipher.Open(key, associatedData, envelope, layout, plaintext.WritableSpan);
+            return plaintext;
+        }
+        catch
+        {
+            plaintext.Dispose();
+            throw;
+        }
     }
 
     /// <summary>

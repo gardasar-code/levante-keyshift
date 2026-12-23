@@ -24,6 +24,7 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         await VerifyUnknownKeyIsRejectedAsync(cancellationToken).ConfigureAwait(false);
         await VerifyContextBindingAsync(cancellationToken).ConfigureAwait(false);
         await VerifyRewrapAsync(cancellationToken).ConfigureAwait(false);
+        await VerifyBatchAsync(cancellationToken).ConfigureAwait(false);
         await VerifyCancellationAsync(cancellationToken).ConfigureAwait(false);
         await VerifyConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -112,23 +113,93 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         Require(Copy(key).AsSpan().SequenceEqual(Copy(unwrapped)), "rewrapping changed the data key");
     }
 
+    /// <summary>
+    /// When the capability is declared, a batch keeps the order and the binding of each key, and a rejected item does not affect
+    /// the others.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    public async Task VerifyBatchAsync(CancellationToken cancellationToken = default)
+    {
+        if (!provider.Capabilities.HasFlag(ProviderCapabilities.Batch))
+        {
+            return;
+        }
+
+        Require(provider is IBatchKeyWrappingProvider, "batches are declared but IBatchKeyWrappingProvider is not implemented");
+        var batch = (IBatchKeyWrappingProvider)provider;
+        const int count = 5;
+        const int tampered = 2;
+        const int foreign = 3;
+        var hasBinding = provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding);
+        SecretKey[] keys = [.. Enumerable.Range(0, count).Select(static _ => SecretKey.Generate())];
+        SecretKey[] unwrapped = [.. Enumerable.Range(0, count).Select(static _ => SecretKey.CreateEmpty())];
+        try
+        {
+            WrapBatchItem[] wrapItems = [.. keys.Select((x, i) => new WrapBatchItem(x, CreateContext((byte)i).Binding))];
+            var wrapped = await batch.WrapBatchAsync(keyId, wrapItems, cancellationToken).ConfigureAwait(false);
+            Require(
+                wrapped.Count == count && wrapped.All(static x => x is { Error: null, WrappedKey.Length: > 0 and <= MaxWrappedKeySize }),
+                "every key of a batch must be wrapped");
+
+            // Single operations must read what a batch has written, and the other way round.
+            try
+            {
+                using var single = await UnwrapAsync(
+                    wrapped[0].WrappedKey, CreateContext(0), cancellationToken).ConfigureAwait(false);
+                Require(Copy(keys[0]).AsSpan().SequenceEqual(Copy(single)), "a single call unwrapped a different key than a batch wrapped");
+            }
+            catch (KeyshiftException exception)
+            {
+                throw new ContractViolationException("a single call cannot unwrap a key wrapped in a batch", exception);
+            }
+
+            UnwrapBatchItem[] items = [.. wrapped.Select((x, i) =>
+                new UnwrapBatchItem(x.WrappedKey, unwrapped[i], CreateContext((byte)i).Binding))];
+            items[1] = items[1] with
+            {
+                WrappedKey = await provider.WrapAsync(keys[1], CreateContext(1), cancellationToken).ConfigureAwait(false),
+            };
+            var changed = items[tampered].WrappedKey.ToArray();
+            changed[^5] ^= 1;
+            items[tampered] = items[tampered] with { WrappedKey = changed };
+            items[foreign] = items[foreign] with { Binding = items[0].Binding };
+
+            var errors = await UnwrapBatchAsync(batch, items, keyId, cancellationToken).ConfigureAwait(false);
+            Require(errors.Count == count, "a batch must have one result for each item");
+            for (var i = 0; i < count; i++)
+            {
+                var isRejected = i == tampered || (i == foreign && hasBinding);
+                Require((errors[i] is not null) == isRejected, "only a tampered item and a foreign binding must be rejected in a batch");
+                Require(unwrapped[i].HasValue != isRejected, "a key must be written exactly when its item is not rejected");
+                Require(isRejected || Copy(keys[i]).AsSpan().SequenceEqual(Copy(unwrapped[i])), "a batch mixed up the keys");
+            }
+
+            await RequireRejectedAsync(
+                () => batch.WrapBatchAsync(unknownKeyId, wrapItems, cancellationToken), "batch wrap with unknown key")
+                .ConfigureAwait(false);
+            using var destination = SecretKey.CreateEmpty();
+            UnwrapBatchItem[] valid = [items[0] with { Destination = destination }];
+            await RequireRejectedAsync(
+                () => batch.UnwrapBatchAsync(unknownKeyId, valid, cancellationToken), "batch unwrap with unknown key")
+                .ConfigureAwait(false);
+            await RequireCanceledAsync(x => batch.WrapBatchAsync(keyId, wrapItems, x), cancellationToken).ConfigureAwait(false);
+            await RequireCanceledAsync(x => batch.UnwrapBatchAsync(keyId, valid, x), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var key in keys.Concat(unwrapped))
+            {
+                key.Dispose();
+            }
+        }
+    }
+
     /// <summary>Cancellation by the caller propagates as <see cref="OperationCanceledException"/>.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyCancellationAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
-        using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await source.CancelAsync().ConfigureAwait(false);
-        try
-        {
-            await provider.WrapAsync(key, CreateContext(1), source.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        throw new ContractViolationException("a canceled operation completed successfully");
+        await RequireCanceledAsync(x => provider.WrapAsync(key, CreateContext(1), x), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Concurrent calls do not mix up keys.</summary>
@@ -168,6 +239,35 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         }
 
         throw new ContractViolationException($"{scenario}: the operation completed successfully");
+    }
+
+    private static async Task RequireCanceledAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await source.CancelAsync().ConfigureAwait(false);
+        try
+        {
+            await action(source.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        throw new ContractViolationException("a canceled operation completed successfully");
+    }
+
+    private static async Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        IBatchKeyWrappingProvider batch, UnwrapBatchItem[] items, string keyId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await batch.UnwrapBatchAsync(keyId, items, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw new ContractViolationException("a rejected item must not fail the whole batch", exception);
+        }
     }
 
     private WrapContext CreateContext(byte seed) => new(

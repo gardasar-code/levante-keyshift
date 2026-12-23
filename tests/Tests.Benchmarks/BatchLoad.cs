@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Levante.Keyshift.Tests.Benchmarks;
 
 /// <summary>
-/// One batch request against parallel single calls of the shipped provider, for groups of the same number of records of 4 KiB:
+/// Batch operations of the SDK against parallel single ones, for groups of the same number of records of 4 KiB:
 /// reading them and moving them to another KMS. A caller starts the next group when the whole previous one is done.
 /// </summary>
 internal static class BatchLoad
@@ -28,6 +28,8 @@ internal static class BatchLoad
 
     private delegate Task RecordOperation(IServiceProvider services, int record);
 
+    private delegate Task BatchOperation(IServiceProvider services, IReadOnlyList<int> records);
+
     public static async Task RunAsync(TransitServer source, TransitServer target)
     {
         Console.WriteLine($"{RuntimeInformation.FrameworkDescription}, {RuntimeInformation.OSDescription}");
@@ -39,81 +41,84 @@ internal static class BatchLoad
 
         var atTarget = await EncryptAsync(Target, target);
         var atSource = await EncryptAsync(Source, source);
-        await RunScenarioAsync("read", async (services, i) =>
-        {
-            using var plaintext = await services.GetRequiredService<IEnvelopeEncryptor>().DecryptAsync(atTarget[i], Contexts[i]);
-        });
-        await RunScenarioAsync("migrate", async (services, i) =>
-        {
-            var result = await services.GetRequiredService<IEnvelopeMigrator>().MigrateAsync(atSource[i], Contexts[i]);
-            if (result.Action != MigrationAction.Rewrapped)
+        await RunScenarioAsync(
+            "read",
+            async (services, i) =>
             {
-                throw new InvalidOperationException("The record was not moved.");
-            }
-        });
+                using var plaintext = await services.GetRequiredService<IEnvelopeEncryptor>().DecryptAsync(atTarget[i], Contexts[i]);
+            },
+            async (services, records) =>
+            {
+                using var result = await services.GetRequiredService<IEnvelopeEncryptor>()
+                    .DecryptBatchAsync([.. records.Select(i => new EnvelopeBatchItem(atTarget[i], Contexts[i]))]);
+                Check(result.All(static x => x.IsSuccess));
+            });
+        await RunScenarioAsync(
+            "migrate",
+            async (services, i) =>
+            {
+                var result = await services.GetRequiredService<IEnvelopeMigrator>().MigrateAsync(atSource[i], Contexts[i]);
+                Check(result.Action == MigrationAction.Rewrapped);
+            },
+            async (services, records) =>
+            {
+                var result = await services.GetRequiredService<IEnvelopeMigrator>()
+                    .MigrateBatchAsync([.. records.Select(i => new EnvelopeBatchItem(atSource[i], Contexts[i]))]);
+                Check(result.All(static x => x.Result?.Action == MigrationAction.Rewrapped));
+            });
 
-        async Task RunScenarioAsync(string scenario, RecordOperation operation)
+        static void Check(bool isDone)
+        {
+            if (!isDone)
+            {
+                throw new InvalidOperationException("A record failed.");
+            }
+        }
+
+        async Task RunScenarioAsync(string scenario, RecordOperation single, BatchOperation batch)
         {
             foreach (var size in new[] { 1, 8, 32, 128 })
             {
                 foreach (var callers in new[] { 1, 8 })
                 {
-                    await RunSingleAsync(scenario, size, callers, DefaultConcurrency, operation);
-                    await RunBatchAsync(scenario, size, callers, operation);
+                    await RunSingleAsync(scenario, size, callers, DefaultConcurrency, single);
+                    await RunBatchAsync(scenario, size, callers, batch);
                 }
             }
 
-            // What holds the single calls back: the default limit, or one HTTP/2 connection for all of them?
-            await RunSingleAsync(scenario, 128, 8, 4 * DefaultConcurrency, operation);
-            await RunSeparateConnectionsAsync(scenario, 128, 8, operation);
+            // Is it the default limit that holds the single calls back?
+            await RunSingleAsync(scenario, 128, 8, 4 * DefaultConcurrency, single);
         }
 
         async Task RunSingleAsync(string scenario, int size, int callers, int concurrency, RecordOperation operation)
         {
-            await using var services = CreateServices(
+            await using var services = CreateTransitServices(concurrency);
+
+            // A record has at most one call in flight, so this is also the limit of calls. The queue of the provider stays empty.
+            using var slots = new SemaphoreSlim(concurrency);
+            await MeasureAsync(
+                scenario, size, callers, $"single, up to {concurrency}", (_, records) => Task.WhenAll(records.Select(record => LimitAsync(slots, operation, services, record))));
+        }
+
+        async Task RunBatchAsync(string scenario, int size, int callers, BatchOperation operation)
+        {
+            await using var services = CreateTransitServices(DefaultConcurrency);
+            await MeasureAsync(scenario, size, callers, "batch", (_, records) => operation(services, records));
+        }
+
+        ServiceProvider CreateTransitServices(int concurrency)
+        {
+            return CreateServices(
                 x => x
                     .AddKeyshiftVaultTransit(Source, options => Configure(options, source))
                     .AddKeyshiftVaultTransit(Target, options => Configure(options, target)),
                 Target,
                 Source);
 
-            // A record has at most one call in flight, so this is also the limit of calls. The queue of the provider stays empty.
-            using var slots = new SemaphoreSlim(concurrency);
-            await MeasureAsync(
-                scenario, size, callers, $"single, up to {concurrency}", (_, record) => LimitAsync(slots, operation, services, record));
-
             void Configure(VaultTransitOptions options, TransitServer server)
             {
                 server.Configure(options);
                 options.MaxConcurrency = concurrency;
-            }
-        }
-
-        // Single calls of the prototype over HTTP/1.1: a connection for each call in flight. The SDK has no such setting.
-        async Task RunSeparateConnectionsAsync(string scenario, int size, int callers, RecordOperation operation)
-        {
-            using var sourceTransit = new BatchTransit(source, HttpVersionPolicy.RequestVersionOrLower);
-            using var targetTransit = new BatchTransit(target, HttpVersionPolicy.RequestVersionOrLower);
-            await using var services = CreateBatchServices(sourceTransit, targetTransit, 1);
-            using var slots = new SemaphoreSlim(DefaultConcurrency);
-            await MeasureAsync(
-                scenario,
-                size,
-                callers,
-                $"single, up to {DefaultConcurrency} connections",
-                (_, record) => LimitAsync(slots, operation, services, record));
-        }
-
-        async Task RunBatchAsync(string scenario, int size, int callers, RecordOperation operation)
-        {
-            using var sourceTransit = new BatchTransit(source);
-            using var targetTransit = new BatchTransit(target);
-            var services = Enumerable.Range(0, callers)
-                .Select(_ => CreateBatchServices(sourceTransit, targetTransit, size)).ToArray();
-            await MeasureAsync(scenario, size, callers, "batch", (caller, record) => operation(services[caller], record));
-            foreach (var x in services)
-            {
-                await x.DisposeAsync();
             }
         }
     }
@@ -130,13 +135,6 @@ internal static class BatchLoad
             slots.Release();
         }
     }
-
-    private static ServiceProvider CreateBatchServices(BatchTransit source, BatchTransit target, int size) => CreateServices(
-        x => x
-            .AddSingleton<IKeyWrappingProvider>(new BatchProvider(Source, source, size))
-            .AddSingleton<IKeyWrappingProvider>(new BatchProvider(Target, target, size)),
-        Target,
-        Source);
 
     private static async Task<byte[][]> EncryptAsync(string providerId, TransitServer server)
     {
@@ -169,7 +167,7 @@ internal static class BatchLoad
         static RouteOptions CreateRoute(string provider) => new() { ProviderId = provider, KeyId = TransitServer.KeyId };
     }
 
-    private static async Task MeasureAsync(string scenario, int size, int callers, string calls, Func<int, int, Task> operation)
+    private static async Task MeasureAsync(string scenario, int size, int callers, string calls, Func<int, int[], Task> operation)
     {
         var (requests, protocol) = await CountRequestsAsync(() => RunGroupAsync(0, 0));
         await RunCallersAsync(Warmup);
@@ -203,11 +201,11 @@ internal static class BatchLoad
             return [.. latencies.SelectMany(static x => x)];
         }
 
-        // A failure stops the measurement: a batch with a failed record would otherwise wait forever.
+        // A failure stops the measurement.
         Task RunGroupAsync(int caller, int group)
         {
             var first = ((caller * 128) + (group * size)) % RecordCount;
-            return Task.WhenAll(Enumerable.Range(first, size).Select(i => operation(caller, i % RecordCount)))
+            return operation(caller, [.. Enumerable.Range(first, size).Select(static i => i % RecordCount)])
                 .WaitAsync(TimeSpan.FromSeconds(30));
         }
     }
