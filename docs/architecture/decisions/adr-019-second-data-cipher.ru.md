@@ -2,7 +2,7 @@
 
 # ADR-019. Второй шифр данных
 
-Статус: предложено, [#90](https://github.com/gardasar-code/levante-keyshift/issues/90).
+Статус: принято, [#90](https://github.com/gardasar-code/levante-keyshift/issues/90).
 
 ## Контекст
 
