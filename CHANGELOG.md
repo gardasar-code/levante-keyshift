@@ -60,6 +60,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **TLS:** CI checks which key exchange group the Transit adapter agrees on, on `net10.0` and `net11.0` with OpenSSL 3.5 (#57).
 
+### CI and infrastructure
+
+- **Website:** a change that touches only the website skips the code checks, the site build and the secret scan remain (#79).
+
 ## [0.1.0-preview.1] - 2026-12-22
 
 ### Added
