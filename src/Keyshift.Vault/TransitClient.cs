@@ -26,10 +26,10 @@ internal sealed class TransitClient : IDisposable
         _options = options;
         _telemetry = telemetry;
         _timeProvider = timeProvider;
-        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider);
+        _tokens = new TokenFileSource(options.TokenFile, options.TokenRefreshInterval, timeProvider, telemetry);
         _bulkhead = new Bulkhead(options.MaxConcurrency, options.MaxQueueLength);
         _baseUrl = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/v1/{options.Mount}/";
-        _transport = new TransitTransport(options, timeProvider);
+        _transport = new TransitTransport(options, telemetry, timeProvider);
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
