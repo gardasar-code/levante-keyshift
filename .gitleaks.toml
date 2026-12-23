@@ -3,6 +3,6 @@ useDefault = true
 
 # The format reference vector contains deliberately published keys. They are forbidden outside tests.
 [allowlist]
-description = "Public keys of the reference vectors and the name of a TLS group, which looks like a key next to the word key"
+description = "Public keys of the reference vectors and the names of a TLS group and of a Transit key type, which look like keys next to the word key"
 paths = ['''^tests/vectors/''', '''^docs/design/original/tests/''']
-regexes = ['''^X25519MLKEM768$''']
+regexes = ['''^X25519MLKEM768$''', '''^chacha20-poly1305$''']

@@ -23,7 +23,10 @@ Wire v1 has an algorithm number in every record, in its AAD and in its policy ro
 5. If the write route has another algorithm, migration re-encrypts the record with a new data key and returns `Reencrypted`, the value
    reserved for this (ADR-005). The new envelope is verified at the target like any other move. One data key is never used with two
    algorithms.
-6. A platform without the algorithm is a policy error at startup.
+6. A platform where the algorithm does not work is a policy error at startup. This is checked by a trial encryption: with OpenSSL in FIPS
+   mode .NET reports the cipher as supported although it fails.
+7. The list of algorithms stays closed. The public extension point that ADR-011 expected together with a second algorithm is not
+   added: nobody needs their own cipher, and a wrong one would break every guarantee of the format.
 
 ## Alternatives
 

@@ -9,7 +9,6 @@ namespace Levante.Keyshift;
 internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
 {
     private SecretKey? _key;
-    private SensitiveBuffer? _plaintext;
 
     /// <summary>Envelope of the caller, or the new one after <see cref="FinishReencryption"/>.</summary>
     public ReadOnlyMemory<byte> Envelope { get; private set; } = item.Envelope;
@@ -68,21 +67,26 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
 
     public bool IsReencrypted { get; private set; }
 
+    /// <summary>Data of the record between the two steps of re-encryption.</summary>
+    public SensitiveBuffer? Plaintext { get; private set; }
+
     /// <summary>Decrypts the data and replaces the data key with a new one, not wrapped yet.</summary>
     /// <exception cref="EnvelopeAuthenticationException">The record is damaged.</exception>
     public void StartReencryption()
     {
-        _plaintext = EnvelopeEncryptor.Open(Key, AssociatedData, Envelope.Span, Layout);
+        Plaintext = EnvelopeEncryptor.Open(Key, AssociatedData, Envelope.Span, Layout);
         AssociatedData = AssociatedData.Create(item.Context, Target!.AlgorithmId);
         Key = SecretKey.Generate();
     }
 
-    /// <summary>Encrypts the data with the new key, already wrapped by the target. The source envelope is not changed.</summary>
+    /// <summary>
+    /// Encrypts the data with the new key, already wrapped by the target, and zeroes both. The source envelope is not changed.
+    /// </summary>
     public void FinishReencryption()
     {
         (Envelope, Layout) = EnvelopeEncryptor.Seal(
-            Target!, Key, NewWrappedKey.Span, AssociatedData, _plaintext!.Span);
-        _plaintext.Dispose();
+            Target!, Key, NewWrappedKey.Span, AssociatedData, Plaintext!.Span);
+        Dispose();
         IsReencrypted = true;
     }
 
@@ -96,6 +100,6 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
     public void Dispose()
     {
         _key?.Dispose();
-        _plaintext?.Dispose();
+        Plaintext?.Dispose();
     }
 }

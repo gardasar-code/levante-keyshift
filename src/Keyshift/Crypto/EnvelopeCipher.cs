@@ -7,11 +7,32 @@ namespace Levante.Keyshift.Crypto;
 /// <summary>Data cipher and key commitment over a laid-out envelope. The layout names the algorithm.</summary>
 internal static class EnvelopeCipher
 {
+    // The property of .NET is not enough: with OpenSSL in FIPS mode it is true, but encryption fails.
+    private static readonly Lazy<bool> IsChaCha20Working = new(static () =>
+    {
+        if (!ChaCha20Poly1305.IsSupported)
+        {
+            return false;
+        }
+
+        try
+        {
+            Span<byte> output = stackalloc byte[EnvelopeFormat.TagSize];
+            using var chacha = new ChaCha20Poly1305(new byte[SecretKey.Size]);
+            chacha.Encrypt(new byte[EnvelopeFormat.NonceSize], [], [], output);
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+    });
+
     /// <summary>Whether records with this algorithm can be written and read on this platform.</summary>
     public static bool IsSupported(int algorithmId) => algorithmId switch
     {
         EnvelopeFormat.Aes256Gcm => AesGcm.IsSupported,
-        EnvelopeFormat.ChaCha20Poly1305 => ChaCha20Poly1305.IsSupported,
+        EnvelopeFormat.ChaCha20Poly1305 => IsChaCha20Working.Value,
         _ => false,
     };
 
