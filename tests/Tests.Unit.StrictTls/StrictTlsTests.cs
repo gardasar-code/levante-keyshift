@@ -311,8 +311,12 @@ public sealed class StrictTlsTests
         closed.Start();
         var port = ((IPEndPoint)closed.LocalEndpoint).Port;
         closed.Stop();
+        // Windows retries SYN for about two seconds in each attempt, and three attempts do not fit into the default deadline.
         await using var fixture = await StrictStand.StartFixtureAsync(
-            new Uri($"https://127.0.0.1:{port}"), Ct, configureServices: static x => x.AddMetrics());
+            new Uri($"https://127.0.0.1:{port}"),
+            Ct,
+            configure: static x => x.OperationTimeout = TimeSpan.FromMinutes(1),
+            configureServices: static x => x.AddMetrics());
         using var retries = new Microsoft.Extensions.Diagnostics.Metrics.Testing.MetricCollector<long>(
             fixture.Services.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>(),
             VaultTransitDiagnostics.MeterName,
