@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Samples.AppHost;
 using Levante.Keyshift.Vault;
+using Levante.Keyshift.Vault.StrictTls;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
@@ -123,6 +124,49 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
         await AssertRefusedAsync(server, x => UseClientCertificate(x, server, otherTls));
     }
 
+    /// <summary>Vault and OpenBao are written in Go, whose TLS has the hybrid group.</summary>
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Write_And_Read_When_Hybrid_Group_Is_Required(string server)
+    {
+        using var role = await TransitRole.CreateAsync(stand, server, Ct);
+        await using var host = new KeyshiftHost(VaultTlsMode.RequireX25519MLKEM768, ("kms", role.Configure));
+
+        var envelope = await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
+
+        Assert.Equal(Plaintext, await host.ReadAsync(envelope, Ct));
+    }
+
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Write_And_Read_When_Hybrid_Group_And_Client_Certificate_Are_Required(string server)
+    {
+        using var role = await TransitRole.CreateAsync(stand, server, Ct);
+        await using var host = new KeyshiftHost(VaultTlsMode.RequireX25519MLKEM768, ("kms", options =>
+        {
+            role.Configure(options);
+            UseClientCertificate(options, server, stand.GetTls(server));
+        }
+        ));
+
+        var envelope = await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
+
+        Assert.Equal(Plaintext, await host.ReadAsync(envelope, Ct));
+    }
+
+    [Theory]
+    [InlineData("vault")]
+    [InlineData("openbao")]
+    public async Task Should_Refuse_Other_Name_When_Hybrid_Group_Is_Required(string server)
+    {
+        await AssertRefusedAsync(
+            server,
+            x => x.Address = stand.GetAddress(server, TransitServerResource.OtherNameEndpointName),
+            VaultTlsMode.RequireX25519MLKEM768);
+    }
+
     private void UseClientCertificate(VaultTransitOptions options, string server, StandTls tls)
     {
         var client = tls.IssueClient();
@@ -133,10 +177,11 @@ public sealed class TlsTests(StandFixture stand) : IDisposable
         File.WriteAllText(options.ClientCertificateKeyFile, client.PrivateKey);
     }
 
-    private async Task AssertRefusedAsync(string server, Action<VaultTransitOptions> change)
+    private async Task AssertRefusedAsync(
+        string server, Action<VaultTransitOptions> change, VaultTlsMode tlsMode = VaultTlsMode.SystemDefault)
     {
         using var role = await TransitRole.CreateAsync(stand, server, Ct);
-        await using var host = new KeyshiftHost(("kms", x =>
+        await using var host = new KeyshiftHost(tlsMode, ("kms", x =>
         {
             role.Configure(x);
             change(x);

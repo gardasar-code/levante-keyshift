@@ -2,11 +2,14 @@
   <PropertyGroup>
     <!-- BenchmarkDotNet finds the project by assembly name, so it matches the csproj name. -->
     <AssemblyName>$(MSBuildProjectName)</AssemblyName>
+    <!-- LKS9001: the strict TLS mode is experimental. -->
+    <NoWarn>$(NoWarn);LKS9001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault.StrictTls\Keyshift.Vault.StrictTls.csproj" />
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
