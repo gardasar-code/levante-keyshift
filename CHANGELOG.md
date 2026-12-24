@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Documentation
+
+- **Contributing:** questions are asked in issues with a question form, Discussions is turned off (#100).
+
 ## [0.1.0-preview.3] - 2026-12-23
 
 ### Added
