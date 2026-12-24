@@ -10,8 +10,14 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Changed
+
+- **Packages:** nuget.org shows the project icon, and the neutral language of the assemblies is `en` (#103).
+
 ### CI and infrastructure
 
+- **Security:** CodeQL also analyzes the GitHub Actions workflows, and OpenSSF Scorecard publishes its rating of the
+  repository on every merge and weekly (#103).
 - **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
 - **CI:** a PR is tested on Windows and macOS only when it changes files that can affect them (#105).
 
