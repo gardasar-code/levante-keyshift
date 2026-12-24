@@ -9,6 +9,7 @@
   --bs-body-bg-rgb: 248, 248, 252;
   --bs-body-color: #15162e;
   --bs-body-color-rgb: 21, 22, 46;
+  --bs-secondary-rgb: 86, 90, 120;
   --bs-border-color: #dcdeea;
   --bs-tertiary-bg: #fff;
   --bs-primary: #2436e8;
@@ -25,6 +26,7 @@
   --bs-body-bg-rgb: 18, 19, 42;
   --bs-body-color: #e4e6f5;
   --bs-body-color-rgb: 228, 230, 245;
+  --bs-secondary-rgb: 169, 173, 201;
   --bs-border-color: #30335a;
   --bs-tertiary-bg: #1a1c38;
   --bs-primary: #9aa8ff;
@@ -50,6 +52,10 @@ article pre > code.hljs,
 [data-bs-theme=dark] article pre > code.hljs { display: block; padding: 20px 24px; overflow-x: auto; background: var(--bs-tertiary-bg); }
 article pre.mermaid { padding: 28px clamp(4px, 2vw, 16px); background: var(--bs-body-bg); text-align: center; }
 article pre.mermaid svg { height: auto; }
+/* Two colors of the light code theme are too pale on white. */
+[data-bs-theme=light] .hljs-attr { color: #c00000; }
+[data-bs-theme=light] .hljs-meta { color: #1f6f87; }
 article code { font-variant-ligatures: none; }
 article :not(pre) > code { padding: .1em .35em; border-radius: 6px; background: rgba(var(--bs-primary-rgb), .08); }
+.link-secondary:is(:hover, :focus) { color: var(--bs-link-hover-color); }
 :focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; }
