@@ -2,6 +2,11 @@
 
 # Levante.Keyshift
 
+[![NuGet](https://img.shields.io/nuget/vpre/Levante.Keyshift?label=NuGet)](https://www.nuget.org/packages/Levante.Keyshift)
+[![CI](https://img.shields.io/github/actions/workflow/status/gardasar-code/levante-keyshift/ci.yml?branch=main&label=CI)](https://github.com/gardasar-code/levante-keyshift/actions/workflows/ci.yml?query=branch%3Amain)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/gardasar-code/levante-keyshift?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/gardasar-code/levante-keyshift)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE)
+
 Envelope encryption SDK for .NET 10 and .NET 11 in which the KMS and the key change through configuration, not by
 rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
 
