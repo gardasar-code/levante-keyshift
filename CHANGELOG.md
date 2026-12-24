@@ -10,9 +10,63 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Telemetry:** `keyshift.vault.request.duration` has the `status` value `timeout`: the operation deadline has passed. It used to be
+  recorded as `canceled`, which now means only a cancellation by the caller. Check dashboards and alerts that use `canceled` (#136).
+
+### Changed
+
+- **Packages:** `Levante.Keyshift` and `Levante.Keyshift.Testing` require the exact version of `Levante.Keyshift.Abstractions` they
+  were built with. Update all `Levante.Keyshift*` packages together: NuGet reports mixed versions as `NU1107` or `NU1608` (#136).
+- **Vault adapter:** the host does not start with `LKS5406` if `CaCertificateFile` has no readable certificate. Such a file used to
+  fail the first request (#136).
+
+### Fixed
+
+- **Vault adapter:** a connection that went silent, for example after a failure of a load balancer, no longer stops all requests to the
+  KMS for many minutes. The adapter checks it with HTTP/2 pings and opens a new one (#136).
+- **Vault adapter:** one TLS handshake without an answer no longer holds the other operations: it ends after `OperationTimeout` (#136).
+- **Vault adapter:** a reset connection and a DNS failure are retried like other connection failures. A refused certificate still is
+  not (#136).
+- **Vault adapter:** an operation that is running while the provider is disposed ends with its own result, not with
+  `ObjectDisposedException` (#136).
+- **Telemetry:** `keyshift.vault.tls.info` no longer reports a disposed provider (#136).
+- **Settings:** `null` in a key or provider name is reported as an error of that setting (`LKS5214`, `LKS5215`, `LKS5410`,
+  `LKS5411`), not as an unhandled exception (#136).
+
+### Build
+
+- **Compatibility:** `dotnet pack` compares the packages with the latest version on nuget.org and fails on an incompatible API
+  change (#136).
+- **Release scripts:** the release check requires a changelog section, not a mention of the version; the SBOM script refuses a
+  directory with several versions of a package (#136).
+
+### CI and infrastructure
+
+- **Release:** a manual run on a tag is a dry run too; only a pushed tag publishes (#136).
+- **CI:** a new push to `main` no longer cancels the checks of the previous one (#136).
+- **Secret scan:** gitleaks is updated to 8.30.1 (#136).
+
+### Tests
+
+- **Packages:** tests check exact versions, absolute links in the package README and the error reference against the code (#136).
+- **Vault adapter:** tests cover broken connections, the queue, the pauses between retries and the token file (#136).
+
 ### Documentation
 
 - **Sample and landing page:** the sample installs `0.1.0-preview.5`, and the landing page shows the strict TLS package (#58).
+- **Settings:** the reference lists the allowed values of the Vault adapter settings and explains that `OperationTimeout` limits one
+  request to Transit: rotation of a key with `ContextBinding` takes two (#136).
+- **Telemetry:** the reference lists the values of `status` (#136).
+- **Errors:** `LKS5421` is in the error reference (#136).
+- **README:** the link to the second layer with another cipher works on nuget.org (#136).
+- **Acceptance and audit:** pass criteria instead of test counts; the strict TLS package is in the audit scope (#136).
+- **API reference:** the website describes the public types of `Levante.Keyshift.Vault.StrictTls` (#136).
+- **Landing page:** the hybrid TLS diagram says that Keyshift does not require the hybrid group by default and names the package that
+  does. The key life diagram is no longer garbled in windows about 768 px wide, and without JavaScript the page has no empty
+  blocks (#136).
+- **Website:** secondary text and code in the documentation have enough contrast in both themes (#136).
 
 ## [0.1.0-preview.5] - 2026-12-24
 
