@@ -1,3 +1,4 @@
+using Levante.Keyshift.Crypto;
 using Levante.Keyshift.Format;
 using Levante.Keyshift.Policies;
 using Levante.Keyshift.Testing;
@@ -116,6 +117,22 @@ public sealed class DataAlgorithmTests : IDisposable
         Assert.Equal(Plaintext, await ReadAsync(Create((target, to)), moved.Envelope));
         Assert.False(_a.LastKey!.HasValue);
         Assert.False((target == "kms-a" ? _a : _b).LastKey!.HasValue);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Should_Use_New_Data_Key_When_Record_Is_Reencrypted(bool isBatch)
+    {
+        var original = await Create(("kms-a", Aes)).Encryptor.EncryptAsync(Plaintext, Context, Ct);
+        var migrator = Create(("kms-b", ChaCha), ("kms-a", Aes)).Migrator;
+
+        var moved = isBatch
+            ? (await migrator.MigrateBatchAsync([new EnvelopeBatchItem(original, Context)], Ct))[0].Result!.Value
+            : await migrator.MigrateAsync(original, Context, Ct);
+
+        Assert.Equal(MigrationAction.Reencrypted, moved.Action);
+        Assert.NotEqual(await UnwrapAsync(_a, original), await UnwrapAsync(_b, moved.Envelope));
     }
 
     [Fact]
@@ -266,6 +283,15 @@ public sealed class DataAlgorithmTests : IDisposable
     {
         using var plaintext = await sdk.Encryptor.DecryptAsync(envelope, Context, Ct);
         return plaintext.Span.ToArray();
+    }
+
+    private static async Task<byte[]> UnwrapAsync(IKeyWrappingProvider provider, ReadOnlyMemory<byte> envelope)
+    {
+        var layout = EnvelopeReader.Read(envelope.Span);
+        var binding = AssociatedData.Create(Context, layout.AlgorithmId).ComputeBinding();
+        using var key = SecretKey.CreateEmpty();
+        await provider.UnwrapAsync(envelope[layout.WrappedKey], key, new WrapContext(TestKeyshift.Key, binding), Ct);
+        return key.DangerousGetBuffer().ToArray();
     }
 
     /// <summary>The first route is for writing, the rest are only for reading.</summary>
