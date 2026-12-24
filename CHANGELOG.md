@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Documentation
+
+- **Sample and landing page:** the sample installs `0.1.0-preview.5`, and the landing page shows the strict TLS package (#58).
+
 ## [0.1.0-preview.5] - 2026-12-24
 
 ### Added
