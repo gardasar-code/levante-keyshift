@@ -9,8 +9,10 @@ on:
 # Permissions are granted only per job and kept to the minimum.
 permissions: {}
 
+# A new commit of a pull request cancels the checks of the previous one. On main every push has its own group: a push is compared
+# only with the one before it, so the files of a cancelled run would stay unchecked.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
