@@ -12,7 +12,7 @@ Applied without a restart. An error at startup stops the host; an error on reloa
 | `Policies:n:Purpose` | — | Data purpose, one per policy |
 | `Policies:n:Write` | — | The single write route. It can always be read as well |
 | `Policies:n:Read` | empty | Additional read routes |
-| `Policies:n:MaxPlaintextSize` | 16 MiB | Maximum data size on write |
+| `Policies:n:MaxPlaintextSize` | 16 MiB | Maximum data size on write, 0–16 MiB |
 | `Policies:n:Tenants:Mode` | `Any` | `List` — only `Allowed`, `KeyTemplate` — a separate key per tenant |
 
 A route is a `ProviderId`, `KeyId` and `AlgorithmId`: 1 is AES-256-GCM (default), 2 is ChaCha20-Poly1305. It is compared as a whole: two
@@ -32,27 +32,34 @@ key exists on the server or that the token has access to it.
 Read once at startup. Only the contents of the token and client certificate files can change at runtime. If new
 files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloads`](telemetry.md) grows.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `Address` | — | Server address without a path. HTTPS is required |
-| `Mount` | `transit` | Mount path |
-| `Namespace` | none | `X-Vault-Namespace` header |
-| `TokenFile` | — | File containing the token |
-| `TokenRefreshInterval` | 10 s | How often the token and client certificate files are checked. After a 403 the token is read immediately |
-| `CaCertificateFile` | none | PEM root certificates instead of the system ones |
-| `CertificateRevocationMode` | `Online` | Server certificate revocation check. An unknown status refuses the connection. `NoCheck` is for a CA without CRL and OCSP |
-| `ClientCertificateFile` | none | PEM certificate presented to the server (mTLS), with its intermediates |
-| `ClientCertificateKeyFile` | none | PEM file with its unencrypted private key |
-| `AllowInsecureHttp` | `false` | HTTP without TLS, for test environments only |
-| `EnableRewrap` | `false` | Updating wrappings after rotation. For the migration job only |
-| `Keys:n:KeyId` | — | Logical name from the policy |
-| `Keys:n:TransitKeyName` | — | Transit key name |
-| `Keys:n:ContextBinding` | `true` | Pass the context in `associated_data` |
-| `OperationTimeout` | 5 s | Overall deadline: queue, attempts and delays |
-| `MaxRetries` | 2 | Retries after 429, 502, 503, 504 and connection failures |
-| `RetryBaseDelay` | 100 ms | Base of the exponential delay with jitter |
-| `MaxConcurrency` | 64 | Concurrent operations |
-| `MaxQueueLength` | 256 | Queue beyond that; after it, rejection with `LKS4001` |
+| Setting | Default | Allowed | Meaning |
+|---|---|---|---|
+| `Address` | — | An absolute address without a path, query or credentials | Server address without a path. HTTPS is required |
+| `Mount` | `transit` | Letters, digits, `_` and `-`; parts are separated by `/` | Mount path |
+| `Namespace` | none | The same as `Mount` | `X-Vault-Namespace` header |
+| `TokenFile` | — | Not empty | File containing the token |
+| `TokenRefreshInterval` | 10 s | From 0 | How often the token and client certificate files are checked. After a 403 the token is read immediately |
+| `CaCertificateFile` | none | An existing file | PEM root certificates instead of the system ones |
+| `CertificateRevocationMode` | `Online` | `Online`, `Offline`, `NoCheck` | Server certificate revocation check. An unknown status refuses the connection. `NoCheck` is for a CA without CRL and OCSP |
+| `ClientCertificateFile` | none | Only together with the key, only with HTTPS | PEM certificate presented to the server (mTLS), with its intermediates |
+| `ClientCertificateKeyFile` | none | Only together with the certificate | PEM file with its unencrypted private key |
+| `AllowInsecureHttp` | `false` | `true`, `false` | HTTP without TLS, for test environments only |
+| `EnableRewrap` | `false` | `true`, `false` | Updating wrappings after rotation. For the migration job only |
+| `Keys:n:KeyId` | — | `[a-z][a-z0-9-]{0,62}` after `{tenant}` is replaced, unique | Logical name from the policy |
+| `Keys:n:TransitKeyName` | — | Up to 128 letters, digits, `_`, `.` and `-`; the first is not `.` or `-`, no `..`. `{tenant}` is in both names or in neither | Transit key name |
+| `Keys:n:ContextBinding` | `true` | `true`, `false` | Pass the context in `associated_data` |
+| `OperationTimeout` | 5 s | Above 0, up to 5 min | Overall deadline of one request to Transit: queue, attempts and delays |
+| `MaxRetries` | 2 | 0–10 | Retries after 429, 502, 503, 504 and connection failures |
+| `RetryBaseDelay` | 100 ms | 0–1 min | Base of the exponential delay with jitter |
+| `MaxConcurrency` | 64 | From 1 | Concurrent operations |
+| `MaxQueueLength` | 256 | From 0 | Queue beyond that; after it, rejection with `LKS4001` |
+
+A value outside the allowed range stops the host at startup: `LKS5407` for the time settings, `LKS5408` for `MaxRetries`, `MaxConcurrency`
+and `MaxQueueLength`. At least one entry in `Keys` is required.
+
+`OperationTimeout` limits one request, not a whole SDK call. Updating the wrapping of a key with `ContextBinding` takes two requests,
+`decrypt` and `encrypt`, and each has its own deadline and its own place in the queue: with the default, such a rotation can take up
+to 10 s. To limit the whole call, pass a `CancellationToken` with a deadline.
 
 An entry in `Keys` with an exact name takes priority over a template that also matches it, in any order. Two templates that can
 match the same name are an error (`LKS5420`): `p-{tenant}a` and `p-a{tenant}` both match `p-` followed by 33 letters `a`.
