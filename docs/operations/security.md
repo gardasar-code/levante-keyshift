@@ -63,5 +63,5 @@ Hybrid exchange does not change certificate signatures, and the SDK has no setti
 
 - Actions in the workflows are pinned by SHA, the gitleaks image by digest. Dependabot proposes updates weekly.
 - Each job gets only the permissions it needs; none are granted by default.
-- CodeQL (`security-extended`) checks the package code on every PR and weekly.
+- CodeQL (`security-extended`) checks the package code and the CI workflows on every PR and weekly.
 - Dependencies are restored from lock files, NuGetAudit checks for known vulnerabilities.
