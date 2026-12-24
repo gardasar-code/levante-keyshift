@@ -12,7 +12,8 @@ run() {
   local framework="$1" image="$2" project="$3"
   shift 3
   local log="$PWD/artifacts/tls-groups-$project-$framework.log"
-  docker run --rm -v "$PWD/tests/$project/bin/Release/$framework:/tests:ro" "$image" sh -c \
+  # .NET 10 does not resolve names in .localhost by itself.
+  docker run --rm --add-host xn--bcher-kva.localhost:127.0.0.1 -v "$PWD/tests/$project/bin/Release/$framework:/tests:ro" "$image" sh -c \
     'openssl version && dotnet "/tests/Levante.Keyshift.$0.dll" "$@" -failSkips -noColor' "$project" "$@" | tee "$log"
   # The runner succeeds when the filter matches nothing.
   grep -q "Total: [1-9]" "$log"

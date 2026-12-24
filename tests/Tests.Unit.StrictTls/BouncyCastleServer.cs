@@ -17,7 +17,7 @@ namespace Levante.Keyshift.Tests.Unit.StrictTls;
 /// </summary>
 internal sealed class BouncyCastleServer : IAsyncDisposable
 {
-    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly TcpListener _listener;
     private readonly ConcurrentDictionary<TcpClient, byte> _open = new();
     private readonly Uri _backend;
     private readonly IssuedCertificate _certificate;
@@ -28,8 +28,9 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
     private int _writes;
 
     private BouncyCastleServer(
-        Uri backend, IssuedCertificate certificate, string[] intermediates, int[] groups, bool requiresClientCertificate)
+        Uri backend, IssuedCertificate certificate, string[] intermediates, int[] groups, bool requiresClientCertificate, IPAddress address)
     {
+        _listener = new TcpListener(address, 0);
         _backend = backend;
         _certificate = certificate;
         _intermediates = intermediates;
@@ -69,8 +70,15 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
         IssuedCertificate certificate,
         int[]? groups = null,
         string[]? intermediates = null,
-        bool requiresClientCertificate = false) =>
-        new(backend, certificate, intermediates ?? [], groups ?? [NamedGroup.X25519MLKEM768], requiresClientCertificate);
+        bool requiresClientCertificate = false,
+        IPAddress? address = null) =>
+        new(
+            backend,
+            certificate,
+            intermediates ?? [],
+            groups ?? [NamedGroup.X25519MLKEM768],
+            requiresClientCertificate,
+            address ?? IPAddress.Loopback);
 
     public ValueTask DisposeAsync()
     {
@@ -172,16 +180,19 @@ internal sealed class BouncyCastleServer : IAsyncDisposable
             var entries = owner._intermediates.Prepend(owner._certificate.Pem)
                 .Select(x => new CertificateEntry(crypto.CreateCertificate(ReadPem(x)), null)).ToArray();
             using var certificate = X509Certificate2.CreateFromPem(owner._certificate.Pem);
-            var isRsa = certificate.GetRSAPublicKey() is not null;
+            using var ecdsa = certificate.GetECDsaPublicKey();
             return new BcDefaultTlsCredentialedSigner(
                 new TlsCryptoParameters(m_context),
                 crypto,
                 PrivateKeyFactory.CreateKey(owner._certificate.PrivateKey),
                 new Certificate([], entries),
-                isRsa
-                    ? SignatureAndHashAlgorithm.rsa_pss_rsae_sha256
-                    : SignatureAndHashAlgorithm.GetInstance(
-                        Org.BouncyCastle.Tls.HashAlgorithm.sha256, SignatureAlgorithm.ecdsa));
+                SignatureScheme.GetSignatureAndHashAlgorithm(ecdsa?.KeySize switch
+                {
+                    null => SignatureScheme.rsa_pss_rsae_sha256,
+                    256 => SignatureScheme.ecdsa_secp256r1_sha256,
+                    384 => SignatureScheme.ecdsa_secp384r1_sha384,
+                    _ => SignatureScheme.ecdsa_secp521r1_sha512,
+                }));
         }
 
         public override CertificateRequest GetCertificateRequest() => owner._requiresClientCertificate
