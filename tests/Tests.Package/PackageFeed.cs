@@ -8,7 +8,9 @@ namespace Levante.Keyshift.Tests.Package;
 /// <summary>Built packages in the <c>artifacts</c> directory. Run <c>dotnet pack</c> before the tests.</summary>
 internal static class PackageFeed
 {
-    public static string Directory { get; } = FindArtifacts();
+    public static string Repository { get; } = FindRepository();
+
+    public static string Directory { get; } = Path.Combine(Repository, "artifacts");
 
     /// <summary>Version of the latest build.</summary>
     public static string Version { get; } = System.IO.Directory
@@ -65,7 +67,7 @@ internal static class PackageFeed
             : throw new InvalidOperationException($"dotnet {arguments[0]}: exit code {process.ExitCode}\n{await output}\n{await error}");
     }
 
-    private static string FindArtifacts()
+    private static string FindRepository()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Levante.Keyshift.slnx")))
@@ -73,6 +75,6 @@ internal static class PackageFeed
             directory = directory.Parent;
         }
 
-        return Path.Combine(directory!.FullName, "artifacts");
+        return directory!.FullName;
     }
 }

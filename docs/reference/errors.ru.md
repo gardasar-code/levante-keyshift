@@ -41,3 +41,4 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | 5416 | `OptionsValidationException` | Адаптер Transit, `CertificateRevocationMode` |
 | 5417–5419 | `OptionsValidationException` | Адаптер Transit, клиентский сертификат |
 | 5420 | `OptionsValidationException` | Адаптер Transit, пересекающиеся шаблоны в `Keys` |
+| 5421 | `OptionsValidationException` | Адаптер Transit, строгий TLS вместе с `AllowInsecureHttp` |
