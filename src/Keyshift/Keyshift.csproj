@@ -6,7 +6,8 @@
     <NoWarn>$(NoWarn);RS0026</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" />
+    <!-- The package uses internals of Keyshift.Abstractions. -->
+    <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" ExactVersion="true" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />

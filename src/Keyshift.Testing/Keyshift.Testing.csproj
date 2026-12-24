@@ -3,6 +3,7 @@
     <Description>Preview: in-memory KMS and contract tests for Levante.Keyshift adapters. For tests only, not for production.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" />
+    <!-- The package uses internals of Keyshift.Abstractions. -->
+    <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" ExactVersion="true" />
   </ItemGroup>
 </Project>

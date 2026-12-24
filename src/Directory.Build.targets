@@ -1,0 +1,30 @@
+<Project>
+  <!--
+    A package that uses internals of another package works only with the version it was built with: [x.y.z] instead of x.y.z.
+    Such a ProjectReference is marked with ExactVersion="true". NuGet has no setting for that, so the version is changed between
+    two of its targets. The second target fails the pack if a new SDK stops doing that.
+  -->
+  <Target Name="RequireExactVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ExactReference Include="@(ProjectReference->WithMetadataValue('ExactVersion', 'true')->'%(Filename)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_ExactReferences>;@(_ExactReference);</_ExactReferences>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Condition="$(_ExactReferences.Contains(';%(Filename);'))">
+        <ProjectVersion>[%(ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
+  <Target Name="CheckExactVersions" AfterTargets="GenerateNuspec" Condition="'@(_ExactReference)' != ''">
+    <ItemGroup>
+      <_PackedNuspec Include="$(NuspecOutputPath)$(PackageId).$(PackageVersion).nuspec" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_PackedNuspecText>$([System.IO.File]::ReadAllText('%(_PackedNuspec.FullPath)'))</_PackedNuspecText>
+    </PropertyGroup>
+    <Error Condition="!$(_PackedNuspecText.Contains('id=&quot;$(Company).%(_ExactReference.Identity)&quot; version=&quot;[$(PackageVersion)]&quot;'))"
+           Text="The dependency on $(Company).%(_ExactReference.Identity) is not an exact version." />
+  </Target>
+</Project>
