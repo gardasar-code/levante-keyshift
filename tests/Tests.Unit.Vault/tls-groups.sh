@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks which TLS group the adapter negotiates with OpenSSL 3.5, and all tests of the strict TLS package on Linux, on both
-# target frameworks. Needs Docker. A skipped test is a failure here. Usage: tests/Tests.Unit.Vault/tls-groups.sh
+# target frameworks, except those with public sites. Needs Docker. A skipped test is a failure here. Usage: tests/Tests.Unit.Vault/tls-groups.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -24,5 +24,7 @@ net11=mcr.microsoft.com/dotnet/aspnet:11.0@sha256:7307feb1b08419ff3d001b9f0280fb
 
 run net10.0 "$net10" Tests.Unit.Vault -class "*.TlsGroupTests"
 run net11.0 "$net11" Tests.Unit.Vault -class "*.TlsGroupTests"
-run net10.0 "$net10" Tests.Unit.StrictTls
-run net11.0 "$net11" Tests.Unit.StrictTls
+
+# This check is required, so it must not depend on sites of other people. They are only needed on macOS: strict-tls.yml.
+run net10.0 "$net10" Tests.Unit.StrictTls -class- "*.PublicSiteTests"
+run net11.0 "$net11" Tests.Unit.StrictTls -class- "*.PublicSiteTests"

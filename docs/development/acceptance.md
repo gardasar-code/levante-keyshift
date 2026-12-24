@@ -53,7 +53,8 @@ On real servers all checks run over TLS with a CA created for the duration of th
 
 - Migration was tested on PostgreSQL 18 only, on small tables. Other databases and long runs were not tested.
 - The real servers ran in development mode: in-memory storage, audit only in `AuditTests`. TLS is on; the stand CA publishes
-  neither CRL nor OCSP, so revocation is tested only on fake servers: by CRL, and for strict TLS also by OCSP (not on macOS).
+  neither CRL nor OCSP, so revocation is tested only on fake servers: by CRL, and for strict TLS also by OCSP.
+  On macOS it is tested for strict TLS with sites of public CAs instead (`PublicSiteTests`).
 - Namespaces were tested on OpenBao. The SDK was not tested against Vault Enterprise.
 - Clearing of copies made by the garbage collector, HTTP and TLS is not verified.
 - There has been no independent security audit.
