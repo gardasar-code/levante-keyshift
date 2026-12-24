@@ -57,8 +57,8 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
   шаг с заголовком `тип: что сделано` (`feat`, `fix`, `test`, `docs`, `build`, `ci`), без тела. Ветка после слияния
   удаляется.
 - PR связывается с задачей строкой `Closes #N` в описании.
-- Теги `v*` создаёт только администратор, перемещать и удалять их нельзя. Публикация в nuget.org требует его
-  подтверждения в environment `nuget` ([docs/development/release.ru.md](docs/development/release.ru.md)).
+- Теги `v*` создаёт только администратор, перемещать и удалять их нельзя. После тега пакеты публикуются
+  в nuget.org, как только пройдут проверки, без отдельного подтверждения ([docs/development/release.ru.md](docs/development/release.ru.md)).
 
 ## Журнал изменений
 

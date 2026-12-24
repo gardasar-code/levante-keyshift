@@ -59,8 +59,8 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
   with a subject `type: what was done` (`feat`, `fix`, `test`, `docs`, `build`, `ci`) and no body. The branch is
   deleted after the merge.
 - A PR is linked to its issue with `Closes #N` in the description.
-- `v*` tags are created only by the administrator and cannot be moved or deleted. Publishing to nuget.org requires
-  their approval in the `nuget` environment ([docs/development/release.md](docs/development/release.md)).
+- `v*` tags are created only by the administrator and cannot be moved or deleted. A tag publishes the
+  packages to nuget.org as soon as the checks pass, without a separate approval ([docs/development/release.md](docs/development/release.md)).
 
 ## Changelog
 

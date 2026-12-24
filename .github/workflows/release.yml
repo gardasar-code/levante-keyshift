@@ -115,7 +115,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Publishing waits for owner approval in the nuget environment.
+    # No approval step: the tag starts the publication. The nuget environment accepts only v* tags.
     environment:
       name: nuget
       url: https://www.nuget.org/profiles/${{ vars.NUGET_USER }}

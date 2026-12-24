@@ -43,7 +43,7 @@ B6 is the supply path of the packages: source code → GitHub Actions → nuget.
 | B3. Storage | Anyone who can read or change records | Not trusted |
 | B4. Configuration and files | Whoever deploys the application | Trusted. Only format is checked |
 | B5. Network and KMS | Anyone on the path; the KMS itself | The network is not trusted. The KMS is trusted with keys, its responses are parsed strictly |
-| B6. Supply | Dependencies, CI, package registry | Limited by pinning and approval |
+| B6. Supply | Dependencies, CI, package registry | Limited by pinning and release checks |
 
 ## Threats
 
@@ -115,7 +115,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | E3 | A certificate makes the host send requests to an internal network (B5) | Issuer certificates are not downloaded; CRL and OCSP are not requested for an untrusted issuer. `TlsTests` | Closed |
 | E4 | The token has extra permissions | The application role needs only `encrypt` and `decrypt`. `AccessTests` check such a role, the SDK does not check a real token | Accepted |
 | E5 | A foreign header through the token file (B4) | Only visible ASCII is allowed. `TokenFileTests` | Closed |
-| E6 | Malicious code in a release (B6) | Actions pinned by SHA, lock files, minimal permissions, protected `main` and `v*` tags, publication only after approval in the `nuget` environment | Partial, R8 |
+| E6 | Malicious code in a release (B6) | Actions pinned by SHA, lock files, minimal permissions, protected `main` and `v*` tags, publication only from a `v*` tag that only the administrator creates, after all checks. There is no separate approval: access to the administrator account is enough to publish | Partial, R8 |
 
 ## Residual risks
 

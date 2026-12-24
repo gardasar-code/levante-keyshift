@@ -34,8 +34,9 @@
    git push origin v0.1.0-preview.1
    ```
 
-3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты, затем ждёт подтверждения в
-   environment `nuget`. Владелец подтверждает публикацию на странице прогона.
+3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты и, если все проверки
+   прошли, сразу публикует их. Подтверждения нет, а опубликованную версию нельзя заменить, поэтому до тега сделайте пробный
+   выпуск на `main`.
 4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы и SBOM.
    Версия с суффиксом помечается как pre-release.
 5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
@@ -88,7 +89,7 @@ PackStrictTls=true build/sbom.sh artifacts/strict-tls Keyshift.Vault.StrictTls
 nuget.org принимает пакеты по Trusted Publishing: `NuGet/login` меняет OIDC-токен прогона на ключ, который живёт
 около часа. Долгоживущих API-ключей в секретах нет.
 
-В GitHub уже настроено: environment `nuget` с обязательным подтверждением владельца и деплоем только с тегов `v*`,
+В GitHub уже настроено: environment `nuget` с деплоем только с тегов `v*` и без обязательного подтверждения,
 переменная `NUGET_USER` с именем профиля nuget.org, правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.ru.md#ветки-и-pr)).
 
 Осталось настроить владельцу:
