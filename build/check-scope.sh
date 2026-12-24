@@ -8,7 +8,7 @@ set -euo pipefail
 
 no_code='site/.*|build/site\.sh|build/site_finish\.py|CHANGELOG(\.ru)?\.md|\.github/ISSUE_TEMPLATE/.*|\.github/pull_request_template\.md'
 # The fast tests do not read these files. ci.yml is not here: it defines the checks on all systems.
-no_platforms="$no_code"'|docs/.*|samples/.*|[^/]*\.md|contracts/[^/]*\.md|\.github/dependabot\.yml|\.github/workflows/(codeql|release|scorecard|site|strict-tls)\.yml'
+no_platforms="$no_code"'|docs/.*|samples/.*|[^/]*\.md|contracts/[^/]*\.md|\.github/dependabot\.yml|\.github/workflows/(codeql|fuzzing|release|scorecard|site|strict-tls)\.yml'
 
 # Without --no-renames a file moved from src/ to site/ would show only its new place.
 files=$(git diff --name-only --no-renames "$1" "$2")
