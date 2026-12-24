@@ -6,9 +6,11 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
     <!-- CA2007 comes from .editorconfig: console samples have no synchronization context. -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>
-    <!-- Published version. Another one: dotnet run -p:KeyshiftVersion=X.Y.Z -->
+    <!-- Published version. Another one: dotnet run -p:KeyshiftVersion=X.Y.Z, it also changes the lock file. -->
     <KeyshiftVersion Condition="'$(KeyshiftVersion)' == ''">0.1.0-preview.4</KeyshiftVersion>
   </PropertyGroup>
   <ItemGroup>

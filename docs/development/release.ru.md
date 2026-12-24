@@ -40,7 +40,7 @@
 4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы, SBOM и
    файл происхождения. Версия с суффиксом помечается как pre-release.
 5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
-   PR: CI установит пакеты и запустит пример.
+   PR вместе с lock-файлом (`dotnet restore samples/Samples.PackageDemo`): CI установит пакеты и запустит пример.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
 GitHub Release.

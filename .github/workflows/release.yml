@@ -57,7 +57,7 @@ jobs:
           global-json-file: global.json
           # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
-      - run: dotnet restore Levante.Keyshift.slnx
+      - run: dotnet restore Levante.Keyshift.slnx --locked-mode
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
