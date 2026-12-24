@@ -23,11 +23,13 @@ public sealed class ClientCertificateTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Should_Present_Certificate_When_Files_Are_Configured(bool isRsa)
+    [InlineData(false, 256)]
+    [InlineData(false, 384)]
+    [InlineData(false, 521)]
+    [InlineData(true, 0)]
+    public async Task Should_Present_Certificate_When_Files_Are_Configured(bool isRsa, int ecKeySize)
     {
-        var thumbprint = Write(_authority, isRsa: isRsa);
+        var thumbprint = Write(_authority, isRsa: isRsa, ecKeySize: ecKeySize);
         await using var stand = await StartAsync();
 
         await stand.WrapAsync(Ct);
@@ -90,9 +92,9 @@ public sealed class ClientCertificateTests : IDisposable
 
     /// <summary>Writes a new certificate and its key.</summary>
     /// <returns>Thumbprint of the certificate.</returns>
-    private string Write(TestAuthority issuer, string? chain = null, bool isRsa = false)
+    private string Write(TestAuthority issuer, string? chain = null, bool isRsa = false, int ecKeySize = 256)
     {
-        var issued = issuer.IssuePem(usage: TestAuthority.ClientUsage, isRsa: isRsa);
+        var issued = issuer.IssuePem(usage: TestAuthority.ClientUsage, isRsa: isRsa, ecKeySize: ecKeySize);
         File.WriteAllText(CertificateFile, $"{issued.Pem}\n{chain}");
         File.WriteAllText(KeyFile, issued.PrivateKeyPem);
         using var certificate = X509Certificate2.CreateFromPem(issued.Pem);
