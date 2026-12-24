@@ -76,6 +76,9 @@ Implement `IKeyWrappingProvider`, register it as a singleton, and run
 `KeyWrappingProviderContract.VerifyAllAsync` in your tests. The core does not trust the adapter: it checks response sizes and turns
 unexpected exceptions into `KeyProviderException`.
 
+If the adapter declares `ProviderCapabilities.Rewrap`, also call `VerifyRewrapAsync` with a function that rotates the key in your
+KMS. `VerifyAllAsync` cannot rotate the key itself, so it does not notice an adapter that loses the data key during a rotation.
+
 If the adapter knows its keys without a network call, also implement `IKeyRouteValidator`: a policy with an unknown key is then
 rejected before it replaces the working one (ADR-016).
 

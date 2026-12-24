@@ -12,6 +12,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Added
 
+- **Adapter contract:** a new overload of `KeyWrappingProviderContract.VerifyRewrapAsync` takes a function that rotates the key and
+  checks that the new wrapped key still holds the same data key. `VerifyAllAsync` does not include this check (#136).
 - **Telemetry:** `keyshift.vault.request.duration` has the `status` value `timeout`: the operation deadline has passed. It used to be
   recorded as `canceled`, which now means only a cancellation by the caller. Check dashboards and alerts that use `canceled` (#136).
 
@@ -21,6 +23,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   were built with. Update all `Levante.Keyshift*` packages together: NuGet reports mixed versions as `NU1107` or `NU1608` (#136).
 - **Vault adapter:** the host does not start with `LKS5406` if `CaCertificateFile` has no readable certificate. Such a file used to
   fail the first request (#136).
+- **Adapter contract:** `VerifyCancellationAsync`, and so `VerifyAllAsync`, also checks unwrap and rewrap. An adapter that ignores
+  cancellation there now fails the contract (#136).
 
 ### Fixed
 
@@ -52,6 +56,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Packages:** tests check exact versions, absolute links in the package README and the error reference against the code (#136).
 - **Vault adapter:** tests cover broken connections, the queue, the pauses between retries and the token file (#136).
+- **Core:** tests check a new data key after re-encryption, one policy snapshot in migrations and batches, refusals before the KMS is
+  called, wrong answers of a provider, texts of refusals, and migration metrics and spans (#136).
+- **Strict TLS:** tests check RSA client signatures with SHA-256, SHA-384 and SHA-512, a connection reset and the check of the agreed
+  group (#136).
 
 ### Documentation
 
