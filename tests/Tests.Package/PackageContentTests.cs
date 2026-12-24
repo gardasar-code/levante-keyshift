@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace Levante.Keyshift.Tests.Package;
 
-public sealed class PackageContentTests
+public sealed partial class PackageContentTests
 {
     private static readonly string[] TargetFrameworks = ["net10.0", "net11.0"];
 
@@ -80,6 +82,21 @@ public sealed class PackageContentTests
         Assert.All(versions.Values, static x => Assert.Equal($"[{PackageFeed.Version}]", x));
     }
 
+    /// <summary>nuget.org does not resolve links relative to the repository.</summary>
+    [Theory]
+    [InlineData("Levante.Keyshift.Abstractions")]
+    [InlineData("Levante.Keyshift")]
+    [InlineData("Levante.Keyshift.Vault")]
+    [InlineData("Levante.Keyshift.Vault.StrictTls")]
+    [InlineData("Levante.Keyshift.Testing")]
+    public void Should_Have_Only_Absolute_Links_When_Readme_Is_Packed(string packageId)
+    {
+        var links = LinkPattern().Matches(PackageFeed.ReadText(packageId, "README.md")).Select(static x => x.Groups[1].Value).ToArray();
+
+        Assert.NotEmpty(links);
+        Assert.All(links, static x => Assert.StartsWith("https://", x, StringComparison.Ordinal));
+    }
+
     [Theory]
     [MemberData(nameof(Frameworks))]
     public void Should_Depend_On_Extensions_Of_Same_Line_When_Target_Framework_Is_Selected(string framework, string line)
@@ -94,4 +111,8 @@ public sealed class PackageContentTests
 
         Assert.All(versions, x => Assert.StartsWith(line, x, StringComparison.Ordinal));
     }
+
+    /// <summary>Targets of Markdown links and images, of link definitions and of HTML attributes.</summary>
+    [GeneratedRegex("""(?:\]\(\s*<?|^\s*\[[^\]]+\]:\s*<?|(?:href|src)=["'])([^\s)>"']+)""", RegexOptions.Multiline)]
+    private static partial Regex LinkPattern();
 }
