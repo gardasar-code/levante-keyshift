@@ -32,6 +32,8 @@ There is one more limit. For an `https` address `SocketsHttpHandler` always adds
 ## Consequences and revisit condition
 
 > 23 December 2026: work on point 2 started at the owner's request ([#59](https://github.com/gardasar-code/levante-keyshift/issues/59), [#60](https://github.com/gardasar-code/levante-keyshift/issues/60)). The package is in the repository and is not released: point 4 still applies.
+>
+> 24 December 2026: the tests prove point 4 on Linux, Windows and macOS, and the owner decided to release the package as experimental, starting with `0.1.0-preview.5`.
 
 Until point 2 the SDK does not promise post-quantum protection of the connection. With the package, security fixes of one more TLS stack become our responsibility, and the token and the data key pass through its managed buffers.
 

@@ -67,19 +67,12 @@ GitHub Release.
 
 ## Bouncy Castle
 
-От `BouncyCastle.Cryptography` зависит только `Levante.Keyshift.Vault.StrictTls`: лицензия MIT, своих зависимостей нет. Пакет
-**не выпускается** ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.ru.md)): `dotnet pack` создаёт его только с
-`PackStrictTls=true`, а тест пакетов падает, если он появился среди выпускаемых. Посмотреть пакет и его SBOM:
-
-```bash
-PackStrictTls=true dotnet pack src/Keyshift.Vault.StrictTls -c Release -o artifacts/strict-tls
-PackStrictTls=true build/sbom.sh artifacts/strict-tls Keyshift.Vault.StrictTls
-```
+От `BouncyCastle.Cryptography` зависит только экспериментальный `Levante.Keyshift.Vault.StrictTls`: лицензия MIT, своих зависимостей нет.
 
 Как обновить библиотеку:
 
 1. Когда публикуется уязвимость, NuGetAudit останавливает сборку, а на каждую новую версию Dependabot открывает отдельный PR.
-   Исправление TLS, X.509, ML-KEM или X25519 вливается первым; когда пакет будет выпускаться, понадобится и свой выпуск.
+   Исправление TLS, X.509, ML-KEM или X25519 вливается первым, и сразу нужен свой выпуск.
 2. Прочитайте [описание версии](https://www.bouncycastle.org/download/bouncy-castle-c/#release-notes), прежде всего про TLS.
    Берите только стабильные версии.
 3. Измените версию в `Directory.Packages.props` и выполните `dotnet restore`: изменятся и lock-файлы.

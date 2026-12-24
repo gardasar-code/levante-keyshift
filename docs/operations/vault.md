@@ -172,7 +172,7 @@ Then a server without the group is refused with `ProviderUnavailable` before the
 
 #### Requiring the group for one provider
 
-**Experimental and not released:** the package `Levante.Keyshift.Vault.StrictTls` is only in the repository
+**Experimental, since `0.1.0-preview.5`:** the package `Levante.Keyshift.Vault.StrictTls`, in the same version as `Levante.Keyshift.Vault`
 ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md)). It replaces the TLS of one provider with
 `BouncyCastle.Cryptography`. The TLS mode is the last argument of the registration:
 

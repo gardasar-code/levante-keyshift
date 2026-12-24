@@ -171,7 +171,7 @@ Groups = X25519MLKEM768
 
 #### Как потребовать группу для одного провайдера
 
-**Экспериментально и не выпущено:** пакет `Levante.Keyshift.Vault.StrictTls` есть только в репозитории
+**Экспериментально, с версии `0.1.0-preview.5`:** пакет `Levante.Keyshift.Vault.StrictTls` той же версии, что и `Levante.Keyshift.Vault`
 ([ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.ru.md)). Он заменяет TLS одного провайдера на
 `BouncyCastle.Cryptography`. Режим TLS — последний аргумент регистрации:
 

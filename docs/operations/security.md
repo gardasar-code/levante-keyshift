@@ -54,7 +54,7 @@ connection, so it does not open old records of traffic. It becomes a threat when
 
 Hybrid exchange is **supported** where both the platform and the KMS have it, and is then chosen without any setting. It is
 **required** nowhere by default: the SDK neither demands nor checks it, and a fallback to an ordinary group is silent. You can require it on
-Linux for the whole process. The measured platforms and the instructions are in
+Linux for the whole process, or for one provider with the experimental package `Levante.Keyshift.Vault.StrictTls`. The measured platforms and the instructions are in
 [Vault and OpenBao setup](vault.md#post-quantum-key-exchange).
 
 Hybrid exchange does not change certificate signatures, and the SDK has no setting for them. Keep the token lifetime short.
