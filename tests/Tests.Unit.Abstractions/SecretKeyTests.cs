@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Levante.Keyshift.Tests.Unit.Abstractions;
 
 public sealed class SecretKeyTests
@@ -46,6 +48,35 @@ public sealed class SecretKeyTests
         using var second = SecretKey.Generate();
 
         Assert.False(first.DangerousGetBuffer().SequenceEqual(second.DangerousGetBuffer()));
+    }
+
+    /// <summary>A position that stays zero in all keys is not random. For a random byte the chance of that is 2^-256.</summary>
+    [Fact]
+    public void Should_Fill_Every_Byte_When_Key_Is_Generated()
+    {
+        var seen = new byte[SecretKey.Size];
+        for (var i = 0; i < 32; i++)
+        {
+            using var key = SecretKey.Generate();
+            for (var j = 0; j < seen.Length; j++)
+            {
+                seen[j] |= key.DangerousGetBuffer()[j];
+            }
+        }
+
+        Assert.DoesNotContain((byte)0, seen);
+    }
+
+    /// <summary>The garbage collector must not leave a copy of the key behind. Only a new pinned array is in the oldest generation.</summary>
+    [Fact]
+    public void Should_Keep_Key_In_Pinned_Memory_When_Created()
+    {
+        using var key = SecretKey.CreateEmpty();
+
+        Assert.Equal(GC.MaxGeneration, GC.GetGeneration(GetBuffer(key)));
+
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_buffer")]
+        static extern ref byte[] GetBuffer(SecretKey key);
     }
 
     [Fact]
