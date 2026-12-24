@@ -79,6 +79,33 @@ public sealed class RetryAfterTests
         Assert.Single(fixture.Server.Requests);
     }
 
+    /// <summary>Full jitter: a random pause from zero to <c>RetryBaseDelay * 2^retry</c>.</summary>
+    [Fact]
+    public async Task Should_Spread_And_Increase_Pauses_When_Server_Does_Not_Set_Them()
+    {
+        var time = new InstantTimeProvider();
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct,
+            static x => (x.OperationTimeout, x.RetryBaseDelay, x.MaxRetries) = (TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(1), 3),
+            x => x.AddSingleton<TimeProvider>(time));
+        fixture.Server.Override = static context =>
+        {
+            context.Response.StatusCode = 503;
+            return Task.FromResult(true);
+        };
+
+        for (var i = 0; i < 20; i++)
+        {
+            await Assert.ThrowsAsync<KeyProviderException>(() => WrapAsync(fixture, Ct));
+        }
+
+        // A pause shorter than a millisecond creates no timer.
+        Assert.InRange(time.Pauses.Count, 50, 60);
+        Assert.All(time.Pauses, static x => Assert.InRange(x, TimeSpan.Zero, TimeSpan.FromSeconds(4)));
+        Assert.Contains(time.Pauses, static x => x > TimeSpan.FromSeconds(2));
+        Assert.True(time.Pauses.Distinct().Count() > 30);
+    }
+
     private static async Task WrapAsync(TransitFixture fixture, CancellationToken cancellationToken)
     {
         using var key = SecretKey.Generate();
@@ -117,6 +144,23 @@ public sealed class RetryAfterTests
             return Task.FromResult(true);
         };
         return fixture;
+    }
+
+    /// <summary>Real clock on which every pause ends at once. Only the operation deadline is a real timer.</summary>
+    private sealed class InstantTimeProvider : TimeProvider
+    {
+        public List<TimeSpan> Pauses { get; } = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (dueTime == TimeSpan.FromMinutes(1))
+            {
+                return base.CreateTimer(callback, state, dueTime, period);
+            }
+
+            Pauses.Add(dueTime);
+            return base.CreateTimer(callback, state, TimeSpan.Zero, period);
+        }
     }
 
     /// <summary>Controlled clock that reports the timers created on it.</summary>
