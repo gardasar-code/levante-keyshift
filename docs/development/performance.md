@@ -172,7 +172,29 @@ and on macOS (where it is TLS 1.2 with `P-256`).
 - A new connection takes about as long, but allocates 4–6 times more: about 460–480 KiB. It is made rarely: connections live for five minutes.
   This includes the creation of the provider.
 
-There are no thresholds in CI: the spread of its runners is not known yet. Not measured: Windows, Linux on x64, a server over a network.
+### Limits in CI
+
+The `Strict TLS` workflow runs the same load on Linux x64, three passes for each transport and framework, and fails when a limit is
+exceeded. Machines differ in speed, so time and CPU are divided by the result of the usual TLS on the same machine. The spread was
+measured on 24 December 2026 on 12 GitHub runners with four CPU models: 24 values for each kind of load.
+
+| Median of three passes | Against | Worst of 24 values | Limit |
+|---|---|---:|---:|
+| p50 | usual, HTTP/1.1 | 1.12 | 1.25 |
+| p99 | usual, HTTP/1.1 | 1.49 | 2.1 |
+| CPU per write | usual, HTTP/1.1 | 1.43 | 2.0 |
+| p50 | usual, HTTP/2 | 1.00 | 1.25 |
+| p99 | usual, HTTP/2 | 2.92 | 4.0 |
+| CPU per write | usual, HTTP/2 | 2.05 | 2.75 |
+| Allocated per write, pooled connection | — | 10.4 KiB | 11.5 KiB |
+| Allocated per write, new connection | — | 440 KiB | 485 KiB |
+| Open connections, 1, 16 and 64 threads | — | 1, 20, 64 | 2, 24, 64 |
+
+The limits are in `tests/Tests.Benchmarks/tls_limits.py`. They catch a large regression, not a change of a few percent. The worst ratios
+to HTTP/2 are with 64 threads: on these machines with four cores strict TLS has a better p50, but spends up to twice the CPU
+and has a longer tail.
+
+Not measured: Windows, a server over a network.
 
 ## Reproduce
 
@@ -210,6 +232,13 @@ arguments="https://127.0.0.1:$(port vault) $run/vault/app.token $run/ca.crt"
 export DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT=1   # 0 for the usual TLS over HTTP/1.1
 tests/Tests.Benchmarks/passes.sh 3 tls RequireX25519MLKEM768 $arguments
 tests/Tests.Benchmarks/passes.sh 3 tls SystemDefault $arguments
+```
+
+The same comparison as in CI, together with the start and the stop of the stand, and the check of the limits:
+
+```bash
+tests/Tests.Benchmarks/tls-load.sh 3 > tls-load.txt
+python3 tests/Tests.Benchmarks/tls_limits.py tls-load.txt
 ```
 
 Batches, with the same `port` and `run`. The delay is added inside the network of the servers, here 10 ms:

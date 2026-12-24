@@ -210,6 +210,7 @@ Where it is checked, on 24 December 2026, with .NET 10.0.16 and 11.0.1:
 | Ubuntu 24.04, arm64 (CI), OpenSSL 3.0 | The tests pass except those that need OpenSSL 3.5 as the server or a CA added to the system trust |
 | Windows Server 2025, x64 (CI) | The tests pass except OpenSSL as the server and a CA added to the system trust; an internationalised name is checked on .NET 11 only |
 | macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, an OCSP server on the loopback address, a CA added to the system trust, OpenSSL as the server |
+| macOS 15, x64 (CI) | The same as on arm64; an internationalised name is checked on .NET 11 only |
 | Other systems | **Not verified** |
 
 HashiCorp Vault 2.2.2 and OpenBao 2.7.4 accept the connection, also with a client certificate.

@@ -9,8 +9,10 @@ on:
       - .github/workflows/strict-tls.yml
       - global.json
       - Directory.*.props
+      - samples/Samples.AppHost/**
       - src/**
       - tests/Shared/Vault/**
+      - tests/Tests.Benchmarks/**
       - tests/Tests.Unit.StrictTls/**
       - tests/Tests.Unit.Vault/**
   pull_request:
@@ -61,3 +63,29 @@ jobs:
       - run: dotnet test --project tests/Tests.Unit.StrictTls -c Release ${{ matrix.arguments }}
       - if: ${{ matrix.containers }}
         run: tests/Tests.Unit.Vault/tls-groups.sh
+
+  load:
+    name: Strict TLS load limits
+    # The limits were measured on this kind of runner: docs/development/performance.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        # With an explicit shell a failure on the left of a pipe fails the step.
+        shell: bash
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer computes the version from tags: the full history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 run.
+          dotnet-version: 10.0.x
+      - run: dotnet build tests/Tests.Benchmarks -c Release
+      - run: tests/Tests.Benchmarks/tls-load.sh 3 | tee tls-load.txt
+      - run: python3 tests/Tests.Benchmarks/tls_limits.py tls-load.txt | tee -a "$GITHUB_STEP_SUMMARY"
