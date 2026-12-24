@@ -184,6 +184,9 @@ body{margin:0;background:var(--ground)}
 .life+.steps+.moment{margin-top:24px}
 .sub code{font:.9em var(--mono)}
 .code .out{padding-top:0;color:var(--soft)}
+/* Without the script there is nothing to draw or to press. The class comes from the head of the page. */
+html:not(.js) :is(.bar,.scene,.marks,.life,.steps,.moment,.state,.say,.hold,.copy,.quick .choice,.three canvas,.end){display:none}
+.page .nojs{margin-top:32px}
 [hidden]{display:none!important}
 @media(max-width:760px){.nav{gap:0 22px;padding-block:10px}
 .three canvas{margin-left:-20px}
