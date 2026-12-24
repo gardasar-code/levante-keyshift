@@ -13,6 +13,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### CI and infrastructure
 
 - **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
+- **CI:** a PR is tested on Windows and macOS only when it changes files that can affect them (#105).
 
 ### Documentation
 
