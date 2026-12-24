@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Documentation
+
+- **Sample:** it installs `0.1.0-preview.4` (#116).
+
 ## [0.1.0-preview.4] - 2026-12-24
 
 ### Changed
