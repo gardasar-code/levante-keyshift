@@ -1,7 +1,7 @@
 name: Release
 
 # A vX.Y.Z or vX.Y.Z-preview.N tag on a main commit releases the packages to nuget.org.
-# A manual run is a dry run: the same checks, build and SBOM without attestation, publishing and a GitHub Release.
+# A manual run is a dry run, on a tag too: the same checks, build and SBOM without attestation, publishing and a GitHub Release.
 on:
   push:
     tags: ["v*"]
@@ -17,7 +17,8 @@ concurrency:
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-  IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+  # The same condition is in the publish job: env is not available in the "if" of a job.
+  IS_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
   gates:
@@ -32,10 +33,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Tag, CHANGELOG and PublicAPI
-        if: env.IS_TAG == 'true'
+        if: env.IS_RELEASE == 'true'
         run: build/release-check.sh "$GITHUB_REF_NAME" origin/main
       - name: Dry run
-        if: env.IS_TAG != 'true'
+        if: env.IS_RELEASE != 'true'
         run: echo "Dry run from $GITHUB_REF_NAME, tag checks are skipped."
 
   build:
@@ -63,7 +64,7 @@ jobs:
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
       - name: Package version matches the tag
-        if: env.IS_TAG == 'true'
+        if: env.IS_RELEASE == 'true'
         run: |
           version="${GITHUB_REF_NAME#v}"
           for project in src/*/*.csproj; do
@@ -76,7 +77,7 @@ jobs:
         run: build/sbom.sh artifacts
       - name: Provenance attestation
         id: provenance
-        if: env.IS_TAG == 'true'
+        if: env.IS_RELEASE == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -84,7 +85,7 @@ jobs:
             artifacts/*.snupkg
       # One bundle covers all packages. OpenSSF Scorecard finds provenance by the .intoto.jsonl extension.
       - name: Provenance file for the GitHub Release
-        if: env.IS_TAG == 'true'
+        if: env.IS_RELEASE == 'true'
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: cp "$BUNDLE" "artifacts/Levante.Keyshift.${GITHUB_REF_NAME#v}.intoto.jsonl"
@@ -117,7 +118,7 @@ jobs:
   publish:
     name: Publish to nuget.org
     needs: [build, integration]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # No approval step: the tag starts the publication. The nuget environment accepts only v* tags.
