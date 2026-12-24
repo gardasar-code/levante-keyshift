@@ -1,0 +1,31 @@
+name: Rerun macOS tests
+
+# GitHub cancels a job that got no runner in about 15 minutes. macOS runners are often busy, and their check is required.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+# Permissions are granted only per job and kept to the minimum.
+permissions: {}
+
+jobs:
+  rerun:
+    name: Rerun without a runner
+    if: ${{ github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      # The script of the default branch: code of a pull request never runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: build/rerun-macos.sh "$RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
