@@ -18,12 +18,13 @@ internal sealed class TestKeyshift : IDisposable
     {
         KmsA = new RecordingProvider(InnerA);
         KmsB = new RecordingProvider(new KeyWrapPaddedProvider("kms-b").AddKey(Key));
-        var services = new ServiceCollection();
-        services.AddSingleton<IKeyWrappingProvider>(KmsA);
-        services.AddSingleton<IKeyWrappingProvider>(KmsB);
-        services.AddKeyshift(configure ?? WriteToA);
-        configureServices?.Invoke(services);
-        _services = services.BuildServiceProvider();
+        _services = CreateServices(
+            [KmsA, KmsB],
+            x =>
+            {
+                x.AddKeyshift(configure ?? WriteToA);
+                configureServices?.Invoke(x);
+            });
     }
 
     public static EncryptionContext Context { get; } = EncryptionContext.Create(Tenant, Purpose, "obj-ñ-42");
@@ -37,6 +38,19 @@ internal sealed class TestKeyshift : IDisposable
     public IEnvelopeEncryptor Encryptor => _services.GetRequiredService<IEnvelopeEncryptor>();
 
     public IEnvelopeMigrator Migrator => _services.GetRequiredService<IEnvelopeMigrator>();
+
+    /// <summary>Container with the given KMSs. The caller registers the core and disposes the result.</summary>
+    public static ServiceProvider CreateServices(IEnumerable<IKeyWrappingProvider> providers, Action<IServiceCollection> configure)
+    {
+        var services = new ServiceCollection();
+        foreach (var provider in providers)
+        {
+            services.AddSingleton(provider);
+        }
+
+        configure(services);
+        return services.BuildServiceProvider();
+    }
 
     public static void WriteToA(KeyshiftOptions options) => options.Policies.Add(CreatePolicy("kms-a"));
 

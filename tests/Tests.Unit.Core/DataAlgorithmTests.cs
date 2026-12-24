@@ -272,11 +272,7 @@ public sealed class DataAlgorithmTests : IDisposable
     private Sdk Create(params (string ProviderId, int AlgorithmId)[] routes)
     {
         var policy = CreateOptions(routes).Policies[0];
-        var services = new ServiceCollection()
-            .AddSingleton<IKeyWrappingProvider>(_a)
-            .AddSingleton<IKeyWrappingProvider>(_b)
-            .AddKeyshift(x => x.Policies.Add(policy))
-            .BuildServiceProvider();
+        var services = TestKeyshift.CreateServices([_a, _b], x => x.AddKeyshift(options => options.Policies.Add(policy)));
         _services.Add(services);
         return new Sdk(services.GetRequiredService<IEnvelopeEncryptor>(), services.GetRequiredService<IEnvelopeMigrator>());
     }
