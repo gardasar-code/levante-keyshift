@@ -43,7 +43,8 @@
    `CompatibilitySuppressions.xml`.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
-GitHub Release.
+GitHub Release, в том числе на теге. Если выпуск по тегу упал по внешней причине, перезапустите упавшие jobs того же прогона:
+`gh run rerun <id прогона> --failed`.
 
 ## Совместимость
 

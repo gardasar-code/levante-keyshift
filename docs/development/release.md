@@ -43,7 +43,8 @@ key versions do not depend on the package version.
    `CompatibilitySuppressions.xml` files.
 
 A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,
-publication or GitHub Release.
+publication or GitHub Release, on a tag too. If the release of a tag failed for an outside reason, rerun the failed jobs of that run:
+`gh run rerun <run id> --failed`.
 
 ## Compatibility
 
