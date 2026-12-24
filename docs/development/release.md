@@ -25,6 +25,8 @@ key versions do not depend on the package version.
 1. A release PR into `main`:
    - the "Unreleased" section in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.ru.md](../../CHANGELOG.ru.md) is closed with a version and date: `## [0.1.0] - 2027-01-15`;
    - for a stable version, the API is moved from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt` in all packages;
+   - `ghcr.io/gitleaks/gitleaks` in [`ci.yml`](../../.github/workflows/ci.yml) is updated to the latest release, the tag together
+     with the digest: Dependabot does not see an image in a `run` command.
 2. After the merge, the owner tags the `main` commit and pushes the tag:
 
    ```bash

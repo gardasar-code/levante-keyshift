@@ -25,6 +25,8 @@
 1. PR выпуска в `main`:
    - раздел «Не выпущено» в [CHANGELOG.md](../../CHANGELOG.md) и [CHANGELOG.ru.md](../../CHANGELOG.ru.md) закрыт версией и датой: `## [0.1.0] - 2027-01-15`;
    - для стабильной версии API перенесён из `PublicAPI.Unshipped.txt` в `PublicAPI.Shipped.txt` всех пакетов;
+   - `ghcr.io/gitleaks/gitleaks` в [`ci.yml`](../../.github/workflows/ci.yml) обновлён до последнего выпуска, тег вместе с
+     digest: образ в команде `run` Dependabot не видит.
 2. После слияния владелец ставит тег на коммит `main` и отправляет его:
 
    ```bash
