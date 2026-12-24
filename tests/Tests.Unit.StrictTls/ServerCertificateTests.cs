@@ -11,7 +11,7 @@ namespace Levante.Keyshift.Tests.Unit.StrictTls;
 /// <summary>The same checks of the server certificate as with the TLS of the platform (<c>TlsTests</c> of the adapter).</summary>
 public sealed class ServerCertificateTests : IDisposable
 {
-    private const string LocalOcspReason = "Not verified on this system: macOS does not ask an OCSP server on the loopback address.";
+    private const string LocalOcspReason = "Not verified on this system: macOS does not ask the OCSP server of a test CA. See PublicSiteTests.";
 
     private readonly TestAuthority _authority = new();
 
