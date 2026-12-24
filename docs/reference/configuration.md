@@ -39,7 +39,7 @@ files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloa
 | `Namespace` | none | The same as `Mount` | `X-Vault-Namespace` header |
 | `TokenFile` | — | Not empty | File containing the token |
 | `TokenRefreshInterval` | 10 s | From 0 | How often the token and client certificate files are checked. After a 403 the token is read immediately |
-| `CaCertificateFile` | none | An existing file | PEM root certificates instead of the system ones |
+| `CaCertificateFile` | none | A PEM file with at least one certificate | PEM root certificates instead of the system ones |
 | `CertificateRevocationMode` | `Online` | `Online`, `Offline`, `NoCheck` | Server certificate revocation check. An unknown status refuses the connection. `NoCheck` is for a CA without CRL and OCSP |
 | `ClientCertificateFile` | none | Only together with the key, only with HTTPS | PEM certificate presented to the server (mTLS), with its intermediates |
 | `ClientCertificateKeyFile` | none | Only together with the certificate | PEM file with its unencrypted private key |
