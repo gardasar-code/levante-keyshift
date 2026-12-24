@@ -193,6 +193,20 @@ public sealed class EnvelopeMigratorTests : IDisposable
         await AssertRejectedAsync(_stand, original);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(EnvelopeFormat.MaxWrappedKeySize + 1)]
+    public async Task Should_Not_Return_Envelope_When_Rotation_Returns_Wrapped_Key_Of_Invalid_Size(int size)
+    {
+        // Without a binding the new wrapped key is not unwrapped, so nothing else would notice the mistake.
+        using var stand = new MigrationStand(ProviderCapabilities.Rewrap);
+        var original = await stand.EncryptAsync(Plaintext, Ct);
+        stand.InnerA.RotateKey(TestKeyshift.Key);
+        stand.KmsA.ChangeWrapped = _ => new byte[size];
+
+        await AssertRejectedAsync(stand, original);
+    }
+
     [Fact]
     public async Task Should_Not_Return_Envelope_When_New_Key_Cannot_Be_Read_By_Migration_Role()
     {
