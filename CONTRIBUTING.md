@@ -24,6 +24,8 @@ dotnet test --project tests/Tests.Package -c Release            # install from a
 - Warnings are errors. Run `dotnet format Levante.Keyshift.slnx` before committing.
 - Dependency versions are set only in `Directory.Packages.props`. The version of the packages themselves is computed
   by MinVer from the tag and is not stored in files. Releasing: [docs/development/release.md](docs/development/release.md).
+- After a change of dependencies run `dotnet restore Levante.Keyshift.slnx` and commit the changed `packages.lock.json` files:
+  CI restores in locked mode and fails when they do not match.
 - A public API change is recorded in `PublicAPI.Unshipped.txt`.
 - Changing Wire v1 or the AAD is forbidden: it needs a new format version and an ADR.
 - A new provider must pass `KeyWrappingProviderContract` from `Levante.Keyshift.Testing`.

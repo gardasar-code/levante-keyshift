@@ -26,6 +26,12 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- Lock files hold the content hash of every package. In CI a lock file that does not match the project fails restore. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
   <!-- A vulnerability in any dependency, transitive ones included, fails restore. -->
   <PropertyGroup>
     <NuGetAudit>true</NuGetAudit>

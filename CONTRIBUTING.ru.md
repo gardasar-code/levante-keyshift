@@ -23,6 +23,8 @@ dotnet test --project tests/Tests.Package -c Release            # установ
 - Предупреждения — ошибки. Перед коммитом выполните `dotnet format Levante.Keyshift.slnx`.
 - Версии зависимостей задаются только в `Directory.Packages.props`. Версию самих пакетов вычисляет MinVer по
   тегу, в файлах её нет. Выпуск — [docs/development/release.ru.md](docs/development/release.ru.md).
+- После изменения зависимостей выполните `dotnet restore Levante.Keyshift.slnx` и закоммитьте изменённые файлы
+  `packages.lock.json`: CI восстанавливает пакеты в режиме locked и падает, если файлы не совпадают с проектами.
 - Изменение публичного API отражается в `PublicAPI.Unshipped.txt`.
 - Изменение Wire v1 или AAD запрещено: нужна новая версия формата и ADR.
 - Новый провайдер обязан проходить `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`.

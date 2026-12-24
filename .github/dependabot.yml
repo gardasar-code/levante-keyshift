@@ -28,6 +28,19 @@ updates:
       tests:
         patterns: [xunit.*, NSubstitute, BenchmarkDotNet, Google.Protobuf, Grpc.Tools, YamlDotNet]
 
+  - package-ecosystem: docker
+    directory: /tests/Tests.Fuzzing
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, supply-chain]
+    commit-message:
+      prefix: build
+    ignore:
+      # The image must match the TFM of Tests.Fuzzing, so only its digest is updated.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
