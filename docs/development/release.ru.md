@@ -37,8 +37,8 @@
 3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты и, если все проверки
    прошли, сразу публикует их. Подтверждения нет, а опубликованную версию нельзя заменить, поэтому до тега сделайте пробный
    выпуск на `main`.
-4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы и SBOM.
-   Версия с суффиксом помечается как pre-release.
+4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы, SBOM и
+   файл происхождения. Версия с суффиксом помечается как pre-release.
 5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
    PR: CI установит пакеты и запустит пример.
 
@@ -61,6 +61,8 @@ GitHub Release.
   [`dotnet-tools.json`](../../dotnet-tools.json). SBOM есть и в артефактах каждого прогона CI.
 - **Аттестация.** `actions/attest-build-provenance` подписывает происхождение `.nupkg` и `.snupkg` через Sigstore.
   Проверка: `gh attestation verify Levante.Keyshift.0.1.0.nupkg --repo gardasar-code/levante-keyshift`.
+  Те же данные приложены к GitHub Release одним файлом на все пакеты: `Levante.Keyshift.<version>.intoto.jsonl`.
+  Чтобы проверить пакет по скачанному файлу, добавьте `--bundle Levante.Keyshift.0.1.0.intoto.jsonl`.
 - **Подпись.** nuget.org ставит repository signature на каждый пакет. Авторской подписи нет.
 
 ## Bouncy Castle

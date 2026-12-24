@@ -38,7 +38,7 @@ key versions do not depend on the package version.
    check passes, publishes them at once. There is no approval step, and a published version cannot be replaced, so do a dry
    run on `main` before the tag.
 4. After publication a GitHub Release is created: the text comes from the section of the English CHANGELOG; the assets are the
-   packages, symbols and SBOM. A version with a suffix is marked as a pre-release.
+   packages, symbols, SBOM and provenance. A version with a suffix is marked as a pre-release.
 5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` is set to the new version in a
    separate PR: CI installs the packages and runs the sample.
 
@@ -61,6 +61,8 @@ publication or GitHub Release.
   [`dotnet-tools.json`](../../dotnet-tools.json). An SBOM is also included in the artifacts of every CI run.
 - **Attestation.** `actions/attest-build-provenance` signs the provenance of `.nupkg` and `.snupkg` via Sigstore.
   Verification: `gh attestation verify Levante.Keyshift.0.1.0.nupkg --repo gardasar-code/levante-keyshift`.
+  The same provenance is attached to the GitHub Release as one file for all packages, `Levante.Keyshift.<version>.intoto.jsonl`.
+  To verify against the downloaded file, add `--bundle Levante.Keyshift.0.1.0.intoto.jsonl`.
 - **Signature.** nuget.org adds a repository signature to every package. There is no author signature.
 
 ## Bouncy Castle
