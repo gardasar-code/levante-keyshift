@@ -213,7 +213,7 @@ public sealed class ClientCertificateTests : IDisposable
             return false;
         };
         var running = WrapAsync(fixture);
-        await received.Task.WaitAsync(Ct);
+        await received.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
 
         Write(_root);
         await WrapAsync(fixture);
@@ -222,6 +222,33 @@ public sealed class ClientCertificateTests : IDisposable
         await running;
         Assert.Equal(2, fixture.Server.ClientCertificates.Count);
         Assert.Equal(2, fixture.Server.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Should_Close_Replaced_Connections_After_Their_Last_Request()
+    {
+        Write(_root);
+        var options = new VaultTransitOptions
+        {
+            // Nothing listens there: a request fails, but not because the connections are disposed.
+            Address = new Uri("https://127.0.0.1:1"),
+            TokenRefreshInterval = TimeSpan.Zero,
+            ClientCertificateFile = CertificateFile,
+            ClientCertificateKeyFile = KeyFile,
+        };
+        using var telemetry = new VaultTelemetry("vault-a", null);
+        using var transport = new TransitTransport(options, telemetry, TimeProvider.System, null);
+        var replaced = transport.Acquire();
+        Write(_root);
+        using var current = transport.Acquire();
+        Assert.NotSame(replaced, current);
+        Task SendAsync() => replaced.Http.SendAsync(new HttpRequestMessage(HttpMethod.Get, options.Address), Ct);
+
+        var error = await Record.ExceptionAsync(SendAsync);
+        Assert.False(error is null or ObjectDisposedException);
+        replaced.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(SendAsync);
     }
 
     [Fact]

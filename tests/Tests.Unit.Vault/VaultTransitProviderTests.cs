@@ -8,6 +8,39 @@ public sealed class VaultTransitProviderTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Should_Send_Header_For_Vault_Agent_And_No_Cookies()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct);
+        fixture.Server.Override = static context =>
+        {
+            context.Response.Headers.SetCookie = "session=1";
+            return Task.FromResult(false);
+        };
+        using var key = SecretKey.Generate();
+
+        await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+        await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+
+        Assert.All(fixture.Server.Requests, static x =>
+        {
+            Assert.Contains("X-Vault-Request", x.Headers);
+            Assert.DoesNotContain("Cookie", x.Headers);
+        });
+    }
+
+    [Fact]
+    public void Should_Zero_Request_With_Data_Key_When_It_Is_Disposed()
+    {
+        var request = TransitJson.CreateEncryptRequest(Enumerable.Repeat((byte)0xAB, 32).ToArray(), default);
+        var buffer = request.Buffer;
+        Assert.True(buffer.AsSpan().ContainsAnyExcept((byte)0));
+
+        request.Dispose();
+
+        Assert.False(buffer.AsSpan().ContainsAnyExcept((byte)0));
+    }
+
+    [Fact]
     [Trait("Acceptance", "T06")]
     public async Task Should_Not_Send_Request_When_Key_Is_Not_Mapped()
     {

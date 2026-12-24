@@ -104,6 +104,19 @@ public sealed class TokenFileTests : IDisposable
         Assert.Equal((KeyshiftErrorCode.ProviderUnavailable, true), (error.Code, error.IsTransient));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20_000)]
+    public void Should_Not_Show_File_Content_When_Token_Is_Rejected(int length)
+    {
+        var content = "marker" + new string('a', length) + (length == 1 ? "\nmarker" : "");
+        var source = new TokenFileSource(Write("token", content), TimeSpan.Zero, TimeProvider.System, _telemetry);
+
+        var error = Assert.Throws<KeyProviderException>(source.GetToken);
+
+        Assert.DoesNotContain("marker", error.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Should_Count_Failed_Reload_Once_Per_Interval_When_File_Is_Missing()
     {

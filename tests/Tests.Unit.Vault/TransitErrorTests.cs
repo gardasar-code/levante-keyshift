@@ -226,11 +226,9 @@ public sealed class TransitErrorTests
     [Fact]
     public async Task Should_Reject_Immediately_When_Queue_Is_Full()
     {
-        await using var fixture = await TransitFixture.StartAsync(Ct, static x =>
-        {
-            x.MaxConcurrency = 1;
-            x.MaxQueueLength = 1;
-        });
+        using var overloads = new VaultMetrics("keyshift.vault.overloads");
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, static x => (x.MaxConcurrency, x.MaxQueueLength) = (1, 1), overloads.Register);
         var release = new TaskCompletionSource();
         var entered = new TaskCompletionSource();
         fixture.Server.Override = async _ =>
@@ -241,13 +239,14 @@ public sealed class TransitErrorTests
         };
 
         var running = WrapAsync(fixture);
-        await entered.Task.WaitAsync(Ct);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
         var queued = WrapAsync(fixture);
         var error = await Assert.ThrowsAsync<KeyshiftOverloadedException>(() => WrapAsync(fixture));
         release.SetResult();
         await Task.WhenAll(running, queued);
 
         Assert.True(error.IsTransient);
+        Assert.Equal(["provider.id=vault-a"], overloads.Measurements);
         Assert.Equal(2, fixture.Server.Requests.Count);
         Assert.NotEmpty(await WrapAsync(fixture));
     }
