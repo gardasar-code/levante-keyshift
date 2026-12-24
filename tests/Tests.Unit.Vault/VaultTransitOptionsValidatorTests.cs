@@ -32,6 +32,8 @@ public sealed class VaultTransitOptionsValidatorTests
         { "LKS5408", static x => x.MaxRetries = 11 },
         { "LKS5409", static x => x.Keys.Clear() },
         { "LKS5410", static x => x.Keys[0].KeyId = "Bad_Id" },
+        { "LKS5410", static x => x.Keys[0].KeyId = null! },
+        { "LKS5411", static x => x.Keys[0].TransitKeyName = null! },
         { "LKS5411", static x => x.Keys[0].TransitKeyName = "a/b" },
         { "LKS5411", static x => x.Keys[0].TransitKeyName = "a..b" },
         { "LKS5411", static x => x.Keys[0].TransitKeyName = "a%2Fb" },
@@ -50,6 +52,26 @@ public sealed class VaultTransitOptionsValidatorTests
 
         Assert.Contains(errors, x => x.StartsWith(code, StringComparison.Ordinal));
         Assert.DoesNotContain("secret", string.Join(' ', errors), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a certificate")]
+    [InlineData("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----")]
+    public void Should_Report_Error_When_Ca_File_Has_No_Certificate(string content)
+    {
+        var options = CreateValid();
+        options.CaCertificateFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(options.CaCertificateFile, content);
+
+            Assert.StartsWith("LKS5406", Assert.Single(VaultTransitOptionsValidator.Validate(options)), StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(options.CaCertificateFile);
+        }
     }
 
     [Fact]

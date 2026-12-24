@@ -62,7 +62,7 @@ internal sealed class PolicySnapshot
             CheckPolicy(source, path, failures);
             var write = CreateRoute(source.Write, $"{path}.Write", registry, failures);
             if (source.Write is { } target
-                && options.Providers.TryGetValue(target.ProviderId, out var mode)
+                && options.Providers.TryGetValue(target.ProviderId ?? "", out var mode)
                 && mode.Mode == ProviderMode.ReadOnly)
             {
                 failures.Add($"LKS5206: {path}.Write points to a provider in ReadOnly mode.");
@@ -176,7 +176,7 @@ internal sealed class PolicySnapshot
         }
 
         var before = failures.Count;
-        if (!registry.TryGetValue(route.ProviderId, out var provider))
+        if (!registry.TryGetValue(route.ProviderId ?? "", out var provider))
         {
             failures.Add($"LKS5214: {path}.ProviderId is not registered.");
         }

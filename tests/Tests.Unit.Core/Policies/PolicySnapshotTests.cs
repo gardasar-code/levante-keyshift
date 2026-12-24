@@ -21,6 +21,8 @@ public sealed class PolicySnapshotTests
         { "LKS5208", static x => x.Policies[0].Purpose = "" },
         { "LKS5208", static x => x.Policies[0].Purpose = "\uD800" },
         { "LKS5209", static x => x.Policies[0].MaxPlaintextSize = -1 },
+        { "LKS5214", static x => x.Policies[0].Write!.ProviderId = null! },
+        { "LKS5215", static x => x.Policies[0].Write!.KeyId = null! },
         { "LKS5209", static x => x.Policies[0].MaxPlaintextSize = EnvelopeFormat.MaxPlaintextSize + 1 },
         { "LKS5210", static x => x.Policies[0].Tenants.Mode = (TenantMode)7 },
         { "LKS5211", static x => x.Policies[0].Tenants.Mode = TenantMode.List },

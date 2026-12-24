@@ -21,10 +21,12 @@ internal sealed class KeyRoute(IKeyWrappingProvider provider, string keyId, int 
 
     private readonly ResolvedRoute? _fixed = IsTemplate(keyId) ? null : new ResolvedRoute(provider, keyId, algorithmId);
 
-    public static bool IsTemplate(string keyId) => keyId.Contains(TenantMarker, StringComparison.Ordinal);
+    /// <remarks>The name is checked after this call, and a null in a JSON file gets here in spite of the declared type.</remarks>
+    public static bool IsTemplate(string? keyId) => keyId?.Contains(TenantMarker, StringComparison.Ordinal) == true;
 
-    public static string Substitute(string keyId, Guid tenantId) =>
-        keyId.Replace(TenantMarker, tenantId.ToString("N"), StringComparison.Ordinal);
+    /// <inheritdoc cref="IsTemplate"/>
+    public static string Substitute(string? keyId, Guid tenantId) =>
+        keyId?.Replace(TenantMarker, tenantId.ToString("N"), StringComparison.Ordinal) ?? "";
 
     public ResolvedRoute Resolve(Guid tenantId) =>
         _fixed ?? new ResolvedRoute(provider, Substitute(keyId, tenantId), algorithmId);

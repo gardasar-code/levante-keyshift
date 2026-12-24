@@ -36,8 +36,8 @@ internal static partial class VaultTransitOptionsValidator
             "LKS5404: Namespace contains invalid characters.");
         Check(!string.IsNullOrWhiteSpace(options.TokenFile), "LKS5405: TokenFile is not set.");
         Check(
-            options.CaCertificateFile is null || File.Exists(options.CaCertificateFile),
-            "LKS5406: CaCertificateFile was not found.");
+            options.CaCertificateFile is null || IsCaCertificateValid(options.CaCertificateFile),
+            "LKS5406: CaCertificateFile was not found or contains no PEM certificates.");
         Check(
             options.CertificateRevocationMode is X509RevocationMode.Online or X509RevocationMode.Offline or X509RevocationMode.NoCheck,
             "LKS5416: CertificateRevocationMode is unknown.");
@@ -64,23 +64,25 @@ internal static partial class VaultTransitOptionsValidator
 
         for (var index = 0; index < options.Keys.Count; index++)
         {
-            var key = options.Keys[index];
+            // A null in a JSON file gets here in spite of the declared type.
+            var keyId = options.Keys[index].KeyId ?? "";
+            var keyName = options.Keys[index].TransitKeyName ?? "";
             Check(
-                KeyIdPattern().IsMatch(Substitute(key.KeyId)) && CountMarkers(key.KeyId) <= 1,
+                KeyIdPattern().IsMatch(Substitute(keyId)) && CountMarkers(keyId) <= 1,
                 $"LKS5410: Keys[{index}].KeyId does not match [a-z][a-z0-9-]{{0,62}}.");
             Check(
-                KeyNamePattern().IsMatch(Substitute(key.TransitKeyName)) && !key.TransitKeyName.Contains("..", StringComparison.Ordinal),
+                KeyNamePattern().IsMatch(Substitute(keyName)) && !keyName.Contains("..", StringComparison.Ordinal),
                 $"LKS5411: Keys[{index}].TransitKeyName contains invalid characters.");
             Check(
-                CountMarkers(key.KeyId) == CountMarkers(key.TransitKeyName),
+                CountMarkers(keyId) == CountMarkers(keyName),
                 $"LKS5412: Keys[{index}]: {{tenant}} must be in both names or in neither.");
 
             // Identical names are reported once, by LKS5413.
             for (var other = 0; other < index; other++)
             {
-                var otherKeyId = options.Keys[other].KeyId;
+                var otherKeyId = options.Keys[other].KeyId ?? "";
                 Check(
-                    string.Equals(key.KeyId, otherKeyId, StringComparison.Ordinal) || !TransitKeyMap.Overlaps(key.KeyId, otherKeyId),
+                    string.Equals(keyId, otherKeyId, StringComparison.Ordinal) || !TransitKeyMap.Overlaps(keyId, otherKeyId),
                     $"LKS5420: Keys[{other}] and Keys[{index}]: the KeyId templates can match the same name.");
             }
         }
@@ -89,6 +91,28 @@ internal static partial class VaultTransitOptionsValidator
             options.Keys.Select(static x => x.KeyId).Distinct(StringComparer.Ordinal).Count() == options.Keys.Count,
             "LKS5413: Keys contains duplicate KeyId values.");
         return errors;
+    }
+
+    private static bool IsCaCertificateValid(string file)
+    {
+        var certificates = new X509Certificate2Collection();
+        try
+        {
+            certificates.ImportFromPemFile(file);
+            return certificates.Count > 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or CryptographicException or ArgumentException)
+        {
+            return false;
+        }
+        finally
+        {
+            foreach (var certificate in certificates)
+            {
+                certificate.Dispose();
+            }
+        }
     }
 
     private static bool IsClientCertificateValid(VaultTransitOptions options)
