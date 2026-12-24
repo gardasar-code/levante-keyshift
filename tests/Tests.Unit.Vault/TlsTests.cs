@@ -105,6 +105,7 @@ public sealed class TlsTests : IDisposable
             await File.WriteAllTextAsync(path, authority.Pem, Ct);
         }
 
+        using var retries = new VaultMetrics("keyshift.vault.retries");
         await using var fixture = await TransitFixture.StartAsync(
             Ct,
             x =>
@@ -113,10 +114,12 @@ public sealed class TlsTests : IDisposable
                 x.CaCertificateFile = path;
                 x.CertificateRevocationMode = mode ?? x.CertificateRevocationMode;
             },
-            server: server);
+            retries.Register,
+            server);
         using var key = SecretKey.Generate();
         var error = await Record.ExceptionAsync(() => fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct));
         Assert.Equal(error is null ? 1 : 0, server.Requests.Count);
+        Assert.Empty(retries.Measurements);
         return error;
     }
 }

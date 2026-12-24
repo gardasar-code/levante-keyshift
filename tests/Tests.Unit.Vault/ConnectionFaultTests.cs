@@ -1,0 +1,162 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
+using Levante.Keyshift.Tests.Shared.Vault;
+using Levante.Keyshift.Vault;
+
+namespace Levante.Keyshift.Tests.Unit.Vault;
+
+/// <summary>Broken connections: one of them must not stop the provider.</summary>
+[Trait("Acceptance", "T08")]
+public sealed class ConnectionFaultTests : IDisposable
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("keyshift-");
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static TheoryData<Exception, bool> Failures => new()
+    {
+        { new HttpRequestException(HttpRequestError.ConnectionError), true },
+        { new HttpRequestException(HttpRequestError.NameResolutionError), true },
+        { new HttpRequestException(HttpRequestError.ResponseEnded), true },
+        { new HttpRequestException(HttpRequestError.HttpProtocolError), true },
+        { new HttpIOException(HttpRequestError.ResponseEnded), true },
+        { new HttpRequestException("", new IOException("", new SocketException())), true },
+        { new IOException("", new SocketException()), true },
+        { new HttpRequestException(HttpRequestError.SecureConnectionError, "", new AuthenticationException()), false },
+        { new HttpRequestException(HttpRequestError.ConfigurationLimitExceeded), false },
+        { new HttpIOException(HttpRequestError.InvalidResponse), false },
+        { new IOException(), false },
+    };
+
+    public void Dispose() => _directory.Delete(recursive: true);
+
+    [Fact]
+    public async Task Should_Open_New_Connection_When_Shared_One_Goes_Silent()
+    {
+        var protocols = new List<string>();
+        await using var stand = await StartAsync(TimeSpan.FromSeconds(1));
+        stand.Fixture.Server.Override = context =>
+        {
+            protocols.Add(context.Request.Protocol);
+            return Task.FromResult(false);
+        };
+        await WrapAsync(stand.Fixture);
+        Assert.Equal(["HTTP/2"], protocols);
+
+        stand.Proxy.Break(ConnectionFault.Silent);
+        var clock = Stopwatch.StartNew();
+        Exception? error;
+        do
+        {
+            error = await Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
+        }
+        while (error is KeyProviderException { IsTransient: true } && clock.Elapsed < TimeSpan.FromSeconds(20));
+
+        Assert.Null(error);
+        Assert.Equal(2, stand.Proxy.Accepted);
+    }
+
+    [Fact]
+    public async Task Should_Serve_Other_Operations_When_One_Handshake_Is_Never_Answered()
+    {
+        await using var stand = await StartAsync(TimeSpan.FromSeconds(3), ConnectionFault.Silent);
+
+        var first = Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
+        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+        await WrapAsync(stand.Fixture);
+
+        Assert.Equal(KeyshiftErrorCode.ProviderTimeout, Assert.IsType<KeyProviderException>(await first).Code);
+        Assert.Equal(2, stand.Proxy.Accepted);
+    }
+
+    [Theory]
+    [InlineData(ConnectionFault.ResetRequest, false)]
+    [InlineData(ConnectionFault.ResetRequest, true)]
+    [InlineData(ConnectionFault.ResetResponse, false)]
+    [InlineData(ConnectionFault.ResetResponse, true)]
+    public async Task Should_Retry_When_Connection_Is_Reset(object fault, bool isReused)
+    {
+        using var retries = new VaultMetrics("keyshift.vault.retries");
+        var server = (await FakeTransitServer.StartAsync(Ct)).AddKey(TransitFixture.KeyName);
+        using var proxy = new FaultyProxy(server.Address.Port, isReused ? ConnectionFault.None : (ConnectionFault)fault);
+        await using var fixture = await TransitFixture.StartAsync(
+            Ct, x => x.Address = new Uri($"http://127.0.0.1:{proxy.Port}"), retries.Register, server);
+        if (isReused)
+        {
+            await WrapAsync(fixture);
+            proxy.Break((ConnectionFault)fault);
+        }
+
+        await WrapAsync(fixture);
+
+        Assert.Equal(["operation=encrypt provider.id=vault-a reason=backoff"], retries.Measurements);
+        Assert.Equal(2, proxy.Accepted);
+    }
+
+    [Theory]
+    [MemberData(nameof(Failures), DisableDiscoveryEnumeration = true)]
+    public void Should_Tell_Connection_Failure_From_Refusal(Exception exception, bool isConnectionFailure) =>
+        Assert.Equal(isConnectionFailure, TransitClient.IsConnectionFailure(exception));
+
+    [Fact]
+    public async Task Should_Finish_Operation_When_Provider_Is_Disposed_During_It()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct);
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        fixture.Server.Override = async _ =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return false;
+        };
+        var running = WrapAsync(fixture);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        ((IDisposable)fixture.Provider).Dispose();
+        release.SetResult();
+
+        await running;
+    }
+
+    private async Task<Stand> StartAsync(TimeSpan timeout, ConnectionFault firstFault = ConnectionFault.None)
+    {
+        using var authority = new TestAuthority();
+        var certificate = authority.Issue(IPAddress.Loopback);
+        var ca = Path.Combine(_directory.FullName, "ca.crt");
+        await File.WriteAllTextAsync(ca, authority.Pem, Ct);
+        var server = (await FakeTransitServer.StartAsync(Ct, certificate)).AddKey(TransitFixture.KeyName);
+        var proxy = new FaultyProxy(server.Address.Port, firstFault);
+        var fixture = await TransitFixture.StartAsync(
+            Ct,
+            x =>
+            {
+                x.Address = new Uri($"https://127.0.0.1:{proxy.Port}");
+                x.AllowInsecureHttp = false;
+                x.CaCertificateFile = ca;
+                x.CertificateRevocationMode = X509RevocationMode.NoCheck;
+                x.OperationTimeout = timeout;
+            },
+            server: server);
+        return new Stand(fixture, proxy, certificate);
+    }
+
+    private static async Task WrapAsync(TransitFixture fixture)
+    {
+        using var key = SecretKey.Generate();
+        await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+    }
+
+    private sealed record Stand(TransitFixture Fixture, FaultyProxy Proxy, X509Certificate2 Certificate) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            Proxy.Dispose();
+            await Fixture.DisposeAsync();
+            Certificate.Dispose();
+        }
+    }
+}
