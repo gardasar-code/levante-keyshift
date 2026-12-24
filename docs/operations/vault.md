@@ -202,13 +202,15 @@ certificate and replacement of its files. The differences:
 - **One more TLS implementation.** Its updates are separate from the updates of the system. The token and the data key also pass
   through its memory, which is not cleared.
 
-Where it is checked, on 23 December 2026, with .NET 10.0.16 and 11.0.1:
+Where it is checked, on 24 December 2026, with .NET 10.0.16 and 11.0.1:
 
 | Platform | Result |
 |---|---|
-| Ubuntu 26.04 in a container, x64 (CI) and arm64, OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
-| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, a CA added to the system trust, OpenSSL as the server |
-| Windows; Linux with an older OpenSSL | **Not verified.** The tests are part of CI on Windows, Linux and macOS, a platform is supported only after they pass there |
+| Ubuntu 26.04 in a container, x64 and arm64 (CI), OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
+| Ubuntu 24.04, arm64 (CI), OpenSSL 3.0 | The tests pass except those that need OpenSSL 3.5 as the server or a CA added to the system trust |
+| Windows Server 2025, x64 (CI) | The tests pass except OpenSSL as the server and a CA added to the system trust; an internationalised name is checked on .NET 11 only |
+| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, an OCSP server on the loopback address, a CA added to the system trust, OpenSSL as the server |
+| Other systems | **Not verified** |
 
 HashiCorp Vault 2.2.2 and OpenBao 2.7.4 accept the connection, also with a client certificate.
 
