@@ -10,6 +10,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.1.0-preview.5] - 2026-12-24
+
 ### Added
 
 - **Strict TLS, experimental:** the package `Levante.Keyshift.Vault.StrictTls` is released. It requires the hybrid group
