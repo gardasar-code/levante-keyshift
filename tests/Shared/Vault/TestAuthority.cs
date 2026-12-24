@@ -30,6 +30,9 @@ internal sealed class TestAuthority : IDisposable
 
     public string Thumbprint => _certificate.Thumbprint;
 
+    /// <summary>PKCS #8, for a server that signs the revocation status itself.</summary>
+    public byte[] PrivateKey => _key.ExportPkcs8PrivateKey();
+
     public TestAuthority IssueIntermediate()
     {
         var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -50,10 +53,12 @@ internal sealed class TestAuthority : IDisposable
         string usage = ServerUsage,
         bool isRsa = false,
         bool isExpired = false,
-        X509KeyUsageFlags? keyUsage = null)
+        X509KeyUsageFlags? keyUsage = null,
+        string? ocsp = null,
+        int ecKeySize = 256)
     {
         var now = DateTimeOffset.UtcNow;
-        using AsymmetricAlgorithm key = isRsa ? RSA.Create(2048) : ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using AsymmetricAlgorithm key = isRsa ? RSA.Create(2048) : ECDsa.Create(GetCurve(ecKeySize));
         var request = key is RSA rsa
             ? new CertificateRequest("CN=keyshift-test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
             : new CertificateRequest("CN=keyshift-test", (ECDsa)key, HashAlgorithmName.SHA256);
@@ -86,9 +91,10 @@ internal sealed class TestAuthority : IDisposable
             request.CertificateExtensions.Add(CertificateRevocationListBuilder.BuildCrlDistributionPointExtension([crl]));
         }
 
-        if (issuerUrl is not null)
+        if (issuerUrl is not null || ocsp is not null)
         {
-            request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension(null, [issuerUrl]));
+            request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension(
+                ocsp is null ? null : [ocsp], issuerUrl is null ? null : [issuerUrl]));
         }
 
         using var issued = request.Create(
@@ -121,6 +127,14 @@ internal sealed class TestAuthority : IDisposable
         _certificate.Dispose();
         _key.Dispose();
     }
+
+    private static ECCurve GetCurve(int keySize) => keySize switch
+    {
+        256 => ECCurve.NamedCurves.nistP256,
+        384 => ECCurve.NamedCurves.nistP384,
+        521 => ECCurve.NamedCurves.nistP521,
+        _ => throw new ArgumentOutOfRangeException(nameof(keySize)),
+    };
 
     private static CertificateRequest CreateRequest(ECDsa key)
     {

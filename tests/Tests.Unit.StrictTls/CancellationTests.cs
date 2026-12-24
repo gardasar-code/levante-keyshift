@@ -73,7 +73,7 @@ public sealed class CancellationTests
     [InlineData(true)]
     public async Task Should_Close_Socket_When_Operation_Ends_During_Revocation_Check(bool isTimeout)
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "Not verified on this system: the test needs the CRL download of .NET on Linux.");
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "Not verified on this system: macOS does not read CRLs.");
         await using var crl = RawServer.Start();
         await using var stand = await StrictStand.StartAsync(
             Ct,

@@ -1,13 +1,18 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Levante.Keyshift.Tests.Shared.Vault;
 using Levante.Keyshift.Vault;
+using Org.BouncyCastle.Tls;
 
 namespace Levante.Keyshift.Tests.Unit.StrictTls;
 
 /// <summary>The same checks of the server certificate as with the TLS of the platform (<c>TlsTests</c> of the adapter).</summary>
 public sealed class ServerCertificateTests : IDisposable
 {
+    private const string LocalOcspReason = "Not verified on this system: macOS does not ask an OCSP server on the loopback address.";
+
     private readonly TestAuthority _authority = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -23,6 +28,44 @@ public sealed class ServerCertificateTests : IDisposable
     public async Task Should_Connect_When_Certificate_Is_Issued_By_Configured_Ca(bool isRsa, X509KeyUsageFlags? keyUsage)
     {
         await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, isRsa: isRsa, keyUsage: keyUsage), NoCheck);
+    }
+
+    [Theory]
+    [InlineData(384)]
+    [InlineData(521)]
+    public async Task Should_Connect_When_Key_Is_On_Larger_Curve(int ecKeySize)
+    {
+        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, ecKeySize: ecKeySize), NoCheck);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("::1")]
+    [InlineData("bücher.localhost")]
+    public async Task Should_Connect_When_Address_Is(string host)
+    {
+        var isIp = IPAddress.TryParse(host, out var ip);
+        if (!isIp)
+        {
+            await SkipUnlessResolvedAsync("xn--bcher-kva.localhost");
+        }
+
+        await using var transit = (await FakeTransitServer.StartAsync(Ct)).AddKey(TransitFixture.KeyName);
+        var certificate = isIp ? _authority.IssuePem(ip) : _authority.IssuePem(host: "xn--bcher-kva.localhost");
+        await using var tls = BouncyCastleServer.Start(transit.Address, certificate, address: ip);
+        var address = new UriBuilder("https", host, tls.Port).Uri;
+        await using var fixture = await StrictStand.StartFixtureAsync(address, Ct, _authority.Pem, NoCheck);
+
+        await StrictStand.WrapAsync(fixture.Provider, Ct);
+
+        Assert.Single(transit.Requests);
+        // The name goes to SNI in ASCII, and RFC 6066 does not allow an IP address there.
+        var hello = Assert.Single(tls.ClientHellos);
+        Assert.Equal(!isIp, hello.TryGetValue(ExtensionType.server_name, out var name));
+        if (!isIp)
+        {
+            Assert.EndsWith("xn--bcher-kva.localhost", Encoding.ASCII.GetString(name!), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -101,6 +144,28 @@ public sealed class ServerCertificateTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Connect_By_Default_When_Ocsp_Answers_That_Certificate_Is_Good()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), LocalOcspReason);
+        await using var ocsp = await OcspServer.StartAsync(_authority, isRevoked: false, Ct);
+
+        await AssertConnectedAsync(_authority.IssuePem(IPAddress.Loopback, ocsp: ocsp.Url), Online);
+
+        Assert.NotEqual(0, ocsp.Requests);
+    }
+
+    [Fact]
+    public async Task Should_Refuse_By_Default_When_Ocsp_Answers_That_Certificate_Is_Revoked()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), LocalOcspReason);
+        await using var ocsp = await OcspServer.StartAsync(_authority, isRevoked: true, Ct);
+
+        await AssertRefusedAsync(_authority.IssuePem(IPAddress.Loopback, ocsp: ocsp.Url), Online);
+
+        Assert.NotEqual(0, ocsp.Requests);
+    }
+
+    [Fact]
     public async Task Should_Refuse_By_Default_When_Ca_Does_Not_Publish_Revocation_Status()
     {
         await AssertRefusedAsync(_authority.IssuePem(IPAddress.Loopback), Online);
@@ -129,6 +194,18 @@ public sealed class ServerCertificateTests : IDisposable
             x => x.CertificateRevocationMode = mode);
 
         Assert.Empty(web.Requests);
+    }
+
+    private static async Task SkipUnlessResolvedAsync(string host)
+    {
+        try
+        {
+            await Dns.GetHostAddressesAsync(host, Ct);
+        }
+        catch (SocketException)
+        {
+            Assert.Skip($"Not verified on this system: it does not resolve {host}.");
+        }
     }
 
     private static void NoCheck(VaultTransitOptions options) => options.CertificateRevocationMode = X509RevocationMode.NoCheck;
