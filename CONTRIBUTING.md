@@ -56,6 +56,9 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
 - `build/check-scope.sh` picks the checks by the changed files. The website, the changelog and the issue and PR templates skip
   the code checks. Documentation, samples and workflows other than `ci.yml` are checked on Ubuntu only. Everything else is also
   tested on Windows and macOS.
+- GitHub often has no free macOS runner and cancels the required `Fast tests (macos-latest)` after about 15 minutes in the queue.
+  The workflow `Rerun macOS tests` starts them again, up to three times. After that start them by hand:
+  `gh run rerun <run id> --failed`.
 - Changes reach `main` only through a PR. All required CI checks, CodeQL included, must pass, the branch must be up to date with `main`, and
   PR conversations must be resolved. Direct push, force push and deleting `main` are forbidden for everyone, the
   administrator included.
