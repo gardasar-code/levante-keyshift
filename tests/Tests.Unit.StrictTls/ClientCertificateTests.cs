@@ -1,6 +1,12 @@
+using System.Net.Security;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Levante.Keyshift.Tests.Shared.Vault;
 using Levante.Keyshift.Vault;
+using Levante.Keyshift.Vault.StrictTls;
+using Org.BouncyCastle.Tls;
+using Org.BouncyCastle.Tls.Crypto.Impl.BC;
+using CertificateRequest = Org.BouncyCastle.Tls.CertificateRequest;
 
 namespace Levante.Keyshift.Tests.Unit.StrictTls;
 
@@ -77,6 +83,40 @@ public sealed class ClientCertificateTests : IDisposable
         Assert.Equal(3, stand.Transit.Requests.Count);
         await StrictStand.WaitAsync(() => stand.Tls.OpenConnections == 1, Ct);
     }
+
+    [Theory]
+    [InlineData(SignatureScheme.rsa_pss_rsae_sha256, "SHA256")]
+    [InlineData(SignatureScheme.rsa_pss_rsae_sha384, "SHA384")]
+    [InlineData(SignatureScheme.rsa_pss_rsae_sha512, "SHA512")]
+    public void Should_Sign_With_Hash_Of_Accepted_Scheme_When_Key_Is_Rsa(int scheme, string hash)
+    {
+        using var certificate = _authority.IssuePem(usage: TestAuthority.ClientUsage, isRsa: true).Load();
+        using var key = certificate.GetRSAPublicKey()!;
+        var name = new HashAlgorithmName(hash);
+        var digest = CryptographicOperations.HashData(name, "handshake"u8);
+
+        var signer = CreateSigner(certificate, scheme);
+
+        Assert.Equal(scheme, SignatureScheme.From(signer.SignatureAndHashAlgorithm));
+        Assert.True(key.VerifyHash(digest, signer.GenerateRawSignature(digest), name, RSASignaturePadding.Pss));
+    }
+
+    [Fact]
+    public void Should_Refuse_When_Server_Does_Not_Accept_Algorithm_Of_Key()
+    {
+        using var certificate = _authority.IssuePem(usage: TestAuthority.ClientUsage, isRsa: true).Load();
+
+        var alert = Assert.Throws<TlsFatalAlert>(() => CreateSigner(certificate, SignatureScheme.ecdsa_secp256r1_sha256));
+
+        Assert.Equal(AlertDescription.handshake_failure, alert.AlertDescription);
+    }
+
+    /// <param name="certificate">Certificate with a private key.</param>
+    /// <param name="scheme">The only signature scheme that the server accepts.</param>
+    private static ClientSigner CreateSigner(X509Certificate2 certificate, int scheme) => ClientSigner.Create(
+        new BcTlsCrypto(),
+        SslStreamCertificateContext.Create(certificate, additionalCertificates: null, offline: true),
+        new CertificateRequest([], [SignatureScheme.GetSignatureAndHashAlgorithm(scheme)], null, null));
 
     private async Task<StrictStand> StartAsync(Action<VaultTransitOptions>? configure = null) => await StrictStand.StartAsync(
         Ct,
