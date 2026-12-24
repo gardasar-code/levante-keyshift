@@ -9,9 +9,13 @@ dotnet tool restore >/dev/null
 
 for project in src/${2:-*}/*.csproj; do
   id="$(dotnet msbuild "$project" -getProperty:PackageId)"
-  package="$(find "$packages" -maxdepth 1 -name "$id.[0-9]*.nupkg" | head -n 1)"
+  package="$(find "$packages" -maxdepth 1 -name "$id.[0-9]*.nupkg")"
   if [[ -z "$package" ]]; then
     echo "No package $id in $packages" >&2
+    exit 1
+  fi
+  if [[ "$package" == *$'\n'* ]]; then
+    printf 'Several versions of %s, delete the old packages:\n%s\n' "$id" "$package" >&2
     exit 1
   fi
 
