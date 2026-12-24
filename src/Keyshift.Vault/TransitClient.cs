@@ -69,7 +69,7 @@ internal sealed class TransitClient : IDisposable
             try
             {
                 return await SendWithRetriesAsync(
-                    operation, keyName, request, batchSize, startedAt, linked.Token).ConfigureAwait(false);
+                    operation, keyName, request, batchSize, startedAt, cancellationToken, linked.Token).ConfigureAwait(false);
             }
             finally
             {
@@ -152,6 +152,7 @@ internal sealed class TransitClient : IDisposable
         SensitiveBytes request,
         int? batchSize,
         long startedAt,
+        CancellationToken callerToken,
         CancellationToken cancellationToken)
     {
         var isTokenRefreshed = false;
@@ -159,7 +160,7 @@ internal sealed class TransitClient : IDisposable
         {
             var token = _tokens.GetToken();
             var attempt = await SendOnceAsync(
-                operation, keyName, request, batchSize, token, cancellationToken).ConfigureAwait(false);
+                operation, keyName, request, batchSize, token, callerToken, cancellationToken).ConfigureAwait(false);
             if (attempt.Body is not null)
             {
                 VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
@@ -220,10 +221,11 @@ internal sealed class TransitClient : IDisposable
         SensitiveBytes request,
         int? batchSize,
         string token,
+        CancellationToken callerToken,
         CancellationToken cancellationToken)
     {
         var startedAt = _timeProvider.GetTimestamp();
-        var status = "canceled";
+        string? status = null;
         try
         {
             using var message = CreateMessage(operation, keyName, request, token, cancellationToken);
@@ -255,6 +257,7 @@ internal sealed class TransitClient : IDisposable
         }
         finally
         {
+            status ??= callerToken.IsCancellationRequested ? "canceled" : "timeout";
             _telemetry.RecordRequest(operation, status, _timeProvider.GetElapsedTime(startedAt));
         }
     }
