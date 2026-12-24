@@ -61,7 +61,10 @@ public sealed class VaultTransitOptions
     /// <summary>Mapping of logical names to Transit keys. A key outside the list is unavailable.</summary>
     public IList<VaultTransitKeyOptions> Keys { get; } = [];
 
-    /// <summary>Overall operation deadline: the queue, all attempts and the delays between them.</summary>
+    /// <summary>
+    /// Deadline of one Transit operation: the queue, all attempts and the delays between them. Rewrapping a key with
+    /// <see cref="VaultTransitKeyOptions.ContextBinding"/> takes two operations, <c>decrypt</c> and <c>encrypt</c>.
+    /// </summary>
     public TimeSpan OperationTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Number of retries after 429, 502, 503, 504 and a connection failure.</summary>

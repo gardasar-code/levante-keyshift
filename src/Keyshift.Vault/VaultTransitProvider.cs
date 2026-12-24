@@ -64,7 +64,7 @@ internal sealed class VaultTransitProvider
         ArgumentNullException.ThrowIfNull(destination);
         var key = _keys.Get(context.KeyId);
         using var response = await DecryptAsync(key, wrappedKey, context, cancellationToken).ConfigureAwait(false);
-        ImportPlaintext(response, destination);
+        ImportPlaintext(response.Span, TransitJson.ReadPlaintext, destination);
     }
 
     public async Task<RewrapResult> RewrapAsync(
@@ -157,7 +157,7 @@ internal sealed class VaultTransitProvider
             {
                 if (values[i] is { } value)
                 {
-                    ImportPlaintextValue(response.Span[value], items[sent[i]].Destination);
+                    ImportPlaintext(response.Span[value], TransitJson.ReadPlaintextValue, items[sent[i]].Destination);
                 }
                 else
                 {
@@ -193,26 +193,13 @@ internal sealed class VaultTransitProvider
         return state.Request!;
     }
 
-    private static void ImportPlaintext(SensitiveBytes response, SecretKey destination)
+    private static void ImportPlaintext(
+        ReadOnlySpan<byte> source, Action<ReadOnlySpan<byte>, Span<byte>> read, SecretKey destination)
     {
         Span<byte> dataKey = stackalloc byte[TransitJson.DataKeySize];
         try
         {
-            TransitJson.ReadPlaintext(response.Span, dataKey);
-            destination.Import(dataKey);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(dataKey);
-        }
-    }
-
-    private static void ImportPlaintextValue(ReadOnlySpan<byte> value, SecretKey destination)
-    {
-        Span<byte> dataKey = stackalloc byte[TransitJson.DataKeySize];
-        try
-        {
-            TransitJson.ReadPlaintextValue(value, dataKey);
+            read(source, dataKey);
             destination.Import(dataKey);
         }
         finally
