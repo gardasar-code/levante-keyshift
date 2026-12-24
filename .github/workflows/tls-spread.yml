@@ -1,0 +1,37 @@
+# Temporary: measures the spread of the runners. Removed before the merge.
+name: TLS spread
+on:
+  pull_request:
+    paths: [.github/workflows/tls-spread.yml]
+permissions: {}
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+jobs:
+  measure:
+    name: Spread ${{ matrix.machine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - run: lscpu | grep -E 'Model name|^CPU\(s\)'
+      - run: dotnet build tests/Tests.Benchmarks -c Release
+      - run: tests/Tests.Benchmarks/tls-load.sh 3 | tee spread.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spread-${{ matrix.machine }}
+          path: spread.txt
+          retention-days: 7
