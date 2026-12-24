@@ -2,14 +2,15 @@
 
 # Приёмка
 
-Прогон 22 декабря 2026 года: macOS 27.2 (arm64), .NET SDK 11.0.101 (runtime 10.0.16 и 11.0.1), Docker 29.8.2, HashiCorp Vault 2.2.2, OpenBao 2.7.4.
+CI запускает эти наборы при каждом изменении кода, а выпуск повторяет все, кроме мутаций. Серверы — HashiCorp Vault 2.2.2 и
+OpenBao 2.7.4 в контейнерах.
 
-| Набор | Команда | Docker | Результат |
+| Набор | Команда | Docker | Пройден, если |
 |---|---|---|---|
-| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | 298 на `net10.0` и `net11.0`: 297 прошли, 1 пропущен на macOS (чтение CRL) |
-| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | 59 из 59 |
-| Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | 8 из 8 |
-| Мутации | `dotnet stryker` в `tests/Tests.Unit.Core` | Нет | 95 % для формата, криптографии и политик, порог 90 % |
+| Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | Ни один тест не упал на `net10.0` и `net11.0`. Пропущенный тест называет причину: например, macOS не читает CRL |
+| Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | Ни один тест не упал |
+| Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | Ни один тест не упал |
+| Мутации | `dotnet stryker` в `tests/Tests.Unit.Core` | Нет | Не меньше 90 % для формата, криптографии и политик |
 
 Перед проверкой пакетов нужен `dotnet pack`. Один пункт можно запустить так: `-- --filter-trait "Acceptance=T10"`.
 
