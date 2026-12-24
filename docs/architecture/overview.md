@@ -21,6 +21,7 @@ flowchart TB
 ```
 
 The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do not know about each other.
+The optional `Levante.Keyshift.Vault.StrictTls` replaces the TLS of the Transit adapter and depends on it ([ADR-017](decisions/adr-017-strict-hybrid-tls.md)).
 
 ## Write
 

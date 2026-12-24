@@ -10,9 +10,17 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Strict TLS, experimental:** the package `Levante.Keyshift.Vault.StrictTls` is released. It requires the hybrid group
+  `X25519MLKEM768` for one Transit provider and refuses the connection otherwise. Install it in the same version as
+  `Levante.Keyshift.Vault`. It is the only package that depends on `BouncyCastle.Cryptography`. On macOS a certificate of a private
+  CA can be refused with the default revocation check. The limits and the verified platforms:
+  [vault.md](docs/operations/vault.md#requiring-the-group-for-one-provider) (#58, ADR-017).
+
 ### CI and infrastructure
 
-- **CI:** the tests of the unreleased strict TLS package also run on Linux arm64 and macOS x64, and cover OCSP, keys on P-384
+- **CI:** the tests of the strict TLS package also run on Linux arm64 and macOS x64, and cover OCSP, keys on P-384
   and P-521, IPv6 and internationalised names (#60).
 - **CI:** the load of strict TLS is compared with the usual TLS on the same runner, and the check fails above the limits (#60).
 - **CI:** the macOS tests start again by themselves when GitHub had no runner for them (#60).

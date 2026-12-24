@@ -8,8 +8,6 @@ mkdir -p "$packages/sbom"
 dotnet tool restore >/dev/null
 
 for project in src/${2:-*}/*.csproj; do
-  # Keyshift.Vault.StrictTls has no package without PackStrictTls=true.
-  [[ "$(dotnet msbuild "$project" -getProperty:IsPackable)" == true ]] || continue
   id="$(dotnet msbuild "$project" -getProperty:PackageId)"
   package="$(find "$packages" -maxdepth 1 -name "$id.[0-9]*.nupkg" | head -n 1)"
   if [[ -z "$package" ]]; then

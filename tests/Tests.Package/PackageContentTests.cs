@@ -32,6 +32,13 @@ public sealed class PackageContentTests
         "Microsoft.Extensions.Configuration.Binder",
         "Microsoft.Extensions.DependencyInjection.Abstractions",
         "Microsoft.Extensions.Options")]
+    [InlineData(
+        "Levante.Keyshift.Vault.StrictTls",
+        "BouncyCastle.Cryptography",
+        "Levante.Keyshift.Vault",
+        "Microsoft.Extensions.Configuration.Binder",
+        "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "Microsoft.Extensions.Options")]
     [InlineData("Levante.Keyshift.Testing", "Levante.Keyshift.Abstractions")]
     public void Should_Contain_Only_Expected_Content_When_Package_Is_Built(string packageId, params string[] dependencies)
     {
@@ -55,10 +62,20 @@ public sealed class PackageContentTests
         }
     }
 
-    /// <summary>ADR-017 forbids its release until its conditions are proven. The workflow publishes every package from here.</summary>
-    [Fact]
-    public void Should_Not_Build_Strict_Tls_Package_When_Release_Is_Packed() =>
-        Assert.Empty(Directory.GetFiles(PackageFeed.Directory, "Levante.Keyshift.Vault.StrictTls.*"));
+    /// <summary>The package uses internals of the adapter.</summary>
+    [Theory]
+    [InlineData("net10.0")]
+    [InlineData("net11.0")]
+    public void Should_Require_Exact_Adapter_Version_When_Strict_Tls_Is_Installed(string framework)
+    {
+        var (metadata, _) = PackageFeed.Open("Levante.Keyshift.Vault.StrictTls");
+        var ns = metadata.Name.Namespace;
+
+        var group = metadata.Descendants(ns + "group").Single(x => x.Attribute("targetFramework")!.Value == framework);
+        var adapter = group.Elements(ns + "dependency").Single(static x => x.Attribute("id")!.Value == "Levante.Keyshift.Vault");
+
+        Assert.Equal($"[{PackageFeed.Version}]", adapter.Attribute("version")!.Value);
+    }
 
     [Theory]
     [MemberData(nameof(Frameworks))]

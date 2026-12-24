@@ -90,6 +90,7 @@ dotnet run --project samples/Samples.PackageDemo
 |---|---|
 | `Levante.Keyshift` | Шифрование, миграция, политики |
 | `Levante.Keyshift.Vault` | Адаптер Transit |
+| `Levante.Keyshift.Vault.StrictTls` | Экспериментальный. Отклоняет соединение с KMS без гибридной группы `X25519MLKEM768` |
 | `Levante.Keyshift.Abstractions` | Контракты для собственных адаптеров |
 | `Levante.Keyshift.Testing` | KMS в памяти и контрактные проверки адаптера. Только для тестов |
 

@@ -40,6 +40,7 @@ public sealed class CleanInstallTests : IDisposable
               <ItemGroup>
                 <PackageReference Include="Levante.Keyshift" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Vault" Version="{PackageFeed.Version}" />
+                <PackageReference Include="Levante.Keyshift.Vault.StrictTls" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Testing" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="{extensionsVersion}" />
               </ItemGroup>
@@ -49,6 +50,7 @@ public sealed class CleanInstallTests : IDisposable
             using System.Text;
             using Levante.Keyshift;
             using Levante.Keyshift.Testing;
+            using Levante.Keyshift.Vault.StrictTls;
             using Microsoft.Extensions.DependencyInjection;
 
             // The "KMS" key comes from outside and outlives the process; the SDK itself keeps no state.
@@ -62,6 +64,9 @@ public sealed class CleanInstallTests : IDisposable
             if (args[0] == "never")
             {
                 services.AddKeyshiftVaultTransit("vault", static _ => { });
+            #pragma warning disable LKS9001
+                services.AddKeyshiftVaultTransit("strict", static _ => { }, VaultTlsMode.RequireX25519MLKEM768);
+            #pragma warning restore LKS9001
             }
 
             using var provider = services.BuildServiceProvider();

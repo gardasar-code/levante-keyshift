@@ -90,6 +90,7 @@ for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `Dependency
 |---|---|
 | `Levante.Keyshift` | Encryption, migration, policies |
 | `Levante.Keyshift.Vault` | Transit adapter |
+| `Levante.Keyshift.Vault.StrictTls` | Experimental. Refuses a connection to the KMS without the hybrid group `X25519MLKEM768` |
 | `Levante.Keyshift.Abstractions` | Contracts for your own adapters |
 | `Levante.Keyshift.Testing` | In-memory KMS and adapter contract checks. Tests only |
 
