@@ -24,12 +24,15 @@ if ! gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | gr
   exit 0
 fi
 
-# A repeat of an outdated run would cancel the current one: they share the concurrency group.
-latest=$(gh api --method GET "repos/$GH_REPO/actions/workflows/$workflow/runs" -f branch="$branch" -f event="$event" -f per_page=1 \
-  --jq '.workflow_runs[0].id')
-if [[ "$latest" != "$run_id" ]]; then
-  echo "There is a newer run: $latest."
-  exit 0
+# A repeat of an outdated run of a pull request would cancel the current one: they share the concurrency group. On main every run
+# has its own group and checks its own push.
+if [[ "$event" == pull_request ]]; then
+  latest=$(gh api --method GET "repos/$GH_REPO/actions/workflows/$workflow/runs" -f branch="$branch" -f event="$event" -f per_page=1 \
+    --jq '.workflow_runs[0].id')
+  if [[ "$latest" != "$run_id" ]]; then
+    echo "There is a newer run: $latest."
+    exit 0
+  fi
 fi
 
 if ((attempt >= max_attempts)); then
