@@ -62,19 +62,22 @@ public sealed class PackageContentTests
         }
     }
 
-    /// <summary>The package uses internals of the adapter.</summary>
+    /// <summary>A package that uses internals of another one works only with the version it was built with.</summary>
     [Theory]
-    [InlineData("net10.0")]
-    [InlineData("net11.0")]
-    public void Should_Require_Exact_Adapter_Version_When_Strict_Tls_Is_Installed(string framework)
+    [InlineData("Levante.Keyshift", "Levante.Keyshift.Abstractions")]
+    [InlineData("Levante.Keyshift.Testing", "Levante.Keyshift.Abstractions")]
+    [InlineData("Levante.Keyshift.Vault.StrictTls", "Levante.Keyshift.Vault")]
+    public void Should_Require_Exact_Version_When_Package_Uses_Internals_Of_Another(string packageId, string dependencyId)
     {
-        var (metadata, _) = PackageFeed.Open("Levante.Keyshift.Vault.StrictTls");
+        var (metadata, _) = PackageFeed.Open(packageId);
         var ns = metadata.Name.Namespace;
 
-        var group = metadata.Descendants(ns + "group").Single(x => x.Attribute("targetFramework")!.Value == framework);
-        var adapter = group.Elements(ns + "dependency").Single(static x => x.Attribute("id")!.Value == "Levante.Keyshift.Vault");
+        var versions = metadata.Descendants(ns + "group").ToDictionary(
+            static x => x.Attribute("targetFramework")!.Value,
+            x => x.Elements(ns + "dependency").Single(y => y.Attribute("id")!.Value == dependencyId).Attribute("version")!.Value);
 
-        Assert.Equal($"[{PackageFeed.Version}]", adapter.Attribute("version")!.Value);
+        Assert.Equal(TargetFrameworks, versions.Keys.Order());
+        Assert.All(versions.Values, static x => Assert.Equal($"[{PackageFeed.Version}]", x));
     }
 
     [Theory]
