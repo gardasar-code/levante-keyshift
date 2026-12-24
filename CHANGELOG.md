@@ -27,6 +27,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
 - **Release:** the signed build provenance of the packages is attached to the GitHub Release as an `.intoto.jsonl` file (#110).
 - **CI:** a PR is tested on Windows and macOS only when it changes files that can affect them (#105).
+- **CI:** the tests of the unreleased strict TLS package also run on Linux arm64 and macOS x64, and cover OCSP, keys on P-384
+  and P-521, IPv6 and internationalised names (#60).
 
 ### Documentation
 
