@@ -34,8 +34,9 @@ key versions do not depend on the package version.
    git push origin v0.1.0-preview.1
    ```
 
-3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages, then waits
-   for approval in the `nuget` environment. The owner approves publication on the run page.
+3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages and, if every
+   check passes, publishes them at once. There is no approval step, and a published version cannot be replaced, so do a dry
+   run on `main` before the tag.
 4. After publication a GitHub Release is created: the text comes from the section of the English CHANGELOG; the assets are the
    packages, symbols and SBOM. A version with a suffix is marked as a pre-release.
 5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` is set to the new version in a
@@ -88,7 +89,7 @@ How to update the library:
 nuget.org accepts packages via Trusted Publishing: `NuGet/login` exchanges the run's OIDC token for a key that lives
 for about an hour. There are no long-lived API keys in secrets.
 
-Already configured in GitHub: the `nuget` environment with required owner approval and deployment only from `v*` tags,
+Already configured in GitHub: the `nuget` environment with deployment only from `v*` tags and without required approval,
 the `NUGET_USER` variable with the nuget.org profile name, rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
 
 Remaining for the owner to configure:

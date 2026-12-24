@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### CI and infrastructure
+
+- **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
+
 ## [0.1.0-preview.3] - 2026-12-23
 
 ### Added
