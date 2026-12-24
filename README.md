@@ -21,7 +21,7 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
 - A policy picks the route to the key by data purpose. The application knows neither the KMS nor the key name.
 - Switching the KMS or rotating a key replaces only the wrapper: the data itself is not re-encrypted.
 - Each record carries a format version and an algorithm number. The default is AES-256-GCM. ChaCha20-Poly1305 can be used for a
-  [second layer with another cipher](docs/operations/two-ciphers.md).
+  [second layer with another cipher](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/two-ciphers.md).
 - Data is bound to the tenant, the purpose and the object. A record cannot be read in someone else's context.
 - A write with an unresolved route is rejected before any network call.
 

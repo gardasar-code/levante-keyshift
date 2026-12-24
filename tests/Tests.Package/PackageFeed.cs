@@ -25,6 +25,13 @@ internal static class PackageFeed
         return (XDocument.Load(stream).Root!.Elements().First(), [.. archive.Entries.Select(static x => x.FullName)]);
     }
 
+    public static string ReadText(string packageId, string file)
+    {
+        using var archive = ZipFile.OpenRead(Path.Combine(Directory, $"{packageId}.{Version}.nupkg"));
+        using var reader = new StreamReader(archive.GetEntry(file)!.Open());
+        return reader.ReadToEnd();
+    }
+
     /// <summary>Runs a process and returns its output. A non-zero exit code throws an exception with the process output.</summary>
     public static async Task<string> RunAsync(string workingDirectory, CancellationToken ct, params string[] arguments)
     {
