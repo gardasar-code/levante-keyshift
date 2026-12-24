@@ -28,11 +28,7 @@ internal sealed class MigrationStand : IDisposable
             [$"{Policy}:Read:1:ProviderId"] = "kms-b",
             [$"{Policy}:Read:1:KeyId"] = TestKeyshift.Key,
         }).Build();
-        _services = new ServiceCollection()
-            .AddSingleton<IKeyWrappingProvider>(KmsA)
-            .AddSingleton<IKeyWrappingProvider>(KmsB)
-            .AddKeyshift(_configuration)
-            .BuildServiceProvider();
+        _services = TestKeyshift.CreateServices([KmsA, KmsB], x => x.AddKeyshift(_configuration));
         Encryptor = _services.GetRequiredService<IEnvelopeEncryptor>();
         Migrator = _services.GetRequiredService<IEnvelopeMigrator>();
     }

@@ -439,38 +439,23 @@ public sealed class EnvelopeBatchTests : IDisposable
 
     private ServiceProvider CreateForTenants(RecordingProvider write, RecordingProvider read)
     {
-        var services = new ServiceCollection();
-        foreach (var provider in new[] { write, read }.Distinct())
+        var policy = new PolicyOptions
         {
-            services.AddSingleton<IKeyWrappingProvider>(provider);
-        }
-
-        services.AddKeyshift(options =>
-        {
-            var policy = new PolicyOptions
-            {
-                Purpose = TestKeyshift.Purpose,
-                Tenants = new TenantOptions { Mode = TenantMode.KeyTemplate },
-                Write = new RouteOptions { ProviderId = write.ProviderId, KeyId = "key-{tenant}" },
-            };
-            policy.Read.Add(new RouteOptions { ProviderId = read.ProviderId, KeyId = "key-{tenant}" });
-            options.Policies.Add(policy);
-        });
-        _services.Add(services.BuildServiceProvider());
-        return _services[^1];
+            Purpose = TestKeyshift.Purpose,
+            Tenants = new TenantOptions { Mode = TenantMode.KeyTemplate },
+            Write = new RouteOptions { ProviderId = write.ProviderId, KeyId = "key-{tenant}" },
+        };
+        policy.Read.Add(new RouteOptions { ProviderId = read.ProviderId, KeyId = "key-{tenant}" });
+        return Create(policy, new[] { write, read }.Distinct());
     }
 
     /// <summary>The first route is for writing, the rest are only for reading.</summary>
-    private ServiceProvider Create(string[] routes, params IKeyWrappingProvider[] providers)
-    {
-        var services = new ServiceCollection();
-        foreach (var provider in providers)
-        {
-            services.AddSingleton(provider);
-        }
+    private ServiceProvider Create(string[] routes, params IKeyWrappingProvider[] providers) =>
+        Create(TestKeyshift.CreatePolicy(routes[0], routes[1..]), providers);
 
-        services.AddKeyshift(options => options.Policies.Add(TestKeyshift.CreatePolicy(routes[0], routes[1..])));
-        _services.Add(services.BuildServiceProvider());
+    private ServiceProvider Create(PolicyOptions policy, IEnumerable<IKeyWrappingProvider> providers)
+    {
+        _services.Add(TestKeyshift.CreateServices(providers, x => x.AddKeyshift(options => options.Policies.Add(policy))));
         return _services[^1];
     }
 }
