@@ -10,6 +10,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### CI and infrastructure
+
+- **Supply chain:** tests and samples have lock files too, CI restores every project in locked mode, and the fuzzing image is
+  pinned by digest (#121).
+
 ### Documentation
 
 - **Sample:** it installs `0.1.0-preview.4` (#116).
