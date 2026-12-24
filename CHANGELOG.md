@@ -13,6 +13,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Documentation
 
 - **Sample:** it installs `0.1.0-preview.4` (#116).
+- **Security policy:** a direct link to the private report form, the response times and the disclosure process (#119).
 
 ## [0.1.0-preview.4] - 2026-12-24
 
