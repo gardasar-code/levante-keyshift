@@ -345,7 +345,7 @@ function landing(page) {
   let ways = [], runner, playing = !calm.matches, at = 0, clock = 0, lifeSeen = false, lifeLast = 0;
   function plan() {
     const w = map.clientWidth, h = map.clientHeight; if (!w) return;
-    const tall = w < 700, left = 214, lane = tall ? [w / 6, w / 2, w * 5 / 6] : [98, 220, 342];
+    const tall = matchMedia('(max-width:760px)').matches, left = 214, lane = tall ? [w / 6, w / 2, w * 5 / 6] : [98, 220, 342];
     const along = v => tall ? 74 + v * (h - 96) : left + v * (w - left), xy = ([v, l]) => tall ? [lane[l], along(v)] : [along(v), lane[l]];
     svg.replaceChildren();
     // Between a phone and a desktop there is room only for short labels.
