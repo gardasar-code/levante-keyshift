@@ -19,6 +19,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Security:** CodeQL also analyzes the GitHub Actions workflows, and OpenSSF Scorecard publishes its rating of the
   repository on every merge and weekly (#103).
 - **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
+- **Release:** the signed build provenance of the packages is attached to the GitHub Release as an `.intoto.jsonl` file (#110).
 - **CI:** a PR is tested on Windows and macOS only when it changes files that can affect them (#105).
 
 ### Documentation
