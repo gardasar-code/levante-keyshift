@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using Levante.Keyshift.Testing;
@@ -8,7 +9,9 @@ using Levante.Keyshift.Vault.StrictTls;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Tls;
+using Org.BouncyCastle.Tls.Crypto.Impl.BC;
 
 namespace Levante.Keyshift.Tests.Unit.StrictTls;
 
@@ -55,7 +58,15 @@ public sealed class StrictTlsTests
     {
         await using var stand = await StrictStand.StartAsync(Ct, static x => x.EnableRewrap = true);
 
-        await new KeyWrappingProviderContract(stand.Provider, TransitFixture.KeyId, "missing").VerifyAllAsync(Ct);
+        var contract = new KeyWrappingProviderContract(stand.Provider, TransitFixture.KeyId, "missing");
+        await contract.VerifyAllAsync(Ct);
+        await contract.VerifyRewrapAsync(
+            _ =>
+            {
+                stand.Transit.RotateKey(TransitFixture.KeyName);
+                return Task.CompletedTask;
+            },
+            Ct);
 
         Assert.All(stand.Tls.Groups, static x => Assert.Equal("X25519MLKEM768", x));
     }
@@ -155,6 +166,47 @@ public sealed class StrictTlsTests
         var version = isTls13 ? ProtocolVersion.TLSv13 : ProtocolVersion.TLSv12;
 
         Assert.Throws<TlsFatalAlert>(() => StrictTlsClient.CheckNegotiated(version, group));
+    }
+
+    /// <summary>
+    /// The strict client offers one group and cannot get another, so it takes over the finished handshake of a client that can.
+    /// </summary>
+    [Theory]
+    [InlineData(NamedGroup.X25519MLKEM768, true)]
+    [InlineData(NamedGroup.x25519, false)]
+    public async Task Should_Check_Group_When_Handshake_Completes(int group, bool isAccepted)
+    {
+        await using var stand = await StrictStand.StartAsync(Ct, groups: [group]);
+        using var connection = new TcpClient();
+        await connection.ConnectAsync(IPAddress.Loopback, stand.Tls.Port, Ct);
+
+        var error = await Record.ExceptionAsync(() => Task.Run(
+            () => new TlsClientProtocol(connection.GetStream()).Connect(new AnyGroupClient(group)), Ct));
+
+        Assert.Equal(isAccepted, error is null);
+        if (error is not null)
+        {
+            Assert.Contains("required group", Assert.IsType<TlsFatalAlert>(error).Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Close_Socket_And_Report_IOException_When_Server_Resets_Connection()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+        await using var stream = new StrictTlsStream(socket);
+        await socket.ConnectAsync(listener.LocalEndpoint, Ct);
+        using (var server = await listener.AcceptTcpClientAsync(Ct))
+        {
+            server.LingerState = new LingerOption(true, 0);
+        }
+
+        var error = await Assert.ThrowsAsync<IOException>(async () => await stream.ReadExactlyAsync(new byte[1], Ct));
+
+        Assert.IsType<SocketException>(error.InnerException);
+        Assert.True(socket.SafeHandle.IsClosed);
     }
 
     [Theory]
@@ -404,6 +456,31 @@ public sealed class StrictTlsTests
         return [22, 3, 3, 0, (byte)(body.Length + 4), 2, 0, 0, (byte)body.Length, .. body];
     }
 
+    /// <summary>Accepts any certificate and lets the strict client judge the result of the handshake.</summary>
+    private sealed class AnyGroupClient(int group) : DefaultTlsClient(new BcTlsCrypto(new SecureRandom()))
+    {
+        public override TlsAuthentication GetAuthentication() => new NoAuthentication();
+
+        public override void NotifyHandshakeComplete()
+        {
+            base.NotifyHandshakeComplete();
+            var client = new StrictTlsClient("127.0.0.1", new SslClientAuthenticationOptions());
+            client.Init(m_context);
+            client.NotifyHandshakeComplete();
+        }
+
+        protected override IList<int> GetSupportedGroups(IList<int> namedGroupRoles) => [group];
+    }
+
+    private sealed class NoAuthentication : TlsAuthentication
+    {
+        public void NotifyServerCertificate(TlsServerCertificate serverCertificate)
+        {
+        }
+
+        public TlsCredentials GetClientCredentials(CertificateRequest certificateRequest) => null!;
+    }
+
     /// <summary>Connects to a plain server whatever the address is: test names do not resolve.</summary>
     private sealed class PlainConnector(int port) : ITlsConnector
     {
@@ -412,7 +489,7 @@ public sealed class StrictTlsTests
         public string Mode => "test";
 
         public async ValueTask<TlsConnection> ConnectAsync(
-            string host, int _, System.Net.Security.SslClientAuthenticationOptions options, CancellationToken cancellationToken)
+            string host, int _, SslClientAuthenticationOptions options, CancellationToken cancellationToken)
         {
             Host = host;
             var client = new TcpClient();
