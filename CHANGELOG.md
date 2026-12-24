@@ -24,6 +24,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Documentation
 
 - **Sample and landing page:** the sample installs `0.1.0-preview.3`, and the two-cipher mode is no longer marked "soon" (#96).
+- **Landing page:** the cipher names in the two layers picture are shown in full on phones and tablets (#109).
 - **Contributing:** questions are asked in issues with a question form, Discussions is turned off (#100).
 - **Contributing:** a pull request is merged only after the CodeQL analysis passes (#100).
 
