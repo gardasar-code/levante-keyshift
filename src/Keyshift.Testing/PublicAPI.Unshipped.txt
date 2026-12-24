@@ -28,6 +28,7 @@ Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyBatchAsync(System.Thr
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyCancellationAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyConcurrencyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyContextBindingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRewrapAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! rotate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRewrapAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRoundTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyRouteCheck() -> void

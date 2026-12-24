@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Preview: in-memory KMS and contract tests for Levante.Keyshift adapters. For tests only, not for production.</Description>
+    <!-- RS0026: VerifyRewrapAsync overloads differ by the required rotate parameter; there is no ambiguity. -->
+    <NoWarn>$(NoWarn);RS0026</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- The package uses internals of Keyshift.Abstractions. -->

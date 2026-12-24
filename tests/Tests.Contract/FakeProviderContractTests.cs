@@ -10,7 +10,15 @@ public sealed class FakeProviderContractTests
     {
         var provider = new InMemoryKeyWrappingProvider("kms-a").AddKey("key");
 
-        await new KeyWrappingProviderContract(provider, "key", "missing").VerifyAllAsync(TestContext.Current.CancellationToken);
+        var contract = new KeyWrappingProviderContract(provider, "key", "missing");
+        await contract.VerifyAllAsync(TestContext.Current.CancellationToken);
+        await contract.VerifyRewrapAsync(
+            _ =>
+            {
+                provider.RotateKey("key");
+                return Task.CompletedTask;
+            },
+            TestContext.Current.CancellationToken);
     }
 
     [Fact]

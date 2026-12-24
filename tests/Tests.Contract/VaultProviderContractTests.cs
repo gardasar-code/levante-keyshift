@@ -18,6 +18,14 @@ public sealed class VaultProviderContractTests
             x.Keys[0].ContextBinding = contextBinding;
         });
 
-        await new KeyWrappingProviderContract(fixture.Provider, TransitFixture.KeyId, "missing").VerifyAllAsync(ct);
+        var contract = new KeyWrappingProviderContract(fixture.Provider, TransitFixture.KeyId, "missing");
+        await contract.VerifyAllAsync(ct);
+        await contract.VerifyRewrapAsync(
+            _ =>
+            {
+                fixture.Server.RotateKey(TransitFixture.KeyName);
+                return Task.CompletedTask;
+            },
+            ct);
     }
 }
