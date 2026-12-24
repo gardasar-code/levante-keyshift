@@ -33,6 +33,9 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 старом KMS, считает и `keyshift.batch.records{operation="decrypt_batch", route="read"}`. В `keyshift.vault.request.duration` пакет —
 один запрос, и `status="400"` там может означать, что неудачна только часть элементов.
 
+`status` — код HTTP этой попытки, а если ответа не было — `connection_error`, `timeout` (истёк срок операции) или `canceled`
+(отменил вызывающий код).
+
 `keyshift.vault.retries` считает повторные запросы. `backoff` — повтор после временного сбоя, их число ограничивает
 `MaxRetries`. `token_refresh` — один повтор после 403, если в файле уже новый токен; `MaxRetries` его не ограничивает.
 

@@ -28,6 +28,7 @@ internal sealed class VaultTelemetry : IDisposable
     private readonly Counter<long> _reloads;
     private readonly KeyValuePair<string, object?> _provider;
     private volatile string _tlsGroup = UnknownTlsGroup;
+    private volatile bool _isDisposed;
 
     public VaultTelemetry(string providerId, IMeterFactory? factory, string tlsMode = SystemDefaultTlsMode)
     {
@@ -50,7 +51,9 @@ internal sealed class VaultTelemetry : IDisposable
             "keyshift.vault.reloads", unit: "{reload}", description: "Reloads of changed client certificate and token files.");
         meter.CreateObservableGauge(
             "keyshift.vault.tls.info",
-            () => new Measurement<int>(1, _provider, new("tls.mode", tlsMode), new("tls.group", _tlsGroup)),
+            () => _isDisposed
+                ? Array.Empty<Measurement<int>>()
+                : [new Measurement<int>(1, _provider, new("tls.mode", tlsMode), new("tls.group", _tlsGroup))],
             unit: "{provider}",
             description: "Always 1. The attributes are the TLS mode and the key exchange group of the latest connection.");
     }
@@ -99,5 +102,10 @@ internal sealed class VaultTelemetry : IDisposable
         }
     }
 
-    public void Dispose() => _ownedMeter?.Dispose();
+    /// <summary>A meter of the application's factory outlives the provider, so the gauge has to stop by itself.</summary>
+    public void Dispose()
+    {
+        _isDisposed = true;
+        _ownedMeter?.Dispose();
+    }
 }

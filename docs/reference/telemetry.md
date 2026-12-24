@@ -33,6 +33,9 @@ of each record are in `keyshift.batch.records`, so if you use batches, look at b
 to the old KMS are also counted by `keyshift.batch.records{operation="decrypt_batch", route="read"}`. In
 `keyshift.vault.request.duration` a batch is one request, and `status="400"` there may mean that only some of its items failed.
 
+`status` is the HTTP status code of the attempt, or `connection_error`, `timeout` (the operation deadline has passed) or
+`canceled` (canceled by the caller) if there was no response.
+
 `keyshift.vault.retries` counts repeated requests. `backoff` is a retry after a temporary failure, limited by `MaxRetries`.
 `token_refresh` is one repeat after a 403, when the file already has a new token; `MaxRetries` does not limit it.
 
