@@ -58,6 +58,66 @@ public sealed class PolicyReloadTests
         Assert.Equal(2, used.Count);
     }
 
+    /// <summary>The policy changes while the operation looks for its route. The result must follow the policy it started with.</summary>
+    [Theory]
+    [InlineData(false, EnvelopeFormat.Aes256Gcm)]
+    [InlineData(false, EnvelopeFormat.ChaCha20Poly1305)]
+    [InlineData(true, EnvelopeFormat.Aes256Gcm)]
+    [InlineData(true, EnvelopeFormat.ChaCha20Poly1305)]
+    public async Task Should_Migrate_By_One_Snapshot_When_Policy_Changes_During_Operation(bool isBatch, int algorithmId)
+    {
+        var a = new RouteObserver(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
+        var b = new RouteObserver(new KeyWrapPaddedProvider("kms-b").AddKey("key-b"));
+        using var host = CreateHost(out var configuration, out _, a, b);
+        await host.StartAsync(Ct);
+        var envelope = await host.Services.GetRequiredService<IEnvelopeEncryptor>().EncryptAsync(
+            "data"u8.ToArray(), TestKeyshift.Context, Ct);
+        var migrator = host.Services.GetRequiredService<IEnvelopeMigrator>();
+        configuration["Policies:0:Write:AlgorithmId"] = $"{algorithmId}";
+        Switch(configuration, ("kms-b", "key-b"));
+
+        // Routes are compared by algorithm first, so with another algorithm the name of the write provider is not read.
+        var observer = algorithmId == EnvelopeFormat.Aes256Gcm ? b : a;
+        observer.OnNextRoute = () =>
+        {
+            configuration["Policies:0:Write:AlgorithmId"] = $"{EnvelopeFormat.Aes256Gcm}";
+            Switch(configuration, ("kms-a", "key-a"));
+        };
+        var item = new EnvelopeBatchItem(envelope, TestKeyshift.Context);
+        MigrationResult[] results = isBatch
+            ? [.. (await migrator.MigrateBatchAsync([item, item], Ct)).Select(static x => x.Result!.Value)]
+            : [await migrator.MigrateAsync(envelope, TestKeyshift.Context, Ct)];
+
+        Assert.Null(observer.OnNextRoute);
+        Assert.All(results, x =>
+        {
+            var layout = EnvelopeReader.Read(x.Envelope.Span);
+            Assert.Equal(("kms-b", algorithmId), (Text(x.Envelope.Span[layout.ProviderId]), layout.AlgorithmId));
+        });
+    }
+
+    [Fact]
+    public async Task Should_Read_Batch_By_One_Snapshot_When_Policy_Changes_During_Operation()
+    {
+        var a = new RouteObserver(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
+        using var host = CreateHost(out var configuration, out _, a);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        var item = new EnvelopeBatchItem(
+            await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct), TestKeyshift.Context);
+        a.OnNextRoute = () =>
+        {
+            configuration["Policies:0:Read:0:ProviderId"] = "kms-b";
+            configuration["Policies:0:Read:0:KeyId"] = "key-b";
+            Switch(configuration, ("kms-b", "key-b"));
+        };
+
+        using var result = await encryptor.DecryptBatchAsync([item, item], Ct);
+
+        Assert.All(result, static x => Assert.True(x.IsSuccess));
+        await Assert.ThrowsAsync<KeyshiftPolicyException>(() => encryptor.DecryptAsync(item.Envelope, item.Context, Ct));
+    }
+
     [Theory]
     [InlineData("Policies:0:Write:ProviderId", "marker-unknown", "LKS5214")]
     [InlineData("Policies:0:Write:KeyId", "marker-unknown", "LKS5219")]
@@ -175,7 +235,8 @@ public sealed class PolicyReloadTests
         Assert.Throws<InvalidOperationException>(() => services.AddKeyshift(TestKeyshift.WriteToA));
     }
 
-    private static IHost CreateHost(out IConfigurationRoot configuration, out FakeLogCollector logs)
+    private static IHost CreateHost(
+        out IConfigurationRoot configuration, out FakeLogCollector logs, IKeyWrappingProvider? a = null, IKeyWrappingProvider? b = null)
     {
         configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -194,8 +255,8 @@ public sealed class PolicyReloadTests
         builder.Services.AddFakeLogging();
         builder.Services.AddMetrics();
         builder.Services.AddKeyshift(configuration);
-        builder.Services.AddSingleton<IKeyWrappingProvider>(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
-        builder.Services.AddSingleton<IKeyWrappingProvider>(new KeyWrapPaddedProvider("kms-b").AddKey("key-b"));
+        builder.Services.AddSingleton(a ?? new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
+        builder.Services.AddSingleton(b ?? new KeyWrapPaddedProvider("kms-b").AddKey("key-b"));
         var host = builder.Build();
         logs = host.Services.GetFakeLogCollector();
         return host;
@@ -209,4 +270,35 @@ public sealed class PolicyReloadTests
     }
 
     private static string Text(ReadOnlySpan<byte> value) => System.Text.Encoding.ASCII.GetString(value);
+
+    /// <summary>Runs an action at the moment when the core reads the name of the provider to compare a route.</summary>
+    private sealed class RouteObserver(IKeyWrappingProvider inner) : IKeyWrappingProvider
+    {
+        private Action? _onNextRoute;
+
+        /// <summary>Runs once and is then cleared.</summary>
+        public Action? OnNextRoute
+        {
+            get => _onNextRoute;
+            set => _onNextRoute = value;
+        }
+
+        public string ProviderId
+        {
+            get
+            {
+                Interlocked.Exchange(ref _onNextRoute, null)?.Invoke();
+                return inner.ProviderId;
+            }
+        }
+
+        public ProviderCapabilities Capabilities => ProviderCapabilities.None;
+
+        public Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken) =>
+            inner.WrapAsync(dataKey, context, cancellationToken);
+
+        public Task UnwrapAsync(
+            ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken) =>
+            inner.UnwrapAsync(wrappedKey, destination, context, cancellationToken);
+    }
 }
