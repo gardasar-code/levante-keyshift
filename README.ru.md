@@ -4,7 +4,7 @@
 
 [![NuGet](https://img.shields.io/nuget/vpre/Levante.Keyshift?label=NuGet)](https://www.nuget.org/packages/Levante.Keyshift)
 [![CI](https://img.shields.io/github/actions/workflow/status/gardasar-code/levante-keyshift/ci.yml?branch=main&label=CI)](https://github.com/gardasar-code/levante-keyshift/actions/workflows/ci.yml?query=branch%3Amain)
-[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/gardasar-code/levante-keyshift?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/gardasar-code/levante-keyshift)
+[![OpenSSF Scorecard](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.scorecard.dev%2Fprojects%2Fgithub.com%2Fgardasar-code%2Flevante-keyshift%3Fsource%3Dbadge&query=%24.score&label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/gardasar-code/levante-keyshift%3Fsource%3Dbadge)
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/18684?label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/18684)
 [![Лицензия: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE)
 
