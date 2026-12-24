@@ -89,7 +89,8 @@ off explicitly:
 ```
 
 A revoked certificate is then accepted until it expires, so issue short-lived ones. On macOS .NET checks revocation only through
-OCSP: a certificate that has only a CRL is refused there.
+OCSP: a certificate that has only a CRL is refused there. In our tests macOS asked the OCSP servers of public CAs, but not the one of
+a private test CA, so a certificate of such a CA was refused too.
 
 ### Client certificate
 
@@ -209,7 +210,7 @@ Where it is checked, on 24 December 2026, with .NET 10.0.16 and 11.0.1:
 | Ubuntu 26.04 in a container, x64 and arm64 (CI), OpenSSL 3.5.5 | All tests of the package pass, also with OpenSSL as the server |
 | Ubuntu 24.04, arm64 (CI), OpenSSL 3.0 | The tests pass except those that need OpenSSL 3.5 as the server or a CA added to the system trust |
 | Windows Server 2025, x64 (CI) | The tests pass except OpenSSL as the server and a CA added to the system trust; an internationalised name is checked on .NET 11 only |
-| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, an OCSP server on the loopback address, a CA added to the system trust, OpenSSL as the server |
+| macOS 27.2.1, arm64 | The tests pass except those that macOS cannot run: a valid certificate with a CRL, a CRL server that does not answer, the OCSP server of a test CA, a CA added to the system trust, OpenSSL as the server. Revocation is checked with sites of two public CAs: a valid certificate is accepted, a revoked one is refused as revoked |
 | macOS 15, x64 (CI) | The same as on arm64; an internationalised name is checked on .NET 11 only |
 | Other systems | **Not verified** |
 

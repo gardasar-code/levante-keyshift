@@ -16,6 +16,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   and P-521, IPv6 and internationalised names (#60).
 - **CI:** the load of strict TLS is compared with the usual TLS on the same runner, and the check fails above the limits (#60).
 - **CI:** the macOS tests start again by themselves when GitHub had no runner for them (#60).
+- **CI:** on macOS strict TLS is checked against revoked certificates of public CAs (#60).
 - **Supply chain:** tests and samples have lock files too, CI restores every project in locked mode, and the fuzzing image is
   pinned by digest (#121).
 
