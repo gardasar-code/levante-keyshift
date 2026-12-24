@@ -25,8 +25,6 @@ key versions do not depend on the package version.
 1. A release PR into `main`:
    - the "Unreleased" section in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.ru.md](../../CHANGELOG.ru.md) is closed with a version and date: `## [0.1.0] - 2027-01-15`;
    - for a stable version, the API is moved from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt` in all packages;
-   - after the first stable release, `PackageValidationBaselineVersion` in `src/Directory.Build.props` is set to the
-     latest published stable version.
 2. After the merge, the owner tags the `main` commit and pushes the tag:
 
    ```bash
@@ -41,10 +39,22 @@ key versions do not depend on the package version.
    packages, symbols, SBOM and provenance. A version with a suffix is marked as a pre-release.
 5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` is set to the new version in a
    separate PR together with its lock file (`dotnet restore samples/Samples.PackageDemo`): CI installs the packages and runs
-   the sample.
+   the sample. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
+   `CompatibilitySuppressions.xml` files.
 
 A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,
 publication or GitHub Release.
+
+## Compatibility
+
+`dotnet pack` compares every package with the version on nuget.org set in `PackageValidationBaselineVersion` and fails on an
+incompatible change of the public API. If the change is intended, run
+`dotnet pack src/<project> -c Release -p:ApiCompatGenerateSuppressionFile=true`, commit the `CompatibilitySuppressions.xml` it writes
+and mark the CHANGELOG entry "Breaking:".
+
+`Levante.Keyshift` and `Levante.Keyshift.Testing` depend on the exact version of `Levante.Keyshift.Abstractions`, and
+`Levante.Keyshift.Vault.StrictTls` on the exact version of `Levante.Keyshift.Vault`: they use internal members, which this check does
+not cover. A project reference to a package whose internals are used is marked with `ExactVersion="true"`.
 
 ## What the workflow checks
 
