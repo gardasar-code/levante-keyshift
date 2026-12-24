@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Do not attach real keys, tokens, envelopes with real data or personal data.
-        Report a vulnerability privately: **Security → Report a vulnerability** tab.
+        Report a vulnerability [privately](https://github.com/gardasar-code/levante-keyshift/security/advisories/new).
   - type: input
     id: version
     attributes:
