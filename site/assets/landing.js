@@ -63,7 +63,7 @@ function ring(canvas, options) {
   const now = { ...base, ...options };
   const to = { ...now };
   const pointer = { x: 0, y: 0, on: 0, want: 0 };
-  let time = 4, width = 0, visible = false, last = 0;
+  let time = 4, width = 0, visible = false, last = 0, run = 0;
   const layers = 5;
 
   function draw() {
@@ -147,10 +147,11 @@ function ring(canvas, options) {
     for (const key of ['mix', 'wind', 'tiltX', 'tiltY', 'speed', 'depth']) now[key] += (to[key] - now[key]) * ease;
     pointer.on += (pointer.want - pointer.on) * ease;
     draw();
-    requestAnimationFrame(frame);
+    run = requestAnimationFrame(frame);
   }
   function still() { Object.assign(now, to); pointer.on = 0; draw(); }
-  function wake() { last = 0; if (calm.matches) still(); else requestAnimationFrame(frame); }
+  // A pause and a resume may both come before the next frame: the old one is cancelled, or two loops would run.
+  function wake() { cancelAnimationFrame(run); last = 0; if (calm.matches) still(); else run = requestAnimationFrame(frame); }
 
   new ResizeObserver(() => {
     width = canvas.clientWidth;
@@ -209,7 +210,7 @@ const clamp = v => Math.max(0, Math.min(1, v)), soft = v => { v = clamp(v); retu
 
 function scene(el, paint, rest = 3.4) {
   const canvas = el.querySelector('canvas.flow'), c = canvas.getContext('2d');
-  let w = 0, h = 0, time = calm.matches ? rest : 3.4, last = 0, seen = false, boxes = {}, paths = {};
+  let w = 0, h = 0, time = calm.matches ? rest : 3.4, last = 0, seen = false, run = 0, boxes = {}, paths = {};
   const g = {
     c, time: 0,
     box(name) {
@@ -262,9 +263,9 @@ function scene(el, paint, rest = 3.4) {
   }
   function frame(at) {
     if (!seen || calm.matches || !canvas.isConnected) return;
-    time += Math.min(0.05, (at - last) / 1000 || 0.016); last = at; draw(); requestAnimationFrame(frame);
+    time += Math.min(0.05, (at - last) / 1000 || 0.016); last = at; draw(); run = requestAnimationFrame(frame);
   }
-  const wake = () => { last = 0; if (calm.matches) draw(); else requestAnimationFrame(frame); };
+  const wake = () => { cancelAnimationFrame(run); last = 0; if (calm.matches) draw(); else run = requestAnimationFrame(frame); };
   const measure = () => { w = canvas.clientWidth; h = canvas.clientHeight; boxes = {}; paths = {}; draw(); };
   const watch = new ResizeObserver(measure); watch.observe(canvas); el.querySelectorAll('[data-b]').forEach(b => watch.observe(b));
   new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) wake(); }).observe(canvas);
@@ -342,7 +343,7 @@ function landing(page) {
   const whens = times.map(([, a, b]) => { const e = make('div', 'when'), n = document.createElement('b'); n.textContent = a; e.append(n, b); return e; });
   const tags = [...stops.map(s => make('span', 'tag', s[2])), make('span', 'tag', L('стёрт', 'erased')), make('span', 'tag', L('шифрует данные', 'encrypts the data'))];
   const buttons = stops.map((s, i) => { const e = make('button', 'stop', String(i + 1)); e.type = 'button'; e.setAttribute('aria-label', (i + 1) + '. ' + s[3]); e.addEventListener('click', () => { stop(); go(i); }); return e; });
-  let ways = [], runner, playing = !calm.matches, at = 0, clock = 0, lifeSeen = false, lifeLast = 0;
+  let ways = [], runner, playing = !calm.matches, at = 0, clock = 0, lifeSeen = false, lifeLast = 0, run = 0;
   function plan() {
     const w = map.clientWidth, h = map.clientHeight; if (!w) return;
     const tall = matchMedia('(max-width:760px)').matches, left = 214, lane = tall ? [w / 6, w / 2, w * 5 / 6] : [98, 220, 342];
@@ -387,17 +388,18 @@ function landing(page) {
       runner.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')'); runner.setAttribute('opacity', clamp((clock - STAY) * 6)); runner.firstChild.setAttribute('stroke', shut ? KMS : KEY); runner.firstChild.setAttribute('stroke-width', shut ? 5 : 2);
       if (clock > STAY + MOVE) go((at + 1) % stops.length);
     }
-    requestAnimationFrame(walk);
+    run = requestAnimationFrame(walk);
   };
+  const start = () => { cancelAnimationFrame(run); lifeLast = 0; run = requestAnimationFrame(walk); };
   // The key walks the way once. After that, or after any action, the reader leads.
   const words = life.querySelector('.moment'), [play, next] = life.querySelectorAll('.steps button');
   const tell = () => { play.hidden = calm.matches; play.textContent = playing ? L('Пауза', 'Pause') : L('Показать путь', 'Show the way'); words.setAttribute('aria-live', playing ? 'off' : 'polite'); };
   function stop() { playing = false; if (runner) runner.setAttribute('opacity', 0); tell(); }
-  play.addEventListener('click', () => { if (playing) { stop(); return; } playing = true; lifeLast = 0; if (at === stops.length - 1) go(0); clock = STAY; tell(); requestAnimationFrame(walk); });
+  play.addEventListener('click', () => { if (playing) { stop(); return; } playing = true; if (at === stops.length - 1) go(0); clock = STAY; tell(); start(); });
   next.addEventListener('click', () => { stop(); go((at + 1) % stops.length); });
   calm.addEventListener('change', () => { if (calm.matches) stop(); else tell(); });
   new ResizeObserver(plan).observe(map); plan(); go(0); tell();
-  new IntersectionObserver(([e]) => { const was = lifeSeen; lifeSeen = e.isIntersecting; lifeLast = 0; if (lifeSeen && !was) requestAnimationFrame(walk); }).observe(map);
+  new IntersectionObserver(([e]) => { const was = lifeSeen; lifeSeen = e.isIntersecting; if (lifeSeen && !was) start(); }).observe(map);
   }
 
   // Services, policies and keys.
