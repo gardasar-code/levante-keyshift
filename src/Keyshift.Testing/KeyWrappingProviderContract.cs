@@ -95,7 +95,11 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
             .ConfigureAwait(false);
     }
 
-    /// <summary>When the capability is declared, rewrap keeps the data key and changes nothing without rotation.</summary>
+    /// <summary>When the capability is declared, rewrap changes nothing without rotation.</summary>
+    /// <remarks>
+    /// The new wrapped key appears only after a rotation, so it is checked by
+    /// <see cref="VerifyRewrapAsync(Func{CancellationToken, Task}, CancellationToken)"/>.
+    /// </remarks>
     /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyRewrapAsync(CancellationToken cancellationToken = default)
     {
@@ -111,6 +115,59 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         Require(!result.IsChanged, "latest-version wrapped key must not change, else migration is not idempotent");
         using var unwrapped = await UnwrapAsync(wrapped, context, cancellationToken).ConfigureAwait(false);
         Require(Copy(key).AsSpan().SequenceEqual(Copy(unwrapped)), "rewrapping changed the data key");
+    }
+
+    /// <summary>
+    /// When the capability is declared, rewrap after a rotation gives a new wrapped key with the same data key and binding, and the
+    /// second rewrap changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="VerifyAllAsync"/> cannot rotate the key by itself and does not include this check. Without it, an adapter that
+    /// loses the data key during a rotation passes the contract, and migrated records become unreadable. If a test cannot rotate the
+    /// key, for example for lack of permissions, check the rotation of this adapter by hand.
+    /// </remarks>
+    /// <param name="rotate">Creates a new version of the existing key in the KMS. Old versions must stay available for reading.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
+    public async Task VerifyRewrapAsync(Func<CancellationToken, Task> rotate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rotate);
+        if (!provider.Capabilities.HasFlag(ProviderCapabilities.Rewrap))
+        {
+            return;
+        }
+
+        using var key = SecretKey.Generate();
+        var context = CreateContext(1);
+        var wrapped = await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false);
+        await rotate(cancellationToken).ConfigureAwait(false);
+
+        var result = await provider.RewrapAsync(wrapped, context, cancellationToken).ConfigureAwait(false);
+        Require(result.IsChanged, "old-version wrapped key must change after a rotation, else migration skips the record");
+        Require(result.WrappedKey.Length is > 0 and <= MaxWrappedKeySize, "rewrapped key length must be 1 to 16384 bytes");
+        Require(result.WrappedKey.Span.IndexOf(Copy(key)) < 0, "rewrapped key contains the plaintext key");
+        foreach (var version in new[] { result.WrappedKey, wrapped })
+        {
+            try
+            {
+                using var unwrapped = await UnwrapAsync(version, context, cancellationToken).ConfigureAwait(false);
+                Require(Copy(key).AsSpan().SequenceEqual(Copy(unwrapped)), "rewrapping changed the data key");
+            }
+            catch (KeyshiftException exception)
+            {
+                throw new ContractViolationException("a wrapped key cannot be unwrapped after a rotation", exception);
+            }
+        }
+
+        if (provider.Capabilities.HasFlag(ProviderCapabilities.ContextBinding))
+        {
+            await RequireRejectedAsync(
+                () => UnwrapAsync(result.WrappedKey, CreateContext(2), cancellationToken), "foreign binding of a rewrapped key")
+                .ConfigureAwait(false);
+        }
+
+        var repeated = await provider.RewrapAsync(result.WrappedKey, context, cancellationToken).ConfigureAwait(false);
+        Require(!repeated.IsChanged, "latest-version wrapped key must not change, else migration is not idempotent");
     }
 
     /// <summary>
@@ -194,12 +251,27 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         }
     }
 
-    /// <summary>Cancellation by the caller propagates as <see cref="OperationCanceledException"/>.</summary>
+    /// <summary>
+    /// Cancellation by the caller propagates as <see cref="OperationCanceledException"/> from wrap, unwrap and, when the capability
+    /// is declared, rewrap.
+    /// </summary>
     /// <param name="cancellationToken">Cancellation.</param>
     public async Task VerifyCancellationAsync(CancellationToken cancellationToken = default)
     {
         using var key = SecretKey.Generate();
-        await RequireCanceledAsync(x => provider.WrapAsync(key, CreateContext(1), x), cancellationToken).ConfigureAwait(false);
+        var context = CreateContext(1);
+        var wrapped = await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false);
+        await RequireCanceledAsync(x => provider.WrapAsync(key, context, x), cancellationToken).ConfigureAwait(false);
+        await RequireCanceledAsync(
+            async x =>
+            {
+                using var unwrapped = await UnwrapAsync(wrapped, context, x).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (provider.Capabilities.HasFlag(ProviderCapabilities.Rewrap))
+        {
+            await RequireCanceledAsync(x => provider.RewrapAsync(wrapped, context, x), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Concurrent calls do not mix up keys.</summary>
