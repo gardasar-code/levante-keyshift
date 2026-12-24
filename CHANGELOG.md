@@ -14,6 +14,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Release:** a `v*` tag publishes the packages as soon as all checks pass, without a separate approval (#98).
 
+### Documentation
+
+- **Sample and landing page:** the sample installs `0.1.0-preview.3`, and the two-cipher mode is no longer marked "soon" (#96).
+
 ## [0.1.0-preview.3] - 2026-12-23
 
 ### Added
