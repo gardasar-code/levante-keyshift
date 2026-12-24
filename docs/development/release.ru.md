@@ -25,8 +25,6 @@
 1. PR выпуска в `main`:
    - раздел «Не выпущено» в [CHANGELOG.md](../../CHANGELOG.md) и [CHANGELOG.ru.md](../../CHANGELOG.ru.md) закрыт версией и датой: `## [0.1.0] - 2027-01-15`;
    - для стабильной версии API перенесён из `PublicAPI.Unshipped.txt` в `PublicAPI.Shipped.txt` всех пакетов;
-   - после первого стабильного выпуска в `src/Directory.Build.props` задана `PackageValidationBaselineVersion` —
-     последняя опубликованная стабильная версия.
 2. После слияния владелец ставит тег на коммит `main` и отправляет его:
 
    ```bash
@@ -40,10 +38,23 @@
 4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы, SBOM и
    файл происхождения. Версия с суффиксом помечается как pre-release.
 5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
-   PR вместе с lock-файлом (`dotnet restore samples/Samples.PackageDemo`): CI установит пакеты и запустит пример.
+   PR вместе с lock-файлом (`dotnet restore samples/Samples.PackageDemo`): CI установит пакеты и запустит пример. Тот же PR
+   задаёт эту версию в `PackageValidationBaselineVersion` в `src/Directory.Build.props` и удаляет файлы
+   `CompatibilitySuppressions.xml`.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
 GitHub Release.
+
+## Совместимость
+
+`dotnet pack` сравнивает каждый пакет с версией на nuget.org из `PackageValidationBaselineVersion` и отказывает, если публичный
+API изменился несовместимо. Если изменение намеренное, выполните
+`dotnet pack src/<проект> -c Release -p:ApiCompatGenerateSuppressionFile=true`, закоммитьте созданный
+`CompatibilitySuppressions.xml` и начните запись в CHANGELOG со слова «Ломающее:».
+
+`Levante.Keyshift` и `Levante.Keyshift.Testing` зависят от точной версии `Levante.Keyshift.Abstractions`, а
+`Levante.Keyshift.Vault.StrictTls` — от точной версии `Levante.Keyshift.Vault`: они используют внутренние члены, а их эта проверка
+не видит. Ссылка на проект, внутренние члены которого используются, помечена `ExactVersion="true"`.
 
 ## Что проверяет workflow
 

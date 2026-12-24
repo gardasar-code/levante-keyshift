@@ -25,12 +25,13 @@
   </PropertyGroup>
 
   <!--
-    Package validation on every pack. There is no baseline version yet: the packages are not published. After the first
-    release, the latest published version is set here, and pack fails on an incompatible change
+    Package validation on every pack. The baseline is the latest version on nuget.org: pack fails on a change that is
+    incompatible with it. It is moved after every release, intended breaking changes go to CompatibilitySuppressions.xml
     (docs/development/release.md).
   -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.1.0-preview.5</PackageValidationBaselineVersion>
     <ApiCompatEnableRuleAttributesMustMatch>false</ApiCompatEnableRuleAttributesMustMatch>
   </PropertyGroup>
 
