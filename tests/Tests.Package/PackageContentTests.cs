@@ -40,6 +40,8 @@ public sealed class PackageContentTests
 
         Assert.Equal("Apache-2.0", metadata.Element(ns + "license")?.Value);
         Assert.Contains("README.md", files);
+        Assert.Equal("icon.png", metadata.Element(ns + "icon")?.Value);
+        Assert.Contains("icon.png", files);
         Assert.Equal(
             TargetFrameworks.SelectMany(x => new[] { $"lib/{x}/{packageId}.dll", $"lib/{x}/{packageId}.xml" }).Order(),
             files.Where(static x => x.StartsWith("lib/", StringComparison.Ordinal)).Order());
