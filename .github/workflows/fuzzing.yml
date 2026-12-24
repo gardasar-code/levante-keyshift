@@ -1,0 +1,61 @@
+name: Fuzzing
+
+# Searches for new inputs that break the parsers: tests/Tests.Fuzzing/README.md. Not a required check.
+on:
+  schedule:
+    - cron: "23 2 * * 0"
+  # A short run: checks that the fuzzer still works.
+  pull_request:
+    paths:
+      - .github/workflows/fuzzing.yml
+      - tests/Tests.Fuzzing/**
+      - tests/Shared/Fuzzing/**
+  workflow_dispatch:
+
+# Permissions are granted only per job and kept to the minimum.
+permissions: {}
+
+concurrency:
+  group: fuzzing-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [envelope, transit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+      SECONDS_TO_RUN: ${{ github.event_name == 'pull_request' && '60' || '1800' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer computes the version from tags: the full history is needed.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # Tests.Fuzzing targets net10.0.
+          dotnet-version: 10.0.x
+      - run: tests/Tests.Fuzzing/fuzz.sh "$TARGET" "$SECONDS_TO_RUN"
+      # AFL++ puts a colon into file names, and upload-artifact does not accept it.
+      - name: Pack the findings
+        if: failure()
+        run: tar -czf findings.tar.gz -C "artifacts/fuzzing/$TARGET" --exclude=bin .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzzing-${{ matrix.target }}
+          path: findings.tar.gz
+          retention-days: 30

@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="FsCheck" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <Compile Include="..\Shared\Vault\*.cs" LinkBase="Shared" />

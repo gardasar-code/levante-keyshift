@@ -3,6 +3,7 @@
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="FsCheck" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />

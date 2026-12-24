@@ -21,7 +21,8 @@ dotnet sharpfuzz "$work/bin/Levante.Keyshift.dll"
 dotnet sharpfuzz "$work/bin/Levante.Keyshift.Vault.dll"
 
 docker build -q -t keyshift-fuzzing - < tests/Tests.Fuzzing/Dockerfile > /dev/null
-docker run --rm --shm-size=256m -v "$work:/work" \
+# AFL++ makes its directories private: on Linux they must belong to the user who reads the findings below.
+docker run --rm --user "$(id -u):$(id -g)" --shm-size=256m -v "$work:/work" \
   -e AFL_SKIP_BIN_CHECK=1 -e AFL_NO_UI=1 -e AFL_SKIP_CPUFREQ=1 -e AFL_NO_AFFINITY=1 -e AFL_AUTORESUME=1 \
   -e AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 \
   keyshift-fuzzing afl-fuzz -V "$seconds" -t 5000 -m none -i /work/seeds -o /work/out \

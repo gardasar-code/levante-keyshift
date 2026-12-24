@@ -18,6 +18,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Supply chain:** tests and samples have lock files too, CI restores every project in locked mode, and the fuzzing image is
   pinned by digest (#121).
 
+### Tests
+
+- **Parsers:** property tests check that written envelopes and Transit responses are read back unchanged, and AFL++ searches for
+  bad inputs every week (#120).
+
 ### Documentation
 
 - **Sample:** it installs `0.1.0-preview.4` (#116).

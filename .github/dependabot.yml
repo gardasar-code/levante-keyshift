@@ -26,7 +26,7 @@ updates:
       build:
         patterns: [MinVer, Microsoft.SourceLink.*, Microsoft.CodeAnalysis.*]
       tests:
-        patterns: [xunit.*, NSubstitute, BenchmarkDotNet, Google.Protobuf, Grpc.Tools, YamlDotNet]
+        patterns: [xunit.*, FsCheck, SharpFuzz, NSubstitute, BenchmarkDotNet, Google.Protobuf, Grpc.Tools, YamlDotNet]
 
   - package-ecosystem: docker
     directory: /tests/Tests.Fuzzing
