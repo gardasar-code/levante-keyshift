@@ -15,6 +15,9 @@ internal sealed class TransitTransport : IDisposable
 
     private const string ReloadKind = "client_certificate";
 
+    /// <summary>The handler accepts no shorter one.</summary>
+    private static readonly TimeSpan MinPingInterval = TimeSpan.FromSeconds(1);
+
     private readonly Lock _gate = new();
     private readonly VaultTransitOptions _options;
     private readonly TimeProvider _timeProvider;
@@ -93,12 +96,21 @@ internal sealed class TransitTransport : IDisposable
 
     private SocketsHttpHandler CreateHandler(SslClientAuthenticationOptions tls)
     {
+        var pingInterval = _options.OperationTimeout > MinPingInterval ? _options.OperationTimeout : MinPingInterval;
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             MaxConnectionsPerServer = _options.MaxConcurrency,
+
+            // Without a limit, a handshake that is never answered holds all requests: they wait for one shared connection.
+            ConnectTimeout = _options.OperationTimeout,
+
+            // All requests share one HTTP/2 connection. A timeout does not close it, so only a ping finds out that nothing
+            // passes through it any more.
+            KeepAlivePingDelay = pingInterval,
+            KeepAlivePingTimeout = pingInterval,
 
             // Without a propagator, HttpClient creates no activity with the request URL, which holds the key name.
             ActivityHeadersPropagator = null,
@@ -111,7 +123,6 @@ internal sealed class TransitTransport : IDisposable
 
         // The handler sees an http address here, so a proxy would receive the request in plaintext.
         handler.UseProxy = false;
-        handler.ConnectTimeout = _options.OperationTimeout;
         handler.ConnectCallback = (context, cancellationToken) =>
             ConnectAsync(_connector, tls, context.InitialRequestMessage, cancellationToken);
         return handler;

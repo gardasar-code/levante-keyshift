@@ -1,7 +1,9 @@
 namespace Levante.Keyshift.Vault;
 
 /// <summary>Limits the number of concurrent operations and the queue length for a single server.</summary>
-internal sealed class Bulkhead(int maxConcurrency, int maxQueueLength) : IDisposable
+#pragma warning disable CA1001 // Not disposed: a running operation still returns its slot, and the semaphore holds no native handle.
+internal sealed class Bulkhead(int maxConcurrency, int maxQueueLength)
+#pragma warning restore CA1001
 {
     private readonly SemaphoreSlim _slots = new(maxConcurrency, maxConcurrency);
     private readonly long _capacity = (long)maxConcurrency + maxQueueLength;
@@ -33,6 +35,4 @@ internal sealed class Bulkhead(int maxConcurrency, int maxQueueLength) : IDispos
         _slots.Release();
         Interlocked.Decrement(ref _admitted);
     }
-
-    public void Dispose() => _slots.Dispose();
 }

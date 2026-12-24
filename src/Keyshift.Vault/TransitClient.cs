@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 
 namespace Levante.Keyshift.Vault;
 
@@ -82,11 +83,7 @@ internal sealed class TransitClient : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        _transport.Dispose();
-        _bulkhead.Dispose();
-    }
+    public void Dispose() => _transport.Dispose();
 
     /// <summary>
     /// For an https address the handler adds the platform TLS, so a connector needs an http one. The host does not exist
@@ -110,6 +107,22 @@ internal sealed class TransitClient : IDisposable
 
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
         or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+
+    /// <summary>A refused certificate is not a connection failure: the next attempt would end the same way.</summary>
+    internal static bool IsConnectionFailure(Exception exception)
+    {
+        var error = exception switch
+        {
+            HttpRequestException request => request.HttpRequestError,
+            HttpIOException response => response.HttpRequestError,
+            _ => HttpRequestError.Unknown,
+        };
+
+        // The platform has no code for a reset connection.
+        return error is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded
+                or HttpRequestError.HttpProtocolError
+            || (exception as IOException ?? exception.InnerException) is IOException { InnerException: SocketException };
+    }
 
     /// <summary>400 is not refined: the server answers a revoked version, tampering and a foreign context alike.</summary>
     private static KeyProviderException CreateFailure(HttpStatusCode status) => (int)status switch
@@ -235,11 +248,10 @@ internal sealed class TransitClient : IDisposable
             // A connector closes the connection on cancellation, and the handler may report that first.
             cancellationToken.ThrowIfCancellationRequested();
             status = "connection_error";
-            var error = (exception as HttpRequestException)?.HttpRequestError;
             return new Attempt(
                 Failure: new KeyProviderException(
                     KeyshiftErrorCode.ProviderUnavailable, "the request to the KMS failed.", isTransient: true, exception),
-                IsRetryable: error is HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded);
+                IsRetryable: IsConnectionFailure(exception));
         }
         finally
         {
