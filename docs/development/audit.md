@@ -14,6 +14,7 @@ Where to look, what must always hold, and what we doubt ourselves. Threats and r
 | Policies | `src/Keyshift/Policies` | Decides which key is allowed |
 | Operations | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Order of checks |
 | Vault adapter | `src/Keyshift.Vault` | TLS, token, parsing of KMS responses |
+| Strict TLS, experimental | `src/Keyshift.Vault.StrictTls`, [ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md) | Its own TLS 1.3 client on Bouncy Castle: key exchange group, server and client certificates |
 | Release | `.github/workflows/release.yml`, `build/` | Origin of the packages |
 
 Out of scope: `samples/`, `docs/design/original/`, the server side of Vault and OpenBao. `Levante.Keyshift.Testing` is not for
@@ -32,7 +33,7 @@ A violation of any of them is a vulnerability.
 | 5 | Two different contexts never give the same AAD | `AssociatedData.Create` | `VectorTests` |
 | 6 | Everything the reader accepts is read the same way by `Google.Protobuf` | `EnvelopeReader` | `EnvelopeFuzzTests`, `tests/Tests.Fuzzing` |
 | 7 | An operation uses one policy snapshot from start to finish | `PolicySnapshotHolder` | `PolicyReloadTests` |
-| 8 | The token is sent only over a verified connection, unless `AllowInsecureHttp` is on | `TransitClient` | `TlsTests` |
+| 8 | The token is sent only over a verified connection, unless `AllowInsecureHttp` is on | `TransitClient`, `StrictTlsConnector` | `TlsTests`, `Tests.Unit.StrictTls` |
 | 9 | Messages, metrics and spans contain no secrets, context or key names | All of `src/` | `TelemetryTests`, `LeakTests` |
 | 10 | Migration to another key does not change the data, nonce, tag or commitment | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
 | 11 | Migration to another key returns a result only if the new wrapped key gives the DEK of the same record | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
@@ -55,12 +56,12 @@ The caller must not change the passed buffers until the operation completes.
 | Check | Result |
 |---|---|
 | Fuzzing, 10 minutes | 25 million inputs, no crashes. One defect was found and fixed earlier (#6) |
-| Mutation testing of the format, cryptography and policies | 95%, the rest does not change behavior or concerns defaults |
-| Claude Security, an automated scan of `src/` by AI agents, 22 December 2026 | One low-severity finding, fixed (#7) |
+| Mutation testing of the format, cryptography and policies | At least 90%, CI fails below that |
+| Claude Security, an automated scan of `src/` by AI agents, 22 December 2026 | One low-severity finding, fixed (#7). `Levante.Keyshift.Vault.StrictTls` did not exist yet |
 | CodeQL `security-extended` | On every PR |
 | Real Vault and OpenBao | [Acceptance results](acceptance.md) |
 
-None of this is an independent audit. Not checked: OCSP, Vault Enterprise, timing attacks.
+None of this is an independent audit. Not checked: OCSP with the TLS of the platform, Vault Enterprise, timing attacks.
 Migration was tested on PostgreSQL only.
 
 ## How to run
