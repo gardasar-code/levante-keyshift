@@ -3,6 +3,3 @@ contact_links:
   - name: Vulnerability
     url: https://github.com/gardasar-code/levante-keyshift/security/advisories/new
     about: Report privately. Do not open a public issue about a vulnerability.
-  - name: Question
-    url: https://github.com/gardasar-code/levante-keyshift/discussions
-    about: Usage questions and ideas go to Discussions.
