@@ -15,6 +15,8 @@ public sealed class ProviderContractTests(StandFixture stand)
         using var role = await TransitRole.CreateAsync(stand, server, ct, contextBinding, operations: ["encrypt", "decrypt", "rewrap"]);
         await using var host = new KeyshiftHost(("kms", role.ConfigureForMigration));
 
-        await new KeyWrappingProviderContract(host.Provider, TransitRole.KeyId, "missing").VerifyAllAsync(ct);
+        var contract = new KeyWrappingProviderContract(host.Provider, TransitRole.KeyId, "missing");
+        await contract.VerifyAllAsync(ct);
+        await contract.VerifyRewrapAsync(x => role.Admin.RotateKeyAsync(role.KeyName, x), ct);
     }
 }
