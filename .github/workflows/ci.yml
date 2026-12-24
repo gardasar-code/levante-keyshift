@@ -18,7 +18,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
 
 jobs:
-  # A change of the website alone skips the code checks: they do not read its files. The Site workflow checks the website.
+  # build/check-scope.sh decides by the changed files whether the code checks and the tests on Windows and macOS are needed.
   # The other jobs compare with 'false': when this job fails, all checks run.
   changes:
     name: Changed files
@@ -28,6 +28,7 @@ jobs:
       contents: read
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      platforms: ${{ steps.scope.outputs.platforms }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,11 +39,11 @@ jobs:
           # A pull request is checked as a merge commit: its first parent is the target branch.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
-          code=true
+          scope=$'code=true\nplatforms=true'
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && git cat-file -e "$BASE^{commit}"; then
-            code=$(build/code-changed.sh "$BASE" HEAD)
+            scope=$(build/check-scope.sh "$BASE" HEAD)
           fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+          echo "$scope" | tee -a "$GITHUB_OUTPUT"
 
   fast:
     name: Fast tests (${{ matrix.os }})
@@ -54,28 +55,30 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     # The checks of all three systems are required on main, so the job always runs under its name. With nothing to test it
     # takes an Ubuntu runner: macOS runners are often busy.
-    runs-on: ${{ needs.changes.outputs.code == 'false' && 'ubuntu-latest' || matrix.os }}
+    runs-on: ${{ (matrix.os == 'ubuntu-latest' && needs.changes.outputs.code || needs.changes.outputs.platforms) == 'false' && 'ubuntu-latest' || matrix.os }}
+    env:
+      NEEDED: ${{ (matrix.os == 'ubuntu-latest' && needs.changes.outputs.code || needs.changes.outputs.platforms) != 'false' }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - if: ${{ needs.changes.outputs.code != 'false' }}
+      - if: ${{ env.NEEDED == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # MinVer computes the version from tags: the full history is needed.
           fetch-depth: 0
           persist-credentials: false
-      - if: ${{ needs.changes.outputs.code != 'false' }}
+      - if: ${{ env.NEEDED == 'true' }}
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           # SDK 11 from global.json builds both TFMs, runtime 10 is needed by the net10.0 tests.
           dotnet-version: 10.0.x
-      - if: ${{ needs.changes.outputs.code != 'false' }}
+      - if: ${{ env.NEEDED == 'true' }}
         run: dotnet restore Levante.Keyshift.Tests.slnf
-      - if: ${{ needs.changes.outputs.code != 'false' }}
+      - if: ${{ env.NEEDED == 'true' }}
         run: dotnet build Levante.Keyshift.Tests.slnf -c Release --no-restore
-      - if: ${{ needs.changes.outputs.code != 'false' }}
+      - if: ${{ env.NEEDED == 'true' }}
         run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
 
   package:
