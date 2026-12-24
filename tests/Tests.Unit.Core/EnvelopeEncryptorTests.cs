@@ -1,5 +1,6 @@
 using System.Buffers;
 using Levante.Keyshift.Format;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Unit.Core;
 
@@ -260,19 +261,45 @@ public sealed class EnvelopeEncryptorTests : IDisposable
     [Fact]
     public async Task Should_Translate_Failures_When_Provider_Misbehaves()
     {
-        var expectations = new (Func<CancellationToken, Task> Before, KeyshiftErrorCode Code)[]
+        var expectations = new (Func<CancellationToken, Task> Before, KeyshiftErrorCode Code, bool IsTransient)[]
         {
-            (static _ => throw new InvalidOperationException("failure"), KeyshiftErrorCode.ProviderRejected),
-            (static _ => throw new TaskCanceledException(), KeyshiftErrorCode.ProviderTimeout),
+            (static _ => throw new InvalidOperationException("failure"), KeyshiftErrorCode.ProviderRejected, false),
+            (static _ => throw new TaskCanceledException(), KeyshiftErrorCode.ProviderTimeout, true),
         };
 
-        foreach (var (before, code) in expectations)
+        foreach (var (before, code, isTransient) in expectations)
         {
             _keyshift.KmsA.Before = before;
             var error = await Assert.ThrowsAsync<KeyProviderException>(
                 () => _keyshift.Encryptor.EncryptAsync("data"u8.ToArray(), Context, Ct));
-            Assert.Equal(code, error.Code);
+            Assert.Equal((code, isTransient), (error.Code, error.IsTransient));
         }
+    }
+
+    [Theory]
+    [InlineData(false, KeyshiftErrorCode.ProviderRejected)]
+    [InlineData(true, KeyshiftErrorCode.ProviderTimeout)]
+    public async Task Should_Reject_And_Clear_Key_When_Provider_Does_Not_Write_It_Or_Fails_After_That(
+        bool isWritten, KeyshiftErrorCode code)
+    {
+        SecretKey? key = null;
+        var provider = new UnwrapOverrideProvider(_keyshift.InnerA, x =>
+        {
+            key = x;
+            if (isWritten)
+            {
+                x.Import([.. Enumerable.Repeat((byte)0xAB, SecretKey.Size)]);
+                throw new TaskCanceledException();
+            }
+        });
+        using var services = TestKeyshift.CreateServices([provider], static x => x.AddKeyshift(TestKeyshift.WriteToA));
+        var encryptor = services.GetRequiredService<IEnvelopeEncryptor>();
+        var envelope = await encryptor.EncryptAsync("data"u8.ToArray(), Context, Ct);
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => encryptor.DecryptAsync(envelope, Context, Ct));
+
+        Assert.Equal(code, error.Code);
+        AssertCleared(key);
     }
 
     [Theory]

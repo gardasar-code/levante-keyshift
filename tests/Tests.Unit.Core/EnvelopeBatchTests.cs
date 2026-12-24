@@ -77,6 +77,22 @@ public sealed class EnvelopeBatchTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Not_Call_Kms_When_Route_Of_Record_Is_Not_Allowed()
+    {
+        var foreign = (await EncryptAsync("kms-b", 1))[0];
+        EnvelopeBatchItem[] items = [foreign, foreign with { Envelope = new byte[] { 1, 2, 3 } }];
+        var calls = (_a.Calls, _b.Calls);
+
+        using var read = await Encryptor("kms-a").DecryptBatchAsync(items, Ct);
+        var moved = await Migrator("kms-a").MigrateBatchAsync(items, Ct);
+
+        KeyshiftErrorCode?[] expected = [KeyshiftErrorCode.PolicyViolation, KeyshiftErrorCode.InvalidEnvelope];
+        Assert.Equal(expected, read.Select(static x => x.Error?.Code));
+        Assert.Equal(expected, moved.Select(static x => x.Error?.Code));
+        Assert.Equal(calls, (_a.Calls, _b.Calls));
+    }
+
+    [Fact]
     public async Task Should_Send_One_Request_To_Each_Kms_And_Fail_Only_Records_Of_Unavailable_One()
     {
         var a = await EncryptAsync("kms-a", 2);
@@ -120,6 +136,34 @@ public sealed class EnvelopeBatchTests : IDisposable
 
         Assert.All(result, static x => Assert.Equal(KeyshiftErrorCode.ProviderRejected, x.Error?.Code));
         AssertKeysCleared(_a, 3);
+    }
+
+    [Theory]
+    [InlineData("missing", KeyshiftErrorCode.ProviderRejected, "different number")]
+    [InlineData("extra", KeyshiftErrorCode.ProviderRejected, "different number")]
+    [InlineData("large", KeyshiftErrorCode.ProviderRejected, "invalid length")]
+    [InlineData("error", KeyshiftErrorCode.KeyUnavailable, "marker")]
+    public async Task Should_Reject_Whole_Batch_When_Target_Breaks_Wrap_Contract(
+        string violation, KeyshiftErrorCode code, string message)
+    {
+        var items = await EncryptAsync("kms-a", 2);
+        _b.ChangeWrappedBatch = results => violation switch
+        {
+            "missing" => [results[0]],
+            "extra" => [.. results, results[0]],
+            "large" => [.. results.Select(static _ => new WrapBatchResult(new byte[EnvelopeFormat.MaxWrappedKeySize + 1]))],
+            _ => [.. results.Select(static x => x with { Error = new KeyProviderException(KeyshiftErrorCode.KeyUnavailable, "marker") })],
+        };
+
+        var result = await Migrator("kms-b", "kms-a").MigrateBatchAsync(items, Ct);
+
+        Assert.All(result, x =>
+        {
+            Assert.Equal(code, x.Error?.Code);
+            Assert.Contains(message, x.Error!.Message, StringComparison.Ordinal);
+        });
+        Assert.Equal([2], _b.Batches);
+        AssertKeysCleared(_b, 2);
     }
 
     [Theory]
@@ -226,6 +270,16 @@ public sealed class EnvelopeBatchTests : IDisposable
 
         using var full = await encryptor.DecryptBatchAsync([.. tooMany.Skip(1)], Ct);
         Assert.All(full, static x => Assert.True(x.IsSuccess));
+    }
+
+    [Fact]
+    public async Task Should_Accept_Batch_When_Its_Size_Is_Exactly_The_Limit()
+    {
+        var half = new EnvelopeBatchItem(new byte[EnvelopeBatch.MaxTotalSize / 2], TestKeyshift.Context);
+
+        using var result = await Encryptor("kms-a").DecryptBatchAsync([half, half], Ct);
+
+        Assert.All(result, static x => Assert.Equal(KeyshiftErrorCode.InvalidEnvelope, x.Error?.Code));
     }
 
     [Fact]
@@ -377,6 +431,18 @@ public sealed class EnvelopeBatchTests : IDisposable
 
         Assert.Equal([2, 2], _b.Batches);
         await AssertReadableAsync(Encryptor("kms-b"), items, result);
+    }
+
+    [Fact]
+    public async Task Should_Move_Records_One_By_One_When_Target_Has_No_Batches()
+    {
+        var items = await EncryptAsync("kms-a", 2);
+
+        var result = await Migrator("kms-c", "kms-a").MigrateBatchAsync(items, Ct);
+
+        // A wrap and a verification of each record.
+        Assert.Equal(4, _plain.Calls);
+        await AssertReadableAsync(Encryptor("kms-c"), items, result);
     }
 
     private static byte[] Data(int index) => [.. Enumerable.Range(0, 100 + index).Select(x => (byte)(x + index))];
