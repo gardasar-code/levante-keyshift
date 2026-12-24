@@ -22,7 +22,7 @@ fi
 
 # The changelog is kept in two languages: both files need the version section.
 for changelog in CHANGELOG.md CHANGELOG.ru.md; do
-  if ! grep -qF "## [$version]" "$changelog"; then
+  if ! awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1 } END { exit !found }' "$changelog"; then
     fail "$changelog has no section ## [$version]."
   fi
 done
