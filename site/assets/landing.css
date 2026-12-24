@@ -1,10 +1,10 @@
 /* Landing page. The documentation theme uses the same colors: see ../template/public/main.css. */
-:root{--ink:#15162e;--soft:#565a78;--line:#dcdeea;--ground:#f8f8fc;--blue:#2436e8;--green:#00806c;--coral:#d23c17;--teal:#19a98f;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{--ink:#15162e;--soft:#565a78;--line:#dcdeea;--ground:#f8f8fc;--blue:#2436e8;--coral:#d23c17;--teal:#19a98f;--mono:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box}
 html{scroll-padding-top:84px}
 body{margin:0;background:var(--ground)}
 .page{background:var(--ground);color:var(--ink);font:400 18px/1.55 Onest,system-ui,sans-serif;overflow:clip;display:flow-root}
-.page h1,.page h2,.page h3,.page p,.page ol,.page ul,.page dl,.page dd,.page pre{margin:0;padding:0}
+.page h1,.page h2,.page h3,.page p,.page ol,.page ul,.page pre{margin:0;padding:0}
 .page ol,.page ul{list-style:none}
 .page h1,.page h2{font-weight:300;letter-spacing:-.045em;text-wrap:balance}
 .page h1{font-size:clamp(42px,6vw,78px);line-height:1.02}
@@ -65,8 +65,7 @@ body{margin:0;background:var(--ground)}
 .docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 32px}
 .end{position:relative;margin-top:clamp(72px,9vw,130px);height:clamp(190px,25vw,330px);overflow:hidden}
 .end canvas{position:absolute;left:50%;top:0;width:min(1500px,190vw);height:auto;aspect-ratio:1;transform:translateX(-50%)}
-.foot{display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:26px;font-size:16px}
-.foot{align-items:center}
+.foot{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-block:26px;font-size:16px}
 .foot span{margin-right:auto}
 .top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 72px;align-items:end;padding-top:clamp(28px,4vw,56px)}
 .top .actions{margin-top:26px}
@@ -199,14 +198,13 @@ html:not(.js) :is(.bar,.scene,.marks,.life,.steps,.moment,.state,.say,.hold,.cop
 .life{height:790px;margin-top:24px}
 .life .place{width:auto;transform:translateX(-50%);text-align:center;font-size:15px}
 .life .place small{display:none}
-.life .when{transform:none;width:96px;white-space:normal;font-size:14px}
+.life .when{transform:none;font-size:14px}
 .life .tag{font-size:14px;white-space:normal;width:min-content}
 .life .after{transform:translateY(-50%)}
 .life .before{transform:translate(-100%,-50%);text-align:right}
 .moment{margin-top:22px;gap:8px;align-content:start;min-height:10.5em}
 .moment h3{font-size:24px}
 .nav a:not(.brand){display:none}
-.nav .brand{width:auto}
 .menu{display:block}
 .menu summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:#fff}
 .menu summary::-webkit-details-marker{display:none}
@@ -220,13 +218,12 @@ html:not(.js) :is(.bar,.scene,.marks,.life,.steps,.moment,.state,.say,.hold,.cop
 .choice button{padding:6px 10px;font-size:15px;line-height:1.2}
 .page .bar>div:not(.legend){width:100%}
 .legend{font-size:15px;gap:6px 18px}
-.shop{grid-template-columns:1fr 1fr!important;gap:76px 74px!important}
+.shop{grid-template-columns:1fr 1fr;gap:76px 74px;padding-bottom:26px}
 .shop .b,.pq .b,.page .pq [data-b=tap]{padding:14px}
 .shop .b b,.pq .b b{font-size:16px}
 .shop .b small,.pq .b small{font-size:14px}
 .shop [data-b=grid]{grid-column:span 2}
-.shop{padding-bottom:26px}
-.route3,.shop{grid-template-columns:minmax(0,1fr);gap:64px}
+.route3{grid-template-columns:minmax(0,1fr);gap:64px}
 .route3>div{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px}
 .route3 .b{padding:12px}
 .route3 .b b{font-size:15px}
@@ -249,7 +246,6 @@ html:not(.js) :is(.bar,.scene,.marks,.life,.steps,.moment,.state,.say,.hold,.cop
 .docs{grid-template-columns:1fr 1fr}
 .swap .scene{gap:20px 56px}
 .swap .b{padding:14px}
-.page .top .actions{grid-template-columns:1fr 1fr}
 [data-part=hero] .hold{margin:0}
 .cases li{grid-template-columns:minmax(0,1fr);padding:18px 0}
 .cases li>a,.cases li>b{font-size:22px}
@@ -257,7 +253,6 @@ html:not(.js) :is(.bar,.scene,.marks,.life,.steps,.moment,.state,.say,.hold,.cop
 .versus li{display:block}
 .versus li>*+*{margin-top:12px!important}
 .next{padding-top:44px}
-.life .when{width:auto;white-space:nowrap}
 .steps .pill{flex:1}
 .links .mono+span{display:none}
 .links>div>a{padding:12px 0}
