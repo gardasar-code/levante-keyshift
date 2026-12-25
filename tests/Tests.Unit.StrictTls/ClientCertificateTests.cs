@@ -57,7 +57,7 @@ public sealed class ClientCertificateTests : IDisposable
 
     /// <summary>In TLS 1.3 the server refuses the client after the client has finished its handshake.</summary>
     [Fact]
-    public async Task Should_Refuse_Without_Retry_When_Server_Requires_Certificate_And_It_Is_Not_Configured()
+    public async Task Should_Send_No_Request_When_Server_Requires_Certificate_And_It_Is_Not_Configured()
     {
         await using var stand = await StartAsync(
             static x => (x.ClientCertificateFile, x.ClientCertificateKeyFile) = (null, null));
@@ -65,7 +65,9 @@ public sealed class ClientCertificateTests : IDisposable
         await StrictStand.AssertRefusedAsync(stand.Provider, Ct);
 
         Assert.Empty(stand.Transit.Requests);
-        Assert.Equal(1, stand.Tls.Connections);
+
+        // In TLS 1.3 the server refuses after the handshake. Its alert may be lost in a reset of the connection, and a reset is retried.
+        Assert.InRange(stand.Tls.Connections, 1, 3);
     }
 
     [Fact]

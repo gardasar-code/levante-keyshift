@@ -198,10 +198,9 @@ public sealed class StrictTlsTests
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
         await using var stream = new StrictTlsStream(socket);
         await socket.ConnectAsync(listener.LocalEndpoint, Ct);
-        using (var server = await listener.AcceptTcpClientAsync(Ct))
-        {
-            server.LingerState = new LingerOption(true, 0);
-        }
+
+        // Unlike TcpClient, a socket closed this way sends no FIN before RST. After a FIN, Linux reports the end of the stream.
+        (await listener.AcceptSocketAsync(Ct)).Close(0);
 
         var error = await Assert.ThrowsAsync<IOException>(async () => await stream.ReadExactlyAsync(new byte[1], Ct));
 

@@ -31,8 +31,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Vault adapter:** a connection that went silent, for example after a failure of a load balancer, no longer stops all requests to the
   KMS for many minutes. The adapter checks it with HTTP/2 pings and opens a new one (#136).
 - **Vault adapter:** one TLS handshake without an answer no longer holds the other operations: it ends after `OperationTimeout` (#136).
-- **Vault adapter:** a reset connection and a DNS failure are retried like other connection failures. A refused certificate still is
-  not (#136).
+- **Vault adapter:** a reset connection and a DNS failure are retried like other connection failures. A refused server certificate
+  still is not; a refusal of the client certificate may be, if the server resets the connection (#136).
 - **Vault adapter:** an operation that is running while the provider is disposed ends with its own result, not with
   `ObjectDisposedException` (#136).
 - **Telemetry:** `keyshift.vault.tls.info` no longer reports a disposed provider (#136).
