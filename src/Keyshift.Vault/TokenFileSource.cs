@@ -77,39 +77,49 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
             }
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var buffer = new byte[MaxTokenFileSize];
-            var length = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
-            var content = buffer.AsSpan(0, length).Trim(" \t\r\n"u8);
-            try
-            {
-                var hash = SHA256.HashData(content);
-                if (previous is not null && hash.AsSpan().SequenceEqual(previous.Hash))
-                {
-                    return Save(previous with { CheckedAt = checkedAt, ModifiedAt = modifiedAt });
-                }
-
-                // Only visible ASCII characters are allowed: otherwise the value could inject an HTTP header.
-                if (content.IsEmpty || length == MaxTokenFileSize || content.ContainsAnyExceptInRange((byte)'!', (byte)'~'))
-                {
-                    throw Unavailable(null);
-                }
-
-                var state = Save(new State(System.Text.Encoding.ASCII.GetString(content), hash, modifiedAt, checkedAt));
-                if (previous is not null)
-                {
-                    telemetry.RecordReload(ReloadKind, isApplied: true);
-                }
-
-                return state;
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(buffer);
-            }
+            return Read(stream, new byte[MaxTokenFileSize], previous, modifiedAt, checkedAt);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw Unavailable(exception);
+        }
+    }
+
+    /// <summary>Reads the token from the opened file.</summary>
+    /// <param name="stream">Contents of the file.</param>
+    /// <param name="buffer">Empty buffer of the largest file size. Zeroed on return, also when the read fails halfway.</param>
+    /// <param name="previous">Current state.</param>
+    /// <param name="modifiedAt">Modification time of the file.</param>
+    /// <param name="checkedAt">Time of this check.</param>
+    internal State Read(Stream stream, byte[] buffer, State? previous, DateTime modifiedAt, long checkedAt)
+    {
+        try
+        {
+            var length = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+            var content = buffer.AsSpan(0, length).Trim(" \t\r\n"u8);
+            var hash = SHA256.HashData(content);
+            if (previous is not null && hash.AsSpan().SequenceEqual(previous.Hash))
+            {
+                return Save(previous with { CheckedAt = checkedAt, ModifiedAt = modifiedAt });
+            }
+
+            // Only visible ASCII characters are allowed: otherwise the value could inject an HTTP header.
+            if (content.IsEmpty || length == buffer.Length || content.ContainsAnyExceptInRange((byte)'!', (byte)'~'))
+            {
+                throw Unavailable(null);
+            }
+
+            var state = Save(new State(System.Text.Encoding.ASCII.GetString(content), hash, modifiedAt, checkedAt));
+            if (previous is not null)
+            {
+                telemetry.RecordReload(ReloadKind, isApplied: true);
+            }
+
+            return state;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(buffer);
         }
     }
 
@@ -125,7 +135,7 @@ internal sealed class TokenFileSource(string path, TimeSpan refreshInterval, Tim
     private static KeyProviderException Unavailable(Exception? exception) => new(
         KeyshiftErrorCode.ProviderUnavailable, "the token file is unavailable or invalid.", isTransient: true, exception);
 
-    private sealed record State(string Token, byte[] Hash, DateTime ModifiedAt, long CheckedAt)
+    internal sealed record State(string Token, byte[] Hash, DateTime ModifiedAt, long CheckedAt)
     {
         public override string ToString() => nameof(TokenFileSource);
     }
