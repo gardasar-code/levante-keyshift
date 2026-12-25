@@ -1,3 +1,4 @@
+using System.Reflection;
 using Levante.Keyshift.Format;
 using Levante.Keyshift.Testing;
 using Levante.Keyshift.Tests.Shared;
@@ -208,6 +209,28 @@ public sealed class EnvelopeBatchTests : IDisposable
 
         AssertKeysCleared(_a, 2);
         AssertKeysCleared(_b, 2);
+    }
+
+    [Fact]
+    public async Task Should_Zero_Decrypted_Data_When_Reading_Is_Canceled_At_Second_Kms()
+    {
+        EnvelopeBatchItem[] items = [.. await EncryptAsync("kms-a", 2), .. await EncryptAsync("kms-b", 2)];
+        using var source = new CancellationTokenSource();
+        var release = new TaskCompletionSource();
+        _b.Before = async ct =>
+        {
+            await release.Task;
+            ct.ThrowIfCancellationRequested();
+        };
+        var running = Encryptor("kms-a", "kms-b").DecryptBatchAsync(items, source.Token);
+        var plaintexts = FindDecrypted(running);
+        Assert.Equal([Data(0), Data(1)], plaintexts.Select(static x => x.ToArray()));
+
+        await source.CancelAsync();
+        release.SetResult();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+        Assert.All(plaintexts, static x => Assert.False(x.Span.ContainsAnyExcept((byte)0)));
     }
 
     [Theory]
@@ -443,6 +466,27 @@ public sealed class EnvelopeBatchTests : IDisposable
         // A wrap and a verification of each record.
         Assert.Equal(4, _plain.Calls);
         await AssertReadableAsync(Encryptor("kms-c"), items, result);
+    }
+
+    /// <summary>
+    /// Data already decrypted by a paused call. The caller never receives it, so it is taken from the state of the async method.
+    /// </summary>
+    private static ReadOnlyMemory<byte>[] FindDecrypted(Task<DecryptBatchResult> running)
+    {
+        static object?[] GetFields(object owner) =>
+        [
+            .. owner.GetType()
+                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Select(x => x.GetValue(owner)),
+        ];
+
+        // The locals are fields of the state, and those used in a lambda are fields of its closure.
+        var state = running.GetType().GetField("StateMachine")!.GetValue(running)!;
+        var locals = GetFields(state);
+        var captured = locals.OfType<object>()
+            .Where(static x => x.GetType().DeclaringType == typeof(EnvelopeEncryptor)).SelectMany(GetFields);
+        var plaintexts = locals.Concat(captured).OfType<Dictionary<BatchEntry, SensitiveBuffer>>().Single();
+        return [.. plaintexts.Values.Select(static x => x.Memory)];
     }
 
     private static byte[] Data(int index) => [.. Enumerable.Range(0, 100 + index).Select(x => (byte)(x + index))];

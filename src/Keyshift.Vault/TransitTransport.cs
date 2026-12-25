@@ -178,6 +178,9 @@ internal sealed class TransitTransport : IDisposable
 
         public ClientCertificate? Certificate => certificate;
 
+        /// <summary>For tests of the limits: the pool does not show them from outside.</summary>
+        internal SocketsHttpHandler Handler => handler;
+
         public HttpMessageInvoker Http { get; } = new(handler);
 
         public Connections AddLease()

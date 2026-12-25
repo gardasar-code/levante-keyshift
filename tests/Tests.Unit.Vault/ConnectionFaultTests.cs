@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
@@ -101,6 +102,23 @@ public sealed class ConnectionFaultTests : IDisposable
     public void Should_Tell_Connection_Failure_From_Refusal(Exception exception, bool isConnectionFailure) =>
         Assert.Equal(isConnectionFailure, TransitClient.IsConnectionFailure(exception));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Should_Limit_Number_And_Age_Of_Connections(bool hasConnector)
+    {
+        var options = new VaultTransitOptions { Address = new Uri("https://127.0.0.1:1"), MaxConcurrency = 7 };
+        using var telemetry = new VaultTelemetry("vault-a", null);
+        using var transport = new TransitTransport(
+            options, telemetry, TimeProvider.System, hasConnector ? new UnusedConnector() : null);
+
+        using var connections = transport.Acquire();
+
+        // The age makes the pool look up the address of the server again.
+        Assert.Equal(7, connections.Handler.MaxConnectionsPerServer);
+        Assert.Equal(TimeSpan.FromMinutes(5), connections.Handler.PooledConnectionLifetime);
+    }
+
     [Fact]
     public async Task Should_Finish_Operation_When_Provider_Is_Disposed_During_It()
     {
@@ -148,6 +166,15 @@ public sealed class ConnectionFaultTests : IDisposable
     {
         using var key = SecretKey.Generate();
         await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+    }
+
+    private sealed class UnusedConnector : ITlsConnector
+    {
+        public string Mode => "";
+
+        public ValueTask<TlsConnection> ConnectAsync(
+            string host, int port, SslClientAuthenticationOptions options, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed record Stand(TransitFixture Fixture, FaultyProxy Proxy, X509Certificate2 Certificate) : IAsyncDisposable
