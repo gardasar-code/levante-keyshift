@@ -108,7 +108,10 @@ internal sealed class TransitClient : IDisposable
     private static bool IsRetryable(HttpStatusCode status) => status is HttpStatusCode.TooManyRequests
         or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
 
-    /// <summary>A refused certificate is not a connection failure: the next attempt would end the same way.</summary>
+    /// <summary>
+    /// A failed TLS handshake, such as a refused server certificate, is not a connection failure: the next attempt would end the same way.
+    /// A refusal of the client certificate comes after the handshake in TLS 1.3 and may look like a reset of the connection.
+    /// </summary>
     internal static bool IsConnectionFailure(Exception exception)
     {
         var error = exception switch

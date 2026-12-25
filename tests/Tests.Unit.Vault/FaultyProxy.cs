@@ -96,8 +96,9 @@ internal sealed class FaultyProxy : IDisposable
                     // The client has to read the start of the response before the reset drops the rest.
                     await to.GetStream().WriteAsync(buffer.AsMemory(0, reset == ConnectionFault.ResetResponse ? count - 5 : 0));
                     await Task.Delay(100);
-                    client.LingerState = new LingerOption(true, 0);
-                    client.Close();
+
+                    // TcpClient.Close would send a FIN first, and Linux would report the end of the stream instead of a reset.
+                    client.Client.Close(0);
                     return;
                 }
 
