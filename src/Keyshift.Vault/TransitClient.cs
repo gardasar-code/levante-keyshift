@@ -290,7 +290,8 @@ internal sealed class TransitClient : IDisposable
         return message;
     }
 
-    private static async Task<SensitiveBytes> ReadBodyAsync(HttpContent content, int maxSize, CancellationToken cancellationToken)
+    /// <summary>Reads the body into a buffer of its own. The buffer is zeroed if the body is not returned.</summary>
+    internal static async Task<SensitiveBytes> ReadBodyAsync(HttpContent content, int maxSize, CancellationToken cancellationToken)
     {
         var declared = content.Headers.ContentLength;
         if (declared > maxSize)

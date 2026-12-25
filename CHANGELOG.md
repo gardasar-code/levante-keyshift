@@ -38,6 +38,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Telemetry:** `keyshift.vault.tls.info` no longer reports a disposed provider (#136).
 - **Settings:** `null` in a key or provider name is reported as an error of that setting (`LKS5214`, `LKS5215`, `LKS5410`,
   `LKS5411`), not as an unhandled exception (#136).
+- **Vault adapter:** the buffer with the token is zeroed also when reading the token file fails halfway (#136).
 
 ### Build
 
@@ -55,9 +56,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Tests
 
 - **Packages:** tests check exact versions, absolute links in the package README and the error reference against the code (#136).
-- **Vault adapter:** tests cover broken connections, the queue, the pauses between retries and the token file (#136).
+- **Vault adapter:** tests cover broken connections, the queue, the pauses between retries, the token file, the limits of the
+  connection pool, and zeroing of the token and response buffers after a failed read (#136).
 - **Core:** tests check a new data key after re-encryption, one policy snapshot in migrations and batches, refusals before the KMS is
-  called, wrong answers of a provider, texts of refusals, and migration metrics and spans (#136).
+  called, wrong answers of a provider, texts of refusals, migration metrics and spans, and zeroing of
+  decrypted data when a batch read is canceled (#136).
 - **Strict TLS:** tests check RSA client signatures with SHA-256, SHA-384 and SHA-512, a connection reset and the check of the agreed
   group (#136).
 
