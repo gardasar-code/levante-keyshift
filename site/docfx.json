@@ -105,6 +105,8 @@
         "../docs/development/release.ru.md": "Как пакеты Levante.Keyshift получают версию и публикуются на nuget.org из GitHub Actions.",
         "../docs/operations/context.md": "How to choose the tenant, purpose and record id that bind an encrypted record to its place, with or without tenants.",
         "../docs/operations/context.ru.md": "Как выбрать тенанта, назначение и id записи, которые привязывают зашифрованную запись к её месту, в том числе без тенантов.",
+        "../docs/operations/health.md": "An ASP.NET Core readiness check for Vault or OpenBao: encrypt and decrypt a small value, its cost, read-only routes and outages.",
+        "../docs/operations/health.ru.md": "Проверка готовности ASP.NET Core для Vault или OpenBao: шифрование и расшифровка небольшого значения, нагрузка, маршруты чтения и сбои.",
         "../docs/operations/migration.md": "Move encrypted data from HashiCorp Vault to OpenBao or rotate a KMS key without re-encrypting the data: steps, code and rollback.",
         "../docs/operations/migration.ru.md": "Как перенести зашифрованные данные из HashiCorp Vault в OpenBao или сменить ключ KMS без перешифрования: шаги, код и откат.",
         "../docs/operations/plaintext.md": "Encrypt plaintext that is already in PostgreSQL without stopping the application: steps, SQL, checks and rollback.",
