@@ -22,6 +22,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   checks that the new wrapped key still holds the same data key. `VerifyAllAsync` does not include this check (#136).
 - **Telemetry:** `keyshift.vault.request.duration` has the `status` value `timeout`: the operation deadline has passed. It used to be
   recorded as `canceled`, which now means only a cancellation by the caller. Check dashboards and alerts that use `canceled` (#136).
+- **Samples:** a web application with PostgreSQL in the Aspire stand: an encrypted column, the tenant from authentication, a background
+  migration that survives failures of the KMS and the database, errors without the reason:
+  [Samples.WebDemo](samples/Samples.WebDemo/README.md) (#141).
 
 ### Changed
 
@@ -96,6 +99,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   does. The key life diagram is no longer garbled in windows about 768 px wide, and without JavaScript the page has no empty
   blocks (#136).
 - **Website:** secondary text and code in the documentation have enough contrast in both themes (#136).
+- **Operations:** a recipe for a [health check of the KMS](docs/operations/health.md): readiness, load on the KMS, caching, read-only
+  routes, an outage of the KMS (#147).
 
 ## [0.1.0-preview.5] - 2026-12-24
 
