@@ -16,15 +16,21 @@ public static class LocalKeyFile
     /// Adds a new random version of a key: version 1 creates the key, the next ones rotate it. Old versions stay for reading.
     /// </summary>
     /// <remarks>
-    /// In a real KMS this is a command of its administrator, and the adapter has no permission for it. The file is replaced as a
-    /// whole, so the adapter never sees half of it. On Windows the replacement can fail while the adapter reads the file: repeat it.
+    /// <para>In a real KMS this is a command of its administrator, and the adapter has no permission for it. Here run it as the user
+    /// of the service: the new file belongs to whoever runs it. The permissions of the existing file are kept on Linux and macOS,
+    /// its owner and group are not.</para>
+    /// <para>The file is replaced as a whole, so the adapter never sees half of it. On Windows the replacement can fail while the
+    /// adapter reads the file: repeat it. A read at that moment can fail too, also with denied access.</para>
+    /// <para>The directory is not flushed: after a power failure right after the call the old file may come back, and records
+    /// already written with the new version become unreadable.</para>
     /// </remarks>
     /// <param name="path">Path of the file. A missing file is created, readable only by the current user on Linux and macOS.</param>
     /// <param name="keyId">Logical key name.</param>
     /// <exception cref="ArgumentException">The name is invalid.</exception>
-    /// <exception cref="InvalidDataException">The existing file is damaged.</exception>
+    /// <exception cref="InvalidDataException">The existing file is damaged, or there is no room for one more version.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied. On Windows also when the file is being read.</exception>
     /// <exception cref="IOException">
-    /// The file cannot be written, or another rotation is running. An interrupted one leaves a <c>.new</c> file: delete it.
+    /// The path is a symbolic link, the file cannot be written, or another rotation is running. An interrupted one leaves a <c>.new</c> file: delete it.
     /// </exception>
     public static void AddKeyVersion(string path, string keyId)
     {
@@ -32,6 +38,12 @@ public static class LocalKeyFile
         if (!LocalFileKmsServiceCollectionExtensions.IsValidKeyId(keyId))
         {
             throw new ArgumentException("The key name does not match [a-z][a-z0-9-]{0,62}.", nameof(keyId));
+        }
+
+        // The replacement would put a regular file in place of the link and leave its target without the new version.
+        if (new FileInfo(path).LinkTarget is not null)
+        {
+            throw new IOException("The key file must not be a symbolic link.");
         }
 
         var options = new FileStreamOptions
@@ -54,6 +66,11 @@ public static class LocalKeyFile
             using (stream)
             {
                 WriteWithNewVersion(stream, path, keyId);
+                if (!OperatingSystem.IsWindows() && File.Exists(path))
+                {
+                    File.SetUnixFileMode(stream.SafeFileHandle, File.GetUnixFileMode(path));
+                }
+
                 stream.Flush(flushToDisk: true);
             }
 
@@ -106,7 +123,7 @@ public static class LocalKeyFile
             var buffer = AllocateBuffer(source.Length);
             using var content = new LocalKeyFileContent(buffer);
             source.ReadExactly(buffer);
-            version = content.GetLatestVersion(keyId) + 1;
+            version = content.GetLatestVersion(keyId) is < int.MaxValue and var latest ? latest + 1 : throw NoRoom();
             target.Write(buffer);
         }
 
@@ -119,6 +136,11 @@ public static class LocalKeyFile
             target.Write(Encoding.ASCII.GetBytes(FormattableString.Invariant($"{keyId}:{version}:")));
             target.Write(digits);
             target.Write("\n"u8);
+            if (target.Length > MaxSize)
+            {
+                // The adapter would refuse such a file, and with it every key.
+                throw NoRoom();
+            }
         }
         finally
         {
@@ -126,6 +148,8 @@ public static class LocalKeyFile
             CryptographicOperations.ZeroMemory(digits);
         }
     }
+
+    private static InvalidDataException NoRoom() => new("The key file has no room for one more version.");
 
     /// <summary>The garbage collector does not move a pinned array, so it leaves no copies of the keys behind.</summary>
     private static byte[] AllocateBuffer(long size) => size <= MaxSize
