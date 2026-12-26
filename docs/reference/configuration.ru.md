@@ -70,3 +70,8 @@
 подойти одно имя, — ошибка (`LKS5420`): и `p-{tenant}a`, и `p-a{tenant}` подходят к `p-`, за которым идут 33 буквы `a`.
 
 > **`ContextBinding` нельзя менять для ключа, которым уже записаны данные.** Заведите новый `KeyId` и выполните миграцию.
+
+## Native AOT
+
+`AddKeyshift(section)` и `AddKeyshiftVaultTransit(id, section)` работают в приложении, опубликованном с Native AOT, без дополнительных
+настроек. [Что проверено](../development/acceptance.ru.md#native-aot). `Levante.Keyshift.Vault.StrictTls` не заявляет совместимость с AOT.

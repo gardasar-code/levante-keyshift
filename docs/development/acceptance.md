@@ -50,6 +50,20 @@ On real servers all checks run over TLS with a CA created for the duration of th
 | Memory per operation of the core stays within the limit, on both frameworks | `CoreAllocationTests` |
 | `X-Vault-Namespace`: key in a namespace, rejection without a namespace, nested namespace | `NamespaceTests` on OpenBao |
 
+## Native AOT
+
+`tests/Tests.Aot/native-aot.sh` publishes a small application with `Levante.Keyshift` and `Levante.Keyshift.Vault` for `net10.0` and
+`net11.0` and runs it against Vault and OpenBao over TLS, OpenBao with a client certificate. CI does this on Linux x64.
+
+- Publishing gives no trimming or AOT warnings, and the application contains no reflection-based configuration binding.
+- Settings come from JSON and the command line: lists, enumerations, times, addresses. Seven invalid settings are refused at startup
+  with the expected code.
+- Write, read, batch read, a change of the write route without a restart, migration to the second server one by one and in a batch.
+
+Not checked: Windows, musl (Alpine) and Linux arm64 in CI, Vault Agent, the 16 MiB limit, performance. Only the code that
+this application uses is compiled. The other public members are checked by the analyzers during the build of the packages.
+`Levante.Keyshift.Vault.StrictTls` does not declare AOT compatibility, because Bouncy Castle does not, and is not checked.
+
 ## Limits of verification
 
 - Migration was tested on PostgreSQL 18 only, on small tables. Other databases and long runs were not tested.
