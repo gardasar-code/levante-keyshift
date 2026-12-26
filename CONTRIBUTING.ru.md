@@ -10,7 +10,7 @@ dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # быстрые, без Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault и OpenBao в контейнерах
 tests/Tests.Unit.Vault/tls-groups.sh                            # группа обмена ключами TLS и строгий TLS, в контейнерах
-tests/Tests.Aot/native-aot.sh                                   # Native AOT с Vault и OpenBao; нужен clang или инструменты Xcode
+tests/Tests.Aot/native-aot.sh                                   # Native AOT с Vault и OpenBao; нужны OpenSSL 3 и clang или инструменты Xcode
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts
 build/sbom.sh artifacts                                         # SBOM CycloneDX для пакетов
 dotnet test --project tests/Tests.Package -c Release            # установка из artifacts

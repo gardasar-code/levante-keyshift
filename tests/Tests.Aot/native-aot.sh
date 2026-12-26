@@ -1,9 +1,27 @@
 #!/usr/bin/env bash
 # Publishes the application of this directory with Native AOT on both target frameworks and runs it against Vault and OpenBao
-# over TLS, OpenBao also asks for a client certificate. A trimming or AOT warning is a failure. Needs Docker, openssl and the
-# native toolchain: clang on Linux, the command line tools on macOS. Usage: tests/Tests.Aot/native-aot.sh
+# over TLS, OpenBao also asks for a client certificate. A trimming or AOT warning is a failure. Needs Docker, OpenSSL 3 and the
+# native toolchain: clang on Linux, the command line tools on macOS. Two runs in one worktree at the same time break each other.
+# Usage: tests/Tests.Aot/native-aot.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+docker info > /dev/null 2>&1 || { echo "Docker is not running." >&2; exit 1; }
+# LibreSSL of macOS creates certificates that the servers do not accept.
+if [[ ! "$(openssl version)" =~ ^OpenSSL\ [3-9] ]]; then
+  echo "OpenSSL 3 is required, found: $(openssl version). On macOS: brew install openssl@3 and put it first in PATH." >&2
+  exit 1
+fi
+
+# The same servers as in the stand.
+image() {
+  local version
+  version=$(sed -nE "s|.*AddTransitServer\(\"[a-z]+\", \"$1\", \"([0-9.]+)\".*|\1|p" samples/Samples.AppHost/Program.cs)
+  [[ -n "$version" ]] || { echo "There is no version of $1 in samples/Samples.AppHost/Program.cs." >&2; return 1; }
+  echo "$1:$version"
+}
+vault_image=$(image hashicorp/vault)
+openbao_image=$(image openbao/openbao)
 
 work=$(mktemp -d)
 vault="keyshift-aot-vault-$$"
@@ -11,7 +29,13 @@ openbao="keyshift-aot-openbao-$$"
 # The trap also runs inside a block whose output goes to setup.log, so the log is printed to a copy of stderr.
 exec 3>&2
 cleanup() {
-  if [[ $? != 0 && -s "$work/setup.log" ]]; then tail -n 50 "$work/setup.log" >&3 || true; fi
+  if [[ $? != 0 ]]; then
+    if [[ -s "$work/setup.log" ]]; then tail -n 50 "$work/setup.log" >&3 || true; fi
+    # The log of a development server has its root token. The token is random and dies with the container.
+    for container in "$vault" "$openbao"; do
+      docker logs --tail 30 "$container" 2>&1 | sed "s/${root_token:-no-token-yet}/***/g" >&3 || true
+    done
+  fi
   docker rm -f -v "$vault" "$openbao" > /dev/null 2>&1 || true
   rm -r "$work"
 }
@@ -72,16 +96,16 @@ export VAULT_DEV_ROOT_TOKEN_ID="$root_token" BAO_DEV_ROOT_TOKEN_ID="$root_token"
 export VAULT_TOKEN="$root_token" BAO_TOKEN="$root_token"
 
 # Starts a development server, creates the key and writes the token of the application. The administrator uses HTTP inside the
-# container, only the TLS port is published. The versions are the same as in samples/Samples.AppHost.
+# container, only the TLS port is published.
 start() {
   local container="$1" image="$2" cli="$3" prefix="$4" config="$5"
   docker run -d --name "$container" --cap-add=IPC_LOCK -e "${prefix}_DEV_ROOT_TOKEN_ID" -e "${prefix}_TOKEN" \
     -e "${prefix}_ADDR=http://127.0.0.1:8200" -v "$work/server:/tls:ro" -p 127.0.0.1::8300 \
     "$image" server -dev "-config=/tls/$config" > /dev/null
-  for ((i = 0; i < 60; i++)); do
-    docker exec "$container" "$cli" status > /dev/null 2>&1 && break
-    if [[ $(docker inspect -f '{{.State.Running}}' "$container") != true ]]; then
-      docker logs "$container" >&2
+  local attempts=60
+  until docker exec "$container" "$cli" status > /dev/null 2>&1; do
+    if ((--attempts == 0)) || [[ $(docker inspect -f '{{.State.Running}}' "$container") != true ]]; then
+      echo "$container did not start." >&2
       exit 1
     fi
     sleep 0.5
@@ -97,8 +121,8 @@ EOF
   (umask 077 && docker exec "$container" "$cli" token create -policy=keyshift-app -no-default-policy -ttl=1h -field=token \
     > "$work/$cli.token")
 }
-start "$vault" hashicorp/vault:2.2.2 vault VAULT tls.hcl
-start "$openbao" openbao/openbao:2.7.4 bao BAO mtls.hcl
+start "$vault" "$vault_image" vault VAULT tls.hcl
+start "$openbao" "$openbao_image" bao BAO mtls.hcl
 # The servers work: a later failure is explained by the application.
 : > "$work/setup.log"
 

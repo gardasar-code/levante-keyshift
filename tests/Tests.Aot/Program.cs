@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-// The application that native-aot.sh publishes with Native AOT and runs against real servers. Every setting it relies on comes
-// from appsettings.json and the command line, so a setting that the binding loses makes one of the checks fail.
+// The application that native-aot.sh publishes with Native AOT and runs against real servers. Its settings come from
+// appsettings.json and the command line. A lost setting makes a check fail, unless its value is equal to the default.
 const string first = "vault-a";
 const string second = "openbao-b";
 var tenants = new[] { Guid.Parse("5b0f6d0e-6f3e-4b9c-9a51-2f6f3f0f7c11"), Guid.Parse("c2a4b1d8-0f0e-4a53-8f0b-7d1c9b8e6a22") };
@@ -22,6 +22,11 @@ await RequireRefusalAsync("LKS5416", ("Providers:vault-a:CertificateRevocationMo
 await RequireRefusalAsync("LKS5206", ("Keyshift:Policies:0:Write:ProviderId", second));
 await RequireRefusalAsync("LKS5211", ("Keyshift:Policies:0:Tenants:Mode", "Any"));
 await RequireRefusalAsync("LKS5219", ("Keyshift:Policies:0:Read:1:KeyId", "other-key"));
+await RequireRefusalAsync("LKS5419", ("Providers:openbao-b:AllowInsecureHttp", "true"));
+await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Tenant:Mode", "List"));
+await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Tenants", "List"));
+await RequireRefusalAsync("LKS5422", ("Providers:vault-a:OperationTimout", "00:00:30"));
+await RequireRefusalAsync("LKS5422", ("Providers:vault-a:Keys:0", "profile-key"));
 Console.WriteLine("1. Invalid settings are refused at startup.");
 
 var builder = CreateBuilder();

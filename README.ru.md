@@ -86,6 +86,8 @@ dotnet run --project samples/Samples.PackageDemo
 .NET 10, 11.0.x для .NET 11. В .NET 11 часть из них (`Options`, `DependencyInjection.Abstractions`,
 `Logging.Abstractions`) входит в саму платформу, поэтому для `net11.0` пакеты их не тянут.
 
+Native AOT поддерживается, кроме `Levante.Keyshift.Vault.StrictTls`: [что проверено](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.ru.md#native-aot).
+
 ## Пакеты
 
 | Пакет | Назначение |

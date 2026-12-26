@@ -86,6 +86,8 @@ The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` depe
 for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `DependencyInjection.Abstractions`,
 `Logging.Abstractions`) are part of the platform itself, so the packages do not pull them for `net11.0`.
 
+Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is checked](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md#native-aot).
+
 ## Packages
 
 | Package | Purpose |
