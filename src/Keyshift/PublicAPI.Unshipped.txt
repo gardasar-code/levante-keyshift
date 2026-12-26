@@ -1,13 +1,16 @@
 #nullable enable
-Levante.Keyshift.DecryptBatchItem
-Levante.Keyshift.DecryptBatchItem.Error.get -> Levante.Keyshift.KeyshiftException?
-Levante.Keyshift.DecryptBatchItem.IsSuccess.get -> bool
-Levante.Keyshift.DecryptBatchItem.Plaintext.get -> Levante.Keyshift.SensitiveBuffer?
 Levante.Keyshift.DecryptBatchResult
 Levante.Keyshift.DecryptBatchResult.Count.get -> int
+Levante.Keyshift.DecryptBatchResult.DecryptBatchResult(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.DecryptItemResult!>! items) -> void
 Levante.Keyshift.DecryptBatchResult.Dispose() -> void
-Levante.Keyshift.DecryptBatchResult.GetEnumerator() -> System.Collections.Generic.IEnumerator<Levante.Keyshift.DecryptBatchItem!>!
-Levante.Keyshift.DecryptBatchResult.this[int index].get -> Levante.Keyshift.DecryptBatchItem!
+Levante.Keyshift.DecryptBatchResult.GetEnumerator() -> System.Collections.Generic.IEnumerator<Levante.Keyshift.DecryptItemResult!>!
+Levante.Keyshift.DecryptBatchResult.this[int index].get -> Levante.Keyshift.DecryptItemResult!
+Levante.Keyshift.DecryptItemResult
+Levante.Keyshift.DecryptItemResult.DecryptItemResult(Levante.Keyshift.KeyshiftException! error) -> void
+Levante.Keyshift.DecryptItemResult.DecryptItemResult(Levante.Keyshift.SensitiveBuffer! plaintext) -> void
+Levante.Keyshift.DecryptItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
+Levante.Keyshift.DecryptItemResult.IsSuccess.get -> bool
+Levante.Keyshift.DecryptItemResult.Plaintext.get -> Levante.Keyshift.SensitiveBuffer?
 Levante.Keyshift.EnvelopeBatch
 Levante.Keyshift.EnvelopeBatchItem
 Levante.Keyshift.EnvelopeBatchItem.Context.get -> Levante.Keyshift.EncryptionContext
@@ -33,18 +36,18 @@ Levante.Keyshift.IEnvelopeEncryptor.EncryptAsync(System.ReadOnlyMemory<byte> pla
 Levante.Keyshift.IEnvelopeEncryptor.GetMaxEnvelopeSize(int plaintextLength) -> int
 Levante.Keyshift.IEnvelopeMigrator
 Levante.Keyshift.IEnvelopeMigrator.MigrateAsync(System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.MigrationResult>!
-Levante.Keyshift.IEnvelopeMigrator.MigrateBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EnvelopeBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.MigrateBatchItem!>!>!
+Levante.Keyshift.IEnvelopeMigrator.MigrateBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EnvelopeBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.MigrateItemResult!>!>!
 Levante.Keyshift.KeyshiftDiagnostics
 Levante.Keyshift.KeyshiftOptions
 Levante.Keyshift.KeyshiftOptions.KeyshiftOptions() -> void
 Levante.Keyshift.KeyshiftOptions.Policies.get -> System.Collections.Generic.IList<Levante.Keyshift.PolicyOptions!>!
 Levante.Keyshift.KeyshiftOptions.Providers.get -> System.Collections.Generic.IDictionary<string!, Levante.Keyshift.ProviderModeOptions!>!
-Levante.Keyshift.MigrateBatchItem
-Levante.Keyshift.MigrateBatchItem.Error.get -> Levante.Keyshift.KeyshiftException?
-Levante.Keyshift.MigrateBatchItem.IsSuccess.get -> bool
-Levante.Keyshift.MigrateBatchItem.MigrateBatchItem(Levante.Keyshift.KeyshiftException! error) -> void
-Levante.Keyshift.MigrateBatchItem.MigrateBatchItem(Levante.Keyshift.MigrationResult result) -> void
-Levante.Keyshift.MigrateBatchItem.Result.get -> Levante.Keyshift.MigrationResult?
+Levante.Keyshift.MigrateItemResult
+Levante.Keyshift.MigrateItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
+Levante.Keyshift.MigrateItemResult.IsSuccess.get -> bool
+Levante.Keyshift.MigrateItemResult.MigrateItemResult(Levante.Keyshift.KeyshiftException! error) -> void
+Levante.Keyshift.MigrateItemResult.MigrateItemResult(Levante.Keyshift.MigrationResult result) -> void
+Levante.Keyshift.MigrateItemResult.Result.get -> Levante.Keyshift.MigrationResult?
 Levante.Keyshift.MigrationAction
 Levante.Keyshift.MigrationAction.Reencrypted = 2 -> Levante.Keyshift.MigrationAction
 Levante.Keyshift.MigrationAction.Rewrapped = 1 -> Levante.Keyshift.MigrationAction
@@ -114,11 +117,12 @@ override Levante.Keyshift.MigrationResult.GetHashCode() -> int
 static Levante.Keyshift.EnvelopeBatchItem.operator !=(Levante.Keyshift.EnvelopeBatchItem left, Levante.Keyshift.EnvelopeBatchItem right) -> bool
 static Levante.Keyshift.EnvelopeBatchItem.operator ==(Levante.Keyshift.EnvelopeBatchItem left, Levante.Keyshift.EnvelopeBatchItem right) -> bool
 static Levante.Keyshift.EnvelopeFormat.IsEnvelope(System.ReadOnlySpan<byte> data) -> bool
-static Levante.Keyshift.EnvelopeFormat.ReadRoute(System.ReadOnlySpan<byte> envelope) -> Levante.Keyshift.EnvelopeRoute
+static Levante.Keyshift.EnvelopeFormat.ReadUnverifiedRoute(System.ReadOnlySpan<byte> envelope) -> Levante.Keyshift.EnvelopeRoute
 static Levante.Keyshift.EnvelopeRoute.operator !=(Levante.Keyshift.EnvelopeRoute left, Levante.Keyshift.EnvelopeRoute right) -> bool
 static Levante.Keyshift.EnvelopeRoute.operator ==(Levante.Keyshift.EnvelopeRoute left, Levante.Keyshift.EnvelopeRoute right) -> bool
 static Levante.Keyshift.MigrationResult.operator !=(Levante.Keyshift.MigrationResult left, Levante.Keyshift.MigrationResult right) -> bool
 static Levante.Keyshift.MigrationResult.operator ==(Levante.Keyshift.MigrationResult left, Levante.Keyshift.MigrationResult right) -> bool
+static Levante.Keyshift.SensitiveBuffer.CopyFrom(System.ReadOnlySpan<byte> data) -> Levante.Keyshift.SensitiveBuffer!
 static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Levante.Keyshift.KeyshiftOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 ~override Levante.Keyshift.EnvelopeBatchItem.Equals(object obj) -> bool

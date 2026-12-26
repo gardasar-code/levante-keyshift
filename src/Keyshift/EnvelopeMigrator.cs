@@ -50,7 +50,7 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
         }
     }
 
-    public async Task<IReadOnlyList<MigrateBatchItem>> MigrateBatchAsync(
+    public async Task<IReadOnlyList<MigrateItemResult>> MigrateBatchAsync(
         IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default)
     {
         using var operation = telemetry.Start(MigrateBatch);
@@ -96,7 +96,7 @@ internal sealed class EnvelopeMigrator(PolicySnapshotHolder policies, KeyshiftTe
 
             telemetry.RecordBatch(operation, MigrateBatch, entries);
             return Array.ConvertAll(
-                entries, x => x.Error is { } error ? new MigrateBatchItem(error) : new MigrateBatchItem(results[x]));
+                entries, x => x.Error is { } error ? new MigrateItemResult(error) : new MigrateItemResult(results[x]));
         }
         catch (Exception exception)
         {

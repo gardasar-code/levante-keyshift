@@ -1,6 +1,6 @@
 namespace Levante.Keyshift;
 
-/// <summary>Route written in an envelope. Returned by <see cref="EnvelopeFormat.ReadRoute"/>.</summary>
+/// <summary>Route written in an envelope. Returned by <see cref="EnvelopeFormat.ReadUnverifiedRoute"/>.</summary>
 /// <remarks>
 /// The values are not authenticated: whoever can change the record can change them. Use them for counting and diagnostics, not to
 /// decide which key is allowed.

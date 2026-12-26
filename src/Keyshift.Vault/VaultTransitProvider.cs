@@ -120,20 +120,20 @@ internal sealed class VaultTransitProvider
         return results;
     }
 
-    public async Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+    public async Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
         string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         var key = _keys.Get(keyId);
-        var errors = new KeyshiftException?[items.Count];
+        var results = new UnwrapBatchResult[items.Count];
         var sent = new List<int>(items.Count);
         var size = 0;
-        for (var i = 0; i < errors.Length; i++)
+        for (var i = 0; i < results.Length; i++)
         {
             // Such an item is not sent: the server would answer for it, but its bytes may break the request.
             if (!TransitJson.IsWrappedKey(items[i].WrappedKey.Span))
             {
-                errors[i] = NotTransitCiphertext();
+                results[i] = new UnwrapBatchResult(NotTransitCiphertext());
                 continue;
             }
 
@@ -143,7 +143,7 @@ internal sealed class VaultTransitProvider
 
         if (sent.Count == 0)
         {
-            return errors;
+            return results;
         }
 
         using var request = TransitJson.CreateBatchRequest(sent.Count, size, (json, i) => TransitJson.WriteCiphertext(
@@ -161,16 +161,16 @@ internal sealed class VaultTransitProvider
                 }
                 else
                 {
-                    errors[sent[i]] = RejectedItem();
+                    results[sent[i]] = new UnwrapBatchResult(RejectedItem());
                 }
             }
             catch (KeyProviderException exception)
             {
-                errors[sent[i]] = exception;
+                results[sent[i]] = new UnwrapBatchResult(exception);
             }
         }
 
-        return errors;
+        return results;
     }
 
     public void Dispose()

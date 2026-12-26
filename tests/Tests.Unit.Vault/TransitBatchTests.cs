@@ -20,7 +20,7 @@ public sealed class TransitBatchTests
 
         var errors = await batch.UnwrapAsync();
 
-        Assert.Equal([null, 3004, 3004, 3004, null], errors.Select(static x => (int?)x?.Code));
+        Assert.Equal([null, 3004, 3004, 3004, null], errors.Select(static x => (int?)x.Error?.Code));
         batch.AssertUnwrapped(0, 4);
         Assert.Equal(["/v1/transit/encrypt/profile_key.v1", "/v1/transit/decrypt/profile_key.v1"], fixture.Server.Requests.Select(static x => x.Path));
     }
@@ -35,7 +35,7 @@ public sealed class TransitBatchTests
         var errors = await provider.UnwrapBatchAsync(
             TransitFixture.KeyId, [new UnwrapBatchItem(new byte[1], destination, TransitFixture.Context().Binding)], Ct);
 
-        Assert.Equal(KeyshiftErrorCode.ProviderRejected, Assert.Single(errors)?.Code);
+        Assert.Equal(KeyshiftErrorCode.ProviderRejected, Assert.Single(errors).Error?.Code);
         Assert.Empty(await provider.UnwrapBatchAsync(TransitFixture.KeyId, [], Ct));
         Assert.Empty(await provider.WrapBatchAsync(TransitFixture.KeyId, [], Ct));
         Assert.Empty(fixture.Server.Requests);
@@ -91,8 +91,8 @@ public sealed class TransitBatchTests
 
         var errors = await batch.UnwrapAsync();
 
-        Assert.All(errors, static x => Assert.Equal(KeyshiftErrorCode.ProviderRejected, x?.Code));
-        Assert.All(errors, static x => Assert.DoesNotContain("marker", x!.ToString(), StringComparison.Ordinal));
+        Assert.All(errors, static x => Assert.Equal(KeyshiftErrorCode.ProviderRejected, x.Error?.Code));
+        Assert.All(errors, static x => Assert.DoesNotContain("marker", x.Error!.ToString(), StringComparison.Ordinal));
         batch.AssertUnwrapped();
     }
 
@@ -138,7 +138,7 @@ public sealed class TransitBatchTests
         await using var fixture = await TransitFixture.StartAsync(Ct);
         using var batch = await Batch.WrapAsync(fixture, 128);
 
-        Assert.All(await batch.UnwrapAsync(), Assert.Null);
+        Assert.All(await batch.UnwrapAsync(), static x => Assert.Null(x.Error));
         batch.AssertUnwrapped([.. Enumerable.Range(0, 128)]);
 
         // A key wrapped with RSA-4096.
@@ -218,7 +218,7 @@ public sealed class TransitBatchTests
         public Task<IReadOnlyList<WrapBatchResult>> WrapAsync() => _provider.WrapBatchAsync(
             TransitFixture.KeyId, [.. _keys.Select((x, i) => new WrapBatchItem(x, Items[i].Binding))], Ct);
 
-        public Task<IReadOnlyList<KeyshiftException?>> UnwrapAsync() => _provider.UnwrapBatchAsync(TransitFixture.KeyId, Items, Ct);
+        public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapAsync() => _provider.UnwrapBatchAsync(TransitFixture.KeyId, Items, Ct);
 
         /// <summary>Exactly these keys are written, and each is equal to the original one.</summary>
         public void AssertUnwrapped(params int[] indexes)

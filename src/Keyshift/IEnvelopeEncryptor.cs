@@ -3,7 +3,11 @@ using System.Buffers;
 namespace Levante.Keyshift;
 
 /// <summary>Encrypts data with a fresh key and protects that key in the KMS selected by the policy.</summary>
-/// <remarks>The instance is thread-safe. Each operation on one record makes one KMS call.</remarks>
+/// <remarks>
+/// The instance is thread-safe. Each operation on one record makes one KMS call. The interface is made to be called: new members
+/// may be added to it. A test double can create its results with <see cref="SensitiveBuffer.CopyFrom"/> and the public constructors
+/// of the batch types.
+/// </remarks>
 public interface IEnvelopeEncryptor
 {
     /// <summary>Encrypts data and returns a new envelope.</summary>
@@ -12,6 +16,7 @@ public interface IEnvelopeEncryptor
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Opaque envelope for storage.</returns>
     /// <exception cref="KeyshiftException">The operation was rejected by the policy or the KMS.</exception>
+    /// <exception cref="ArgumentException">The context was not created by its factory.</exception>
     Task<byte[]> EncryptAsync(
         ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default);
 
@@ -22,6 +27,7 @@ public interface IEnvelopeEncryptor
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Number of bytes written.</returns>
     /// <exception cref="KeyshiftException">The operation was rejected by the policy or the KMS.</exception>
+    /// <exception cref="ArgumentException">The context was not created by its factory.</exception>
     Task<int> EncryptAsync(
         ReadOnlyMemory<byte> plaintext,
         EncryptionContext context,
@@ -34,12 +40,13 @@ public interface IEnvelopeEncryptor
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Data. The caller must dispose the buffer.</returns>
     /// <exception cref="KeyshiftException">The envelope, context, or route failed validation, or the KMS refused.</exception>
+    /// <exception cref="ArgumentException">The context was not created by its factory.</exception>
     Task<SensitiveBuffer> DecryptAsync(
         ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Verifies and decrypts many envelopes. Records with the same KMS and key go in one request if the provider supports
-    /// <see cref="ProviderCapabilities.Batch"/>; otherwise the calls are made one by one.
+    /// Verifies and decrypts many envelopes. Records with the same KMS, key and data algorithm go in one request if the
+    /// provider supports <see cref="ProviderCapabilities.Batch"/>; otherwise the calls are made one by one.
     /// </summary>
     /// <param name="items">Envelopes, each with its own context. Limits: <see cref="EnvelopeBatch"/>.</param>
     /// <param name="cancellationToken">Cancellation token. After cancellation there are no partial results.</param>

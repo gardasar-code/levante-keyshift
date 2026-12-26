@@ -21,7 +21,7 @@ public interface IEnvelopeEncryptor
 public interface IEnvelopeMigrator
 {
     Task<MigrationResult> MigrateAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<MigrateBatchItem>> MigrateBatchAsync(IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MigrateItemResult>> MigrateBatchAsync(IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default);
 }
 
 public interface IKeyWrappingProvider
@@ -36,7 +36,7 @@ public interface IKeyWrappingProvider
 public interface IBatchKeyWrappingProvider
 {
     Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default);
 }
 
 public interface IKeyRouteValidator

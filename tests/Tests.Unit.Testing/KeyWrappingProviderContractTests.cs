@@ -186,7 +186,7 @@ public sealed class KeyWrappingProviderContractTests
             string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken) =>
             _inner.WrapBatchAsync(keyId, [.. items.Select(static x => x with { Binding = default })], cancellationToken);
 
-        public Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
             string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken) =>
             _inner.UnwrapBatchAsync(keyId, [.. items.Select(static x => x with { Binding = default })], cancellationToken);
     }
@@ -200,7 +200,7 @@ public sealed class KeyWrappingProviderContractTests
             string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken) =>
             [.. (await _inner.WrapBatchAsync(keyId, items, cancellationToken)).Reverse()];
 
-        public Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+        public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
             string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken) =>
             _inner.UnwrapBatchAsync(keyId, items, cancellationToken);
     }

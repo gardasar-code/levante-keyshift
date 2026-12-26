@@ -86,7 +86,7 @@ public sealed class StrictTlsTests
             [.. wrapped.Select((x, i) => new UnwrapBatchItem(x.WrappedKey, restored[i], TransitFixture.Context().Binding))],
             Ct);
 
-        Assert.All(errors, Assert.Null);
+        Assert.All(errors, static x => Assert.Null(x.Error));
         Assert.Equal(
             keys.Select(static x => Convert.ToHexString(x.DangerousGetBuffer())),
             restored.Select(static x => Convert.ToHexString(x.DangerousGetBuffer())));

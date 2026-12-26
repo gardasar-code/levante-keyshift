@@ -11,7 +11,7 @@ public sealed class EnvelopeRouteTests
         var envelope = await keyshift.Encryptor.EncryptAsync(new byte[] { 1 }, TestKeyshift.Context, Ct);
         var calls = keyshift.KmsA.Calls;
 
-        var route = EnvelopeFormat.ReadRoute(envelope);
+        var route = EnvelopeFormat.ReadUnverifiedRoute(envelope);
 
         Assert.Equal(("kms-a", TestKeyshift.Key, EnvelopeFormat.Aes256Gcm), (route.ProviderId, route.KeyId, route.AlgorithmId));
         Assert.Equal(calls, keyshift.KmsA.Calls);
@@ -22,7 +22,7 @@ public sealed class EnvelopeRouteTests
     {
         var (providerId, _, envelope) = TestVector.ChaCha20.Samples[1];
 
-        var route = EnvelopeFormat.ReadRoute(envelope);
+        var route = EnvelopeFormat.ReadUnverifiedRoute(envelope);
 
         Assert.Equal((providerId, "test-key", EnvelopeFormat.ChaCha20Poly1305), (route.ProviderId, route.KeyId, route.AlgorithmId));
     }
@@ -30,11 +30,11 @@ public sealed class EnvelopeRouteTests
     [Fact]
     public void Should_Be_Equal_Only_When_Whole_Route_Matches()
     {
-        var first = EnvelopeFormat.ReadRoute(TestVector.Current.Samples[0].Envelope);
+        var first = EnvelopeFormat.ReadUnverifiedRoute(TestVector.Current.Samples[0].Envelope);
 
-        Assert.Equal(first, EnvelopeFormat.ReadRoute(TestVector.Current.Samples[0].Envelope));
-        Assert.NotEqual(first, EnvelopeFormat.ReadRoute(TestVector.Current.Samples[1].Envelope));
-        Assert.NotEqual(first, EnvelopeFormat.ReadRoute(TestVector.ChaCha20.Samples[0].Envelope));
+        Assert.Equal(first, EnvelopeFormat.ReadUnverifiedRoute(TestVector.Current.Samples[0].Envelope));
+        Assert.NotEqual(first, EnvelopeFormat.ReadUnverifiedRoute(TestVector.Current.Samples[1].Envelope));
+        Assert.NotEqual(first, EnvelopeFormat.ReadUnverifiedRoute(TestVector.ChaCha20.Samples[0].Envelope));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class EnvelopeRouteTests
     {
         var envelope = TestVector.Current.Samples[0].Envelope;
 
-        var error = Assert.Throws<EnvelopeFormatException>(() => EnvelopeFormat.ReadRoute(envelope.AsSpan(0, envelope.Length - 1)));
+        var error = Assert.Throws<EnvelopeFormatException>(() => EnvelopeFormat.ReadUnverifiedRoute(envelope.AsSpan(0, envelope.Length - 1)));
 
         Assert.Equal(KeyshiftErrorCode.InvalidEnvelope, error.Code);
     }
@@ -50,7 +50,7 @@ public sealed class EnvelopeRouteTests
     [Fact]
     public void Should_Not_Show_Names_When_Route_Is_Printed()
     {
-        Assert.Equal("EnvelopeRoute", EnvelopeFormat.ReadRoute(TestVector.Current.Samples[0].Envelope).ToString());
+        Assert.Equal("EnvelopeRoute", EnvelopeFormat.ReadUnverifiedRoute(TestVector.Current.Samples[0].Envelope).ToString());
     }
 
     [Fact]

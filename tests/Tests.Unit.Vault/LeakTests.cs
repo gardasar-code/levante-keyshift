@@ -85,7 +85,7 @@ public sealed class LeakTests
         {
             var errors = await ((IBatchKeyWrappingProvider)fixture.Provider).UnwrapBatchAsync(
                 TransitFixture.KeyId, [new UnwrapBatchItem(wrapped, destination, TransitFixture.Context(2).Binding)], Ct);
-            Capture($"exception {Assert.Single(errors)}");
+            Capture($"exception {Assert.Single(errors).Error}");
         }
 
         span.Stop();

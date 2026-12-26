@@ -19,7 +19,7 @@ fixed by the first stable version.
 3. Before 1.0 a minor version may break the API, settings and telemetry, a patch may not.
 4. The interfaces for calling (`IEnvelopeEncryptor`, `IEnvelopeMigrator`) may get new members. The interface for adapters does not:
    new abilities are optional interfaces, as in ADR-016 and ADR-018.
-5. `EnvelopeFormat.ReadRoute` returns the provider, key and algorithm of a record without the KMS and the policy. It is needed to count
+5. `EnvelopeFormat.ReadUnverifiedRoute` returns the provider, key and algorithm of a record without the KMS and the policy. It is needed to count
    the records left on an old route. The values are not authenticated, so nothing in the SDK makes decisions by them.
 6. `TenantId` stays a `Guid`, and an empty one stays forbidden. The AAD has 16 bytes for it, and another type is a new format. How to
    use it without tenants or with string identifiers is described in [choosing the context](../../operations/context.md).
@@ -32,7 +32,7 @@ fixed by the first stable version.
 | Promise nothing before 1.0 | Data written with 0.x is real data |
 | A string tenant in the API, turned into a `Guid` by the SDK | A hidden rule of conversion becomes part of the format. The application can do the same openly |
 | Allow `Guid.Empty` as "no tenant" | A forgotten tenant would look like a valid one |
-| `TryReadRoute` with `bool` | It would hide the difference between damaged data and a newer format. Can be added later |
+| `TryReadUnverifiedRoute` with `bool` | It would hide the difference between damaged data and a newer format. Can be added later |
 
 ## Consequences and revisit condition
 

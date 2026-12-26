@@ -42,7 +42,7 @@ public static class EnvelopeFormat
     /// <param name="envelope">The whole envelope. It is checked as strictly as before decryption.</param>
     /// <returns>The route. It is not authenticated, see <see cref="EnvelopeRoute"/>.</returns>
     /// <exception cref="EnvelopeFormatException">The envelope is invalid, or its version or algorithm is not supported.</exception>
-    public static EnvelopeRoute ReadRoute(ReadOnlySpan<byte> envelope)
+    public static EnvelopeRoute ReadUnverifiedRoute(ReadOnlySpan<byte> envelope)
     {
         var layout = EnvelopeReader.Read(envelope);
         return new EnvelopeRoute(

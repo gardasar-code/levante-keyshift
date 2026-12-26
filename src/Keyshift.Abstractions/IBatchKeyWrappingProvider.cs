@@ -26,11 +26,9 @@ public interface IBatchKeyWrappingProvider
     /// <param name="keyId">Logical key name, the same for all items.</param>
     /// <param name="items">Wrapped keys with their bindings. The core passes at most 128.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>
-    /// <see langword="null"/> for each unwrapped key, an error for each rejected one. The key of a rejected item is not written.
-    /// </returns>
+    /// <returns>A result for each item. The key of a rejected item is not written.</returns>
     /// <exception cref="KeyshiftException">The KMS refused the whole request or is unavailable.</exception>
-    Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+    Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
         string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default);
 }
 
@@ -49,3 +47,7 @@ public readonly record struct UnwrapBatchItem(ReadOnlyMemory<byte> WrappedKey, S
 /// <param name="WrappedKey">Opaque wrapped key, 1–16384 bytes. Empty if there is an error.</param>
 /// <param name="Error">Why this item was rejected.</param>
 public readonly record struct WrapBatchResult(ReadOnlyMemory<byte> WrappedKey, KeyshiftException? Error = null);
+
+/// <summary>Result of unwrapping one data key. The key itself is in <see cref="UnwrapBatchItem.Destination"/>.</summary>
+/// <param name="Error">Why this item was rejected, or <see langword="null"/> if the key was unwrapped.</param>
+public readonly record struct UnwrapBatchResult(KeyshiftException? Error = null);

@@ -118,22 +118,22 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
     }
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+    public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
         string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
         cancellationToken.ThrowIfCancellationRequested();
         _ = GetVersions(keyId);
-        return Task.FromResult<IReadOnlyList<KeyshiftException?>>([.. items.Select(KeyshiftException? (x) =>
+        return Task.FromResult<IReadOnlyList<UnwrapBatchResult>>([.. items.Select(x =>
         {
             try
             {
                 Unwrap(x.WrappedKey.Span, x.Destination, new WrapContext(keyId, x.Binding));
-                return null;
+                return default(UnwrapBatchResult);
             }
             catch (KeyProviderException exception)
             {
-                return exception;
+                return new UnwrapBatchResult(exception);
             }
         })]);
     }

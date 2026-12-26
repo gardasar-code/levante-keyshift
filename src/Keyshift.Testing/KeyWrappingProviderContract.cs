@@ -13,7 +13,7 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
 {
     private const int MaxWrappedKeySize = 16384;
 
-    /// <summary>Runs all checks in sequence.</summary>
+    /// <summary>Runs in sequence all checks that do not need a rotation of the key.</summary>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
     public async Task VerifyAllAsync(CancellationToken cancellationToken = default)
@@ -221,12 +221,12 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
             items[tampered] = items[tampered] with { WrappedKey = changed };
             items[foreign] = items[foreign] with { Binding = items[0].Binding };
 
-            var errors = await UnwrapBatchAsync(batch, items, keyId, cancellationToken).ConfigureAwait(false);
-            Require(errors.Count == count, "a batch must have one result for each item");
+            var results = await UnwrapBatchAsync(batch, items, keyId, cancellationToken).ConfigureAwait(false);
+            Require(results.Count == count, "a batch must have one result for each item");
             for (var i = 0; i < count; i++)
             {
                 var isRejected = i == tampered || (i == foreign && hasBinding);
-                Require((errors[i] is not null) == isRejected, "only a tampered item and a foreign binding must be rejected in a batch");
+                Require((results[i].Error is not null) == isRejected, "only a tampered item and a foreign binding must be rejected in a batch");
                 Require(unwrapped[i].HasValue != isRejected, "a key must be written exactly when its item is not rejected");
                 Require(isRejected || Copy(keys[i]).AsSpan().SequenceEqual(Copy(unwrapped[i])), "a batch mixed up the keys");
             }
@@ -329,7 +329,7 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         throw new ContractViolationException("a canceled operation completed successfully");
     }
 
-    private static async Task<IReadOnlyList<KeyshiftException?>> UnwrapBatchAsync(
+    private static async Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
         IBatchKeyWrappingProvider batch, UnwrapBatchItem[] items, string keyId, CancellationToken cancellationToken)
     {
         try

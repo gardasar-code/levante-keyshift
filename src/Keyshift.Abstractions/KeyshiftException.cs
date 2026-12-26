@@ -25,7 +25,7 @@ public abstract class KeyshiftException : CryptographicException
     /// <summary>Failure reason.</summary>
     public KeyshiftErrorCode Code { get; }
 
-    /// <summary>Whether retrying the operation later makes sense. The SDK has already used up its own retries.</summary>
+    /// <summary>Whether retrying the operation later makes sense. Any retries of the adapter are already done.</summary>
     public bool IsTransient { get; }
 }
 

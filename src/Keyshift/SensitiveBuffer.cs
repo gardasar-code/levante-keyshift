@@ -19,6 +19,19 @@ public sealed class SensitiveBuffer : IDisposable
         _buffer = length == 0 ? [] : GC.AllocateUninitializedArray<byte>(length);
     }
 
+    /// <summary>
+    /// Creates a buffer with a copy of the data. The SDK returns ready buffers, so this is needed only for a test double of
+    /// <see cref="IEnvelopeEncryptor"/>.
+    /// </summary>
+    /// <param name="data">Data to copy. The source is not zeroed.</param>
+    /// <returns>A new buffer. The caller must dispose it.</returns>
+    public static SensitiveBuffer CopyFrom(ReadOnlySpan<byte> data)
+    {
+        var buffer = new SensitiveBuffer(data.Length);
+        data.CopyTo(buffer._buffer);
+        return buffer;
+    }
+
     /// <summary>Data length in bytes.</summary>
     public int Length => _buffer.Length;
 
