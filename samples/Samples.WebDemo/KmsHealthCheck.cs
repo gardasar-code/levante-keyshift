@@ -30,7 +30,7 @@ internal sealed class KmsHealthCheck(
         Task<HealthCheckResult> run;
         lock (_gate)
         {
-            if (_run is null || (_run.IsCompleted && time.GetElapsedTime(_startedAt) >= _options.CacheDuration))
+            if (_run is null || (_run.IsCompleted && time.GetElapsedTime(_startedAt) >= GetLifetime(_run)))
             {
                 _startedAt = time.GetTimestamp();
                 _run = Task.Run(() => RunAsync(context.Registration.FailureStatus), CancellationToken.None);
@@ -41,6 +41,11 @@ internal sealed class KmsHealthCheck(
 
         return run.WaitAsync(cancellationToken);
     }
+
+    private TimeSpan GetLifetime(Task<HealthCheckResult> run) =>
+        run is { IsCompletedSuccessfully: true, Result.Status: HealthStatus.Healthy }
+            ? _options.CacheDuration
+            : _options.FailureCacheDuration;
 
     private async Task<HealthCheckResult> RunAsync(HealthStatus failureStatus)
     {
@@ -55,6 +60,11 @@ internal sealed class KmsHealthCheck(
             }
 
             return HealthCheckResult.Healthy();
+        }
+        catch (KeyshiftOverloadedException)
+        {
+            // The queue of this instance is full, the KMS was not asked. Leaving now would only overload the other instances.
+            return HealthCheckResult.Healthy("Not checked: the local queue of KMS calls is full.");
         }
         catch (Exception error) when (error is KeyshiftException or OperationCanceledException)
         {
@@ -72,8 +82,13 @@ internal sealed class KmsHealthOptions
     /// </summary>
     public IList<string> Purposes { get; } = [];
 
-    /// <summary>How long a result is reused, a failure as well.</summary>
+    /// <summary>How long a success is reused.</summary>
     public TimeSpan CacheDuration { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How long a failure is reused. Shorter than the period of the probe, otherwise the probe counts one failure several times.
+    /// </summary>
+    public TimeSpan FailureCacheDuration { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Time for all calls of one run. Shorter than the timeout of the probe.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(3);

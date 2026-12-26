@@ -94,8 +94,9 @@ internal static class WebDemoExtensions
         builder.Services.AddOptions<KmsHealthOptions>()
             .BindConfiguration("KmsHealth")
             .Validate(
-                static x => x.Purposes.Count > 0 && x.CacheDuration >= TimeSpan.Zero && x.Timeout > TimeSpan.Zero,
-                "KmsHealth: Purposes must not be empty, CacheDuration must not be negative, Timeout must be positive.")
+                static x => x.Purposes.Count > 0 && x.CacheDuration >= TimeSpan.Zero
+                    && x.FailureCacheDuration >= TimeSpan.Zero && x.Timeout > TimeSpan.Zero,
+                "KmsHealth: Purposes must not be empty, the cache durations must not be negative, Timeout must be positive.")
             .ValidateOnStart();
 
         // A singleton: the cached result must survive from one probe to the next.

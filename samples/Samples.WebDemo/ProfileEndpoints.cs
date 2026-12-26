@@ -10,6 +10,12 @@ internal static class ProfileEndpoints
     public static void MapProfiles(this IEndpointRouteBuilder app)
     {
         var profiles = app.MapGroup("/profiles");
+        // The responses have personal data in plaintext.
+        profiles.AddEndpointFilter(static (context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+            return next(context);
+        });
         profiles.MapPost("/", CreateAsync);
         profiles.MapGet("/{id:guid}", ReadAsync);
         profiles.MapPut("/{id:guid}", UpdateAsync);

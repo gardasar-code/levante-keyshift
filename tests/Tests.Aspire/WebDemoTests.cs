@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Security.Claims;
 using System.Text.Json.Nodes;
 using Levante.Keyshift.Samples.WebDemo;
+using Microsoft.AspNetCore.Builder;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
@@ -27,8 +30,8 @@ public sealed class WebDemoTests(StandFixture stand)
         var first = await host.RunPassAsync(Ct);
         var second = await host.RunPassAsync(Ct);
 
-        Assert.Equal((5, 5, 0, 0), Counters(first));
-        Assert.Equal((5, 0, 0, 0), Counters(second));
+        Assert.Equal((5, 5, 0, 0, 0), Counters(first));
+        Assert.True(second.IsClean);
         Assert.Equal([2, 2, 1, 2, 2, 1], host.Migrator.Batches);
 
         // The records no longer need the old KMS.
@@ -57,11 +60,11 @@ public sealed class WebDemoTests(StandFixture stand)
 
         var pass = await host.RunPassAsync(Ct);
 
-        Assert.Equal((2, 1, 1, 0), Counters(pass));
+        Assert.Equal((2, 1, 1, 0, 0), Counters(pass));
         Assert.Equal([2, 1], host.Migrator.Batches);
         Assert.Equal(Updated, await ReadAsync(host.TenantA, id));
         Assert.Equal(Original, await ReadAsync(host.TenantB, other));
-        Assert.Equal((2, 0, 0, 0), Counters(await host.RunPassAsync(Ct)));
+        Assert.True((await host.RunPassAsync(Ct)).IsClean);
     }
 
     [Fact]
@@ -76,7 +79,7 @@ public sealed class WebDemoTests(StandFixture stand)
 
         var pass = await host.RunPassAsync(Ct);
 
-        Assert.Equal((2, 1, 0, 1), Counters(pass));
+        Assert.Equal((2, 1, 0, 1, 0), Counters(pass));
         Assert.Equal(Original, await ReadAsync(host.TenantA, id));
         Assert.Equal(before, await host.ReadEnvelopeAsync(damaged, Ct));
     }
@@ -87,16 +90,11 @@ public sealed class WebDemoTests(StandFixture stand)
         await using var host = await WebDemoHost.StartAsync(stand, Ct, ("Migration:RetryDelay", "00:00:00.010"));
         var id = await CreateAsync(host.TenantA, Original);
         host.SwitchWriteRoute("openbao-b");
-        host.Migrator.AfterBatch = results =>
-        {
-            host.Migrator.AfterBatch = Task.FromResult;
-            var error = new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "Test outage.", isTransient: true);
-            return Task.FromResult<IReadOnlyList<MigrateItemResult>>([.. results.Select(_ => new MigrateItemResult(error))]);
-        };
+        FailBatches(host, count: 1);
 
         var pass = await host.RunPassAsync(Ct);
 
-        Assert.Equal((1, 1, 0, 0), Counters(pass));
+        Assert.Equal((1, 1, 0, 0, 0), Counters(pass));
         Assert.Equal([1, 1], host.Migrator.Batches);
         Assert.Equal(Original, await ReadAsync(host.TenantA, id));
     }
@@ -105,7 +103,7 @@ public sealed class WebDemoTests(StandFixture stand)
     public async Task Should_Move_Record_In_Background_When_Write_Route_Is_Switched()
     {
         await using var host = await WebDemoHost.StartAsync(
-            stand, Ct, ("Migration:Enabled", "true"), ("Migration:IdleDelay", "00:00:00.050"));
+            stand, Ct, ("Migration:Enabled", "true"), ("Migration:IdleDelay", "00:00:00.500"));
         var id = await CreateAsync(host.TenantA, Original);
         var before = await host.ReadEnvelopeAsync(id, Ct);
 
@@ -193,8 +191,220 @@ public sealed class WebDemoTests(StandFixture stand)
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "Unhealthy"), await GetHealthAsync(host, "ready"));
     }
 
-    private static (int Read, int Moved, int Conflicts, int Failed) Counters(MigrationPass pass) =>
-        (pass.Read, pass.Moved, pass.Conflicts, pass.Failed);
+    /// <summary>The KMS of the first page stays unavailable. The second page belongs to another one.</summary>
+    [Fact]
+    public async Task Should_Defer_Page_And_Go_On_When_Its_Kms_Stays_Unavailable()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await CreateAsync(host.TenantA, Original);
+        await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        FailBatches(host, count: 3);
+        var time = new ShorteningTimeProvider();
+        using var job = host.CreateJob(time, batchSize: 1);
+
+        var pass = await job.RunPassAsync(Ct);
+
+        Assert.Equal((2, 1, 0, 0, 1), Counters(pass!));
+        Assert.Equal([1, 1, 1, 1], host.Migrator.Batches);
+        Assert.Equal([TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)], time.Delays);
+    }
+
+    [Fact]
+    public async Task Should_Pause_And_Log_Once_Per_Page_When_All_Records_Fail()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        for (var i = 0; i < 3; i++)
+        {
+            await CreateAsync(host.TenantA, Original);
+        }
+
+        host.SwitchWriteRoute("openbao-b");
+        await host.Vault.SetOperationsAsync(Ct, "encrypt");
+        var time = new ShorteningTimeProvider();
+        using var job = host.CreateJob(time, batchSize: 2);
+
+        var pass = await job.RunPassAsync(Ct);
+
+        Assert.Equal((3, 0, 0, 3, 0), Counters(pass!));
+        Assert.Equal([TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)], time.Delays);
+        Assert.Equal(1, host.CountLog("2 profiles of one page were not moved: KeyUnavailable."));
+        Assert.Equal(1, host.CountLog("1 profiles of one page were not moved: KeyUnavailable."));
+    }
+
+    [Fact]
+    public async Task Should_Go_On_When_Record_Is_Deleted_During_Migration()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        var deleted = await CreateAsync(host.TenantA, Original);
+        var id = await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        host.Migrator.AfterBatch = async results =>
+        {
+            await host.DeleteAsync(deleted, Ct);
+            return results;
+        };
+
+        var pass = await host.RunPassAsync(Ct);
+
+        Assert.Equal((2, 1, 1, 0, 0), Counters(pass));
+        Assert.Equal([2], host.Migrator.Batches);
+        Assert.Equal(Original, await ReadAsync(host.TenantA, id));
+        using var response = await host.TenantA.GetAsync($"/profiles/{deleted}", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Should_Skip_Pass_When_Another_Instance_Runs_It()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        using var other = host.CreateJob(TimeProvider.System);
+        MigrationPass? during = new();
+        host.Migrator.AfterBatch = async results =>
+        {
+            during = await other.RunPassAsync(Ct);
+            return results;
+        };
+
+        await host.RunPassAsync(Ct);
+
+        Assert.Null(during);
+        Assert.NotNull(await other.RunPassAsync(Ct));
+    }
+
+    /// <summary>
+    /// Every pause ends in half a second here, so a job that polls would make another batch before the route is switched.
+    /// </summary>
+    [Fact]
+    public async Task Should_Wait_For_Policy_Change_When_Nothing_Is_Left_To_Move()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await CreateAsync(host.TenantA, Original);
+        var time = new ShorteningTimeProvider();
+        using var job = host.CreateJob(time);
+        await job.StartAsync(Ct);
+        await host.WaitForLogAsync("Nothing to move", 1, Ct);
+        Assert.Empty(time.Delays);
+
+        host.SwitchWriteRoute("openbao-b");
+
+        await host.WaitForLogAsync("Nothing to move", 2, Ct);
+        await job.StopAsync(Ct);
+        Assert.Equal([1, 1, 1], host.Migrator.Batches);
+        Assert.Equal([TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)], time.Delays);
+    }
+
+    /// <summary>When PostgreSQL restarts, Npgsql may throw such an error as it is, not as a database exception.</summary>
+    [Fact]
+    public async Task Should_Go_On_When_Pass_Fails_With_Socket_Error()
+    {
+        await using var host = await WebDemoHost.StartAsync(
+            stand,
+            Ct,
+            ("Migration:Enabled", "true"),
+            ("Migration:IdleDelay", "00:00:00.500"),
+            ("Migration:RetryDelay", "00:00:00.100"));
+        await host.WaitForLogAsync("Nothing to move", 1, Ct);
+        var id = await CreateAsync(host.TenantA, Original);
+        host.Migrator.AfterBatch = _ =>
+        {
+            host.Migrator.AfterBatch = Task.FromResult;
+            throw new SocketException((int)SocketError.ConnectionReset);
+        };
+
+        host.SwitchWriteRoute("openbao-b");
+
+        await host.WaitForLogAsync("Nothing to move", 2, Ct);
+        Assert.Equal(1, host.CountLog("The migration pass was interrupted."));
+        Assert.Equal((HttpStatusCode.OK, "Healthy"), await GetHealthAsync(host, "live"));
+        await host.Vault.SetOperationsAsync(Ct, "encrypt");
+        Assert.Equal(Original, await ReadAsync(host.TenantA, id));
+    }
+
+    [Fact]
+    public async Task Should_Recover_When_Database_Was_Unavailable()
+    {
+        await using var host = await WebDemoHost.StartAsync(
+            stand,
+            Ct,
+            ("Migration:Enabled", "true"),
+            ("Migration:IdleDelay", "00:00:00.500"),
+            ("Migration:RetryDelay", "00:00:00.100"));
+        await host.WaitForLogAsync("Nothing to move", 1, Ct);
+        var id = await CreateAsync(host.TenantA, Original);
+        await host.SetDatabaseAvailableAsync(stand.Database, isAvailable: false, Ct);
+        host.SwitchWriteRoute("openbao-b");
+        await host.WaitForLogAsync("The migration pass was interrupted.", 2, Ct);
+
+        using var response = await host.TenantA.GetAsync($"/profiles/{id}", Ct);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.DoesNotContain("Npgsql", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+
+        await host.SetDatabaseAvailableAsync(stand.Database, isAvailable: true, Ct);
+        await host.WaitForLogAsync("Nothing to move", 2, Ct);
+        await host.Vault.SetOperationsAsync(Ct, "encrypt");
+        Assert.Equal(Original, await ReadAsync(host.TenantA, id));
+    }
+
+    /// <summary>The KMS is down here, so only an answer that does not need it can be 404.</summary>
+    [Fact]
+    public async Task Should_Not_Call_Kms_When_Updated_Profile_Is_Missing()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct, ("Providers:vault-a:Address", "https://localhost:9"));
+
+        using var response = await PutAsync(host.TenantA, Guid.NewGuid(), Updated);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public void Should_Refuse_To_Start_When_Environment_Is_Not_Development(string environment)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = environment,
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.Configuration["ConnectionStrings:profiles"] = "Host=localhost";
+
+        var error = Assert.Throws<InvalidOperationException>(builder.AddWebDemo);
+
+        Assert.Contains("development tokens", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Find_Tenant_Only_When_There_Is_Exactly_One_Valid_Claim()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.Equal(id, Find(id.ToString()));
+        Assert.Null(Find());
+        Assert.Null(Find("not an id"));
+        Assert.Null(Find(Guid.Empty.ToString()));
+        Assert.Null(Find(id.ToString(), id.ToString()));
+
+        static Guid? Find(params string[] values) => TenantClaim.Find(
+            new ClaimsPrincipal(new ClaimsIdentity(values.Select(static x => new Claim(TenantClaim.Name, x)), "Test")));
+    }
+
+    /// <summary>The next batches end with a temporary failure of every record.</summary>
+    private static void FailBatches(WebDemoHost host, int count) => host.Migrator.AfterBatch = results =>
+    {
+        if (count-- <= 0)
+        {
+            return Task.FromResult(results);
+        }
+
+        var error = new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "Test outage.", isTransient: true);
+        return Task.FromResult<IReadOnlyList<MigrateItemResult>>([.. results.Select(_ => new MigrateItemResult(error))]);
+    };
+
+    private static (int Read, int Moved, int Conflicts, int Failed, int Deferred) Counters(MigrationPass pass) =>
+        (pass.Read, pass.Moved, pass.Conflicts, pass.Failed, pass.Deferred);
 
     private static async Task<Guid> CreateAsync(HttpClient client, string email)
     {

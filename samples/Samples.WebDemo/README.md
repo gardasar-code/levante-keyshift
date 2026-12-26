@@ -42,10 +42,23 @@ curl -i localhost:5280/health/ready                                             
 ## Move the records to OpenBao
 
 While the stand is running, change `ProviderId` of both `Write` routes in `appsettings.json` of this directory from `vault-a` to
-`openbao-b`. The application picks up the file without a restart. New records go to OpenBao at once, and within 30 seconds the job moves the
-old ones; the log of the application in the Aspire dashboard shows `Migration pass: ... moved`. The records stay readable all the time.
+`openbao-b`. The application picks up the file without a restart. New records go to OpenBao at once. After about 30 seconds the job
+moves the old ones; the log of the application in the Aspire dashboard shows `Migration pass: ... moved`. The records stay readable all
+the time.
 
-The job runs in every instance of the application. This is safe but repeats the same KMS calls. `Migration:Enabled` = `false` turns it off.
+How the job works:
+
+- **When a full pass finds nothing to do, the job stops and waits for a change of the configuration.** The log says `Nothing to move`. After a
+  rotation of the KMS key with `EnableRewrap`, restart the application: the SDK does not see the rotation.
+- A temporary failure of the KMS is retried a few times, then the page is left for the next pass, so the records of another KMS are not held
+  up. A record with a permanent error stays as it is. While passes move nothing, the pause between them grows up to 15 minutes.
+- With several instances, only one runs a pass at a time: it holds an advisory lock of PostgreSQL. A pooler such as PgBouncer
+  must work in session mode for this.
+
+> **Give all instances the same policy first.** The lock does not help here: an instance with the old `Write` would move the records
+> back. When all have the new policy, restart one, so that a final pass finds what the others wrote meanwhile.
+
+`Migration:Enabled` = `false` turns the job off after a restart.
 
 ## Change for production
 
@@ -54,9 +67,11 @@ The job runs in every instance of the application. This is safe but repeats the 
   `tenant_id`.
 - **HTTPS.** The sample listens on HTTP on localhost.
 - **Tables.** Create them with a migration tool and under another database role, not at startup.
-- **Migration job.** Run it in one instance or in a separate process with its own KMS role ([permissions](../../docs/operations/vault.md#permissions)).
+- **Migration job.** Better a separate process with its own KMS role ([permissions](../../docs/operations/vault.md#permissions)).
 - **Limits.** All tenants share the queue of KMS calls. Limit the number of requests of each tenant, for example with the rate limiter
   of ASP.NET Core.
+- **Memory.** The application clears its own copy of the email after encryption. The strings and the buffers of the request and the
+  response cannot be cleared and stay in memory until garbage collection.
 - **Access log.** Record who read which profile: neither the SDK nor the KMS knows the user.
 - **Readiness.** It checks only the KMS. Add the database, and decide whether an outage of the KMS must take all instances out of
   balancing ([guide](../../docs/operations/health.md#when-the-kms-is-down-for-everyone)).
