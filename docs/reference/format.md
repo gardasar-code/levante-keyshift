@@ -3,7 +3,7 @@
 # Wire v1
 
 One object is exactly one container. The object boundary is defined by the storage or transport. Schema:
-[envelope.proto](../../contracts/envelope.proto).
+[envelope.proto](../../contracts/envelope.proto). Later versions of the SDK keep reading it: [compatibility](compatibility.md).
 
 ## Structure
 
@@ -42,7 +42,8 @@ Each string takes 1–256 bytes of UTF-8. `Guid.Empty` is forbidden. UTF-8 is st
 is rejected. Unicode is **not normalized**: the composed and decomposed forms of `é` are different contexts; the application
 must pass the same form.
 
-The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data.
+The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data. `EnvelopeFormat.ReadRoute` returns the
+route without the KMS; it is not authenticated.
 
 ## Key commitment
 

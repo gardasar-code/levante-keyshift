@@ -48,6 +48,8 @@
           name: "ADR-019. Второй шифр данных"
         - href: ../../../docs/architecture/decisions/adr-020-archive-for-recipient.ru.md
           name: "ADR-020. Архивы для получателя без доступа к KMS"
+        - href: ../../../docs/architecture/decisions/adr-021-compatibility.ru.md
+          name: "ADR-021. Совместимость начиная с первой стабильной версии"
 - name: Справочник
   expanded: true
   items:
@@ -59,11 +61,15 @@
       href: ../../../docs/reference/telemetry.ru.md
     - name: Формат
       href: ../../../docs/reference/format.ru.md
+    - name: Совместимость
+      href: ../../../docs/reference/compatibility.ru.md
 - name: Эксплуатация
   expanded: true
   items:
     - name: Настройка Vault
       href: ../../../docs/operations/vault.ru.md
+    - name: Выбор контекста
+      href: ../../../docs/operations/context.ru.md
     - name: Шифрование существующих данных
       href: ../../../docs/operations/plaintext.ru.md
     - name: Миграция

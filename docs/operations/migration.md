@@ -49,6 +49,8 @@ The answer is in the storage, not in the metrics. All of these must be true:
    `keyshift.migrations` with `action` `rewrapped` or `reencrypted` did not grow during that pass, and the count of
    `keyshift.operation.duration{operation="migrate"}` grew only with `outcome="success"`. For batches look at
    `keyshift.batch.records{operation="migrate_batch"}` instead. A record that failed is not moved.
+   To see how many records are left before the pass, read their routes with `EnvelopeFormat.ReadRoute`: it needs neither the KMS nor
+   the context. The route is not authenticated, so this is a count and not a proof: only the pass checks the records.
 2. Backups that you may still restore have been dealt with: either they are kept together with the old key and its route, or
    they have expired. Restore one to a test environment and read records from it.
 3. As an additional signal, the **count** of `keyshift.operation.duration{operation="decrypt", route="read"}` did not grow over
