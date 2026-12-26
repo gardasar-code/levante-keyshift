@@ -72,6 +72,8 @@ the previous snapshot stays in effect, and the rejection is recorded in the log 
 
 ## Your own adapter
 
+A complete example with tests and step-by-step instructions: [Samples.CustomAdapter](../../samples/Samples.CustomAdapter/README.md).
+
 Implement `IKeyWrappingProvider`, register it as a singleton, and run
 `KeyWrappingProviderContract.VerifyAllAsync` in your tests. The core does not trust the adapter: it checks response sizes and turns
 unexpected exceptions into `KeyProviderException`.
