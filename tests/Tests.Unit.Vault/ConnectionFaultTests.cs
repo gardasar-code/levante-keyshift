@@ -157,7 +157,32 @@ public sealed class ConnectionFaultTests : IDisposable
         Assert.Equal(KeyshiftErrorCode.ProviderUnavailable, error.Code);
         Assert.True(error.IsTransient);
         Assert.IsType<ObjectDisposedException>(error.InnerException);
-        await Assert.ThrowsAsync<ObjectDisposedException>(() => WrapAsync(fixture));
+        var next = await Assert.ThrowsAsync<KeyProviderException>(() => WrapAsync(fixture));
+        Assert.Equal((KeyshiftErrorCode.ProviderUnavailable, true), (next.Code, next.IsTransient));
+    }
+
+    [Fact]
+    public async Task Should_End_With_Temporary_Failure_When_Provider_Is_Disposed_Between_Requests_Of_Rewrap()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, static x =>
+        {
+            x.EnableRewrap = true;
+            x.Keys[0].ContextBinding = true;
+        });
+        using var key = SecretKey.Generate();
+        var context = TransitFixture.Context();
+        var wrapped = await fixture.Provider.WrapAsync(key, context, Ct);
+        fixture.Server.RotateKey(TransitFixture.KeyName);
+        fixture.Server.Override = _ =>
+        {
+            ((IDisposable)fixture.Provider).Dispose();
+            return Task.FromResult(false);
+        };
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => fixture.Provider.RewrapAsync(wrapped, context, Ct));
+
+        Assert.Equal((KeyshiftErrorCode.ProviderUnavailable, true), (error.Code, error.IsTransient));
+        Assert.EndsWith("/decrypt/" + TransitFixture.KeyName, fixture.Server.Requests.Last().Path, StringComparison.Ordinal);
     }
 
     [Fact]

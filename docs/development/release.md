@@ -40,8 +40,9 @@ key versions do not depend on the package version.
      git push origin v0.1.0-preview.1
    ```
 
-   This is one command: if the check fails, nothing is pushed. A pushed tag cannot be moved or deleted, so a mistake costs a version number. A local one
-   can be deleted: `git tag -d v0.1.0-preview.1`.
+   This is one command: if the check fails, nothing is pushed. A pushed tag cannot be moved or
+   deleted, so a mistake costs a version number. Before running the command again, delete the local tag:
+   `git tag -d v0.1.0-preview.1`.
 
 3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages and, if every
    check passes, publishes them at once. There is no approval step, and a published version cannot be replaced, so do a dry
