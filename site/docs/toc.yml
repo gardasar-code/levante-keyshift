@@ -74,6 +74,8 @@
       href: ../../docs/operations/plaintext.md
     - name: Migration
       href: ../../docs/operations/migration.md
+    - name: Health check of the KMS
+      href: ../../docs/operations/health.md
     - name: Two layers with different ciphers
       href: ../../docs/operations/two-ciphers.md
     - name: Security and limits

@@ -72,6 +72,9 @@ migrates the record:
 dotnet run --project samples/Samples.AppHost
 ```
 
+The same command starts a [web application with PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.WebDemo/README.md) on http://localhost:5280: an encrypted column, a background
+migration and a health check of the KMS.
+
 Without Docker: a demo on the packages from nuget.org with in-memory KMSs instead of real ones.
 
 ```bash

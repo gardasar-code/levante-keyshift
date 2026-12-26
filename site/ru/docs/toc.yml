@@ -74,6 +74,8 @@
       href: ../../../docs/operations/plaintext.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
+    - name: Проверка доступности KMS
+      href: ../../../docs/operations/health.ru.md
     - name: Два слоя с разными шифрами
       href: ../../../docs/operations/two-ciphers.ru.md
     - name: Безопасность и ограничения

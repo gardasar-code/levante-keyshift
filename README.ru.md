@@ -72,6 +72,9 @@ Use(plaintext.Span);
 dotnet run --project samples/Samples.AppHost
 ```
 
+Та же команда запускает [веб-приложение с PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.WebDemo/README.ru.md) на http://localhost:5280: зашифрованный столбец, фоновый перенос и
+проверка доступности KMS.
+
 Без Docker: демо на пакетах из nuget.org, вместо настоящих KMS — KMS в памяти.
 
 ```bash
