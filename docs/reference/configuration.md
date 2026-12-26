@@ -70,3 +70,8 @@ An entry in `Keys` with an exact name takes priority over a template that also m
 match the same name are an error (`LKS5420`): `p-{tenant}a` and `p-a{tenant}` both match `p-` followed by 33 letters `a`.
 
 > **`ContextBinding` must not be changed for a key that has already been used to write data.** Create a new `KeyId` and run a migration.
+
+## Native AOT
+
+`AddKeyshift(section)` and `AddKeyshiftVaultTransit(id, section)` work in an application published with Native AOT, without extra
+settings. [What is checked](../development/acceptance.md#native-aot). `Levante.Keyshift.Vault.StrictTls` does not declare AOT compatibility.
