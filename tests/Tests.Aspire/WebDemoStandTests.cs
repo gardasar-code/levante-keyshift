@@ -57,7 +57,7 @@ public sealed class WebDemoStandTests(StandFixture stand) : IAsyncLifetime
     {
         var id = await CreateAsync();
 
-        await using var database = NpgsqlDataSource.Create((await stand.App.GetConnectionStringAsync("profiles", Ct))!);
+        await using var database = await OpenDatabaseAsync();
         await using var command = database.CreateCommand("SELECT email_envelope, profiles::text FROM profiles WHERE id = $1");
         command.Parameters.Add(new() { Value = id });
         await using var reader = await command.ExecuteReaderAsync(Ct);
@@ -67,15 +67,22 @@ public sealed class WebDemoStandTests(StandFixture stand) : IAsyncLifetime
         Assert.DoesNotContain("user", reader.GetString(1), StringComparison.Ordinal);
     }
 
-    /// <summary>Naming the tenant of the owner in the request changes nothing.</summary>
+    /// <summary>Even a request that names the real tenant of the owner everywhere gets nothing.</summary>
     [Fact]
     public async Task Should_Answer_As_If_Profile_Is_Missing_When_Tenant_Is_Another()
     {
         var id = await CreateAsync();
 
-        using var read = await _tenantB.GetAsync($"/profiles/{id}?tenant_id=any&tenantId=any", Ct);
+        await using var database = await OpenDatabaseAsync();
+        await using var command = database.CreateCommand("SELECT tenant_id FROM profiles WHERE id = $1");
+        command.Parameters.Add(new() { Value = id });
+        var owner = (Guid)(await command.ExecuteScalarAsync(Ct))!;
+        _tenantB.DefaultRequestHeaders.Add("tenant_id", owner.ToString());
+
+        using var read = await _tenantB.GetAsync($"/profiles/{id}?tenant_id={owner}&tenantId={owner}", Ct);
         using var missing = await _tenantB.GetAsync($"/profiles/{Guid.NewGuid()}", Ct);
-        using var write = await _tenantB.PutAsJsonAsync($"/profiles/{id}", new { email = "other@example.invalid" }, Ct);
+        using var write = await _tenantB.PutAsJsonAsync(
+            $"/profiles/{id}", new { email = "other@example.invalid", tenant_id = owner, tenantId = owner }, Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -116,6 +123,9 @@ public sealed class WebDemoStandTests(StandFixture stand) : IAsyncLifetime
         Assert.Equal("Healthy", await _anonymous.GetStringAsync("/health/live", Ct));
         Assert.Equal("Healthy", await _anonymous.GetStringAsync("/health/ready", Ct));
     }
+
+    private async Task<NpgsqlDataSource> OpenDatabaseAsync() =>
+        NpgsqlDataSource.Create((await stand.App.GetConnectionStringAsync("profiles", Ct))!);
 
     private async Task<Guid> CreateAsync()
     {
