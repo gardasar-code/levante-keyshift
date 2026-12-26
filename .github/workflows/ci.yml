@@ -43,7 +43,9 @@ jobs:
         run: |
           scope=$'code=true\nplatforms=true'
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && git cat-file -e "$BASE^{commit}"; then
-            scope=$(build/check-scope.sh "$BASE" HEAD)
+            # The script of the target branch: a pull request must not turn off its own checks.
+            git show "$BASE:build/check-scope.sh" > "$RUNNER_TEMP/check-scope.sh"
+            scope=$(bash "$RUNNER_TEMP/check-scope.sh" "$BASE" HEAD)
           fi
           echo "$scope" | tee -a "$GITHUB_OUTPUT"
 

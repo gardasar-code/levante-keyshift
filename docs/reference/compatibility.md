@@ -8,7 +8,7 @@ What stays the same between versions of the packages and what may change. The re
 ## Records
 
 **Every later version of the SDK reads records of [Wire v1](format.md), including 1.0 and newer.** This covers both algorithms and
-records written by any `0.1.0-preview`. If one of the ciphers is broken one day, a new version may refuse it by default, but a
+records written by any preview or release candidate of 0.1.0. If one of the ciphers is broken one day, a new version may refuse it by default, but a
 setting to read and migrate old records will remain.
 
 - Wire v1, its AAD, the [binding](format.md#binding-in-the-kms) that the KMS checks and the names made from `{tenant}` do not change. A

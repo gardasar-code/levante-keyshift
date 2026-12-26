@@ -22,13 +22,22 @@ fi
 
 # The changelog is kept in two languages: both files need the version section.
 for changelog in CHANGELOG.md CHANGELOG.ru.md; do
-  if ! awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1 } END { exit !found }' "$changelog"; then
-    fail "$changelog has no section ## [$version]."
+  if ! awk -v heading="## [$version]" '
+    /^## \[/ { inside = index($0, heading) == 1; next }
+    inside && /^- / { found = 1 }
+    END { exit !found }
+  ' "$changelog"; then
+    fail "$changelog has no section ## [$version] or it is empty."
   fi
 done
 
-# A stable release has no unshipped API: it is moved to PublicAPI.Shipped.txt.
+# A stable release has no unshipped API: it is moved to PublicAPI.Shipped.txt. Its README goes into the packages.
 if [[ "$version" != *-* ]]; then
+  for readme in README.md README.ru.md; do
+    if grep -q -- '--prerelease' "$readme"; then
+      fail "$readme still installs a pre-release."
+    fi
+  done
   for file in src/*/PublicAPI.Unshipped.txt; do
     if grep -vqE '^(#nullable enable)?[[:space:]]*$' "$file"; then
       fail "$file is not empty: move the API to PublicAPI.Shipped.txt."

@@ -72,6 +72,6 @@ dotnet test --solution Levante.Keyshift.Tests.slnf -c Release
 
 Для интеграционных тестов нужен Docker, команды — в [acceptance.ru.md](acceptance.ru.md). Фаззинг описан в
 [tests/Tests.Fuzzing](../../tests/Tests.Fuzzing/README.ru.md), тестовые векторы — в
-[tests/vectors](../../tests/vectors/README.md).
+[tests/vectors](../../tests/vectors/README.ru.md).
 
 О находках сообщайте приватно, как описано в [SECURITY.ru.md](../../SECURITY.ru.md).

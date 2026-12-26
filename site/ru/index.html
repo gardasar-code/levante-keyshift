@@ -118,17 +118,29 @@ builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSec
     "TokenFile": "/vault/secrets/token",
     "Keys": [ { "KeyId": "profile-key", "TransitKeyName": "profile" } ]
   }
-}</code></pre></div><div><pre tabindex="0"><code>var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
-byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+}</code></pre></div><div><pre tabindex="0"><code>using System.Text;
+using Levante.Keyshift;
 
-using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
-Use(plaintext.Span);</code></pre></div><button type="button" class="pill copy" data-done="Скопировано" data-fail="Выделите текст">Копировать</button></div>
-<p class="note soft">Демо не нужны ни Docker, ни Vault: вместо них KMS в памяти. В своём коде контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.</p>
+public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
+{
+    public Task&lt;byte[]&gt; EncryptAsync(Guid tenantId, string profileId, string email, CancellationToken ct) =&gt;
+        encryptor.EncryptAsync(Encoding.UTF8.GetBytes(email), CreateContext(tenantId, profileId), ct);
+
+    public async Task&lt;string&gt; DecryptAsync(Guid tenantId, string profileId, byte[] envelope, CancellationToken ct)
+    {
+        using var email = await encryptor.DecryptAsync(envelope, CreateContext(tenantId, profileId), ct);
+        return Encoding.UTF8.GetString(email.Span);
+    }
+
+    private static EncryptionContext CreateContext(Guid tenantId, string profileId) =&gt;
+        EncryptionContext.Create(tenantId, "profile.email", profileId);
+}</code></pre></div><button type="button" class="pill copy" data-done="Скопировано" data-fail="Выделите текст">Копировать</button></div>
+<p class="note soft">Для демо нужны .NET 11 SDK и среда выполнения .NET 10, но не нужны Docker и Vault: вместо них KMS в памяти. Для своего приложения сначала <a href="../docs/operations/vault.ru.html">создайте ключ и токен в Vault</a>. В своём коде контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.</p>
 </section>
 
 <section class="wrap gap pair links">
 <div><h2>Пакеты</h2><a href="https://www.nuget.org/packages/Levante.Keyshift"><b class="mono" style="font-weight: 400">Levante.Keyshift</b><span>Шифрование, миграция, политики</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Vault"><b class="mono" style="font-weight: 400">Levante.Keyshift.Vault</b><span>Адаптер Transit для Vault и OpenBao</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Vault.StrictTls"><b class="mono" style="font-weight: 400">Levante.Keyshift.Vault.StrictTls</b><span>Экспериментальный: без гибридной группы соединения с KMS не будет</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Abstractions"><b class="mono" style="font-weight: 400">Levante.Keyshift.Abstractions</b><span>Контракты для собственных адаптеров</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Testing"><b class="mono" style="font-weight: 400">Levante.Keyshift.Testing</b><span>KMS в памяти и проверки адаптера, только для тестов</span></a></div>
-<div><h2>Документация</h2><div class="docs"><a href="../docs/architecture/overview.ru.html">Устройство</a><a href="../docs/reference/configuration.ru.html">Настройки</a><a href="../docs/operations/vault.ru.html">Настройка Vault</a><a href="../docs/operations/migration.ru.html">Миграция</a><a href="../docs/architecture/threat-model.ru.html">Модель угроз</a><a href="../docs/reference/format.ru.html">Формат</a><a href="../docs/reference/errors.ru.html">Ошибки</a><a href="../docs/reference/telemetry.ru.html">Телеметрия</a><a href="../api/Levante.Keyshift.html">Справочник API</a><a href="../CHANGELOG.ru.html">История изменений</a></div></div>
+<div><h2>Документация</h2><div class="docs"><a href="../docs/architecture/overview.ru.html">Устройство</a><a href="../docs/reference/configuration.ru.html">Настройки</a><a href="../docs/operations/vault.ru.html">Настройка Vault</a><a href="../docs/operations/migration.ru.html">Миграция</a><a href="../docs/architecture/threat-model.ru.html">Модель угроз</a><a href="../docs/reference/format.ru.html">Формат</a><a href="../docs/reference/compatibility.ru.html">Совместимость</a><a href="../docs/reference/errors.ru.html">Ошибки</a><a href="../docs/reference/telemetry.ru.html">Телеметрия</a><a href="../api/Levante.Keyshift.html">Справочник API</a><a href="../CHANGELOG.ru.html">История изменений</a></div></div>
 </section>
 </main>
 <div class="end"><canvas data-ring="end" aria-hidden="true"></canvas></div>

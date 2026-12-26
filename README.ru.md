@@ -37,6 +37,8 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
+В `appsettings.json`. Сначала для Vault нужны ключ Transit и файл с токеном: [как их создать](docs/operations/vault.ru.md).
+
 ```json
 {
   "Keyshift": {
@@ -53,18 +55,30 @@ builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSec
 ```
 
 ```csharp
-var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
-byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+using System.Text;
+using Levante.Keyshift;
 
-using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
-Use(plaintext.Span);
+public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
+{
+    public Task<byte[]> EncryptAsync(Guid tenantId, string profileId, string email, CancellationToken ct) =>
+        encryptor.EncryptAsync(Encoding.UTF8.GetBytes(email), CreateContext(tenantId, profileId), ct);
+
+    public async Task<string> DecryptAsync(Guid tenantId, string profileId, byte[] envelope, CancellationToken ct)
+    {
+        using var email = await encryptor.DecryptAsync(envelope, CreateContext(tenantId, profileId), ct);
+        return Encoding.UTF8.GetString(email.Span);
+    }
+
+    private static EncryptionContext CreateContext(Guid tenantId, string profileId) =>
+        EncryptionContext.Create(tenantId, "profile.email", profileId);
+}
 ```
 
-Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.
+Зарегистрируйте класс в DI и храните конверт вместо адреса. Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.
 
 ## Посмотреть в работе
 
-Нужны Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault и OpenBao с TLS от
+Нужны .NET 11 SDK, среда выполнения .NET 10, Docker и [Aspire CLI](https://aspire.dev/get-started/install-cli/). Команда поднимает Vault и OpenBao с TLS от
 временного CA, Vault Agent и демо, которое записывает данные через Vault, переключает маршрут на OpenBao и переносит
 запись:
 
@@ -75,7 +89,7 @@ dotnet run --project samples/Samples.AppHost
 Та же команда запускает [веб-приложение с PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.WebDemo/README.ru.md) на http://localhost:5280: зашифрованный столбец, фоновый перенос и
 проверка доступности KMS.
 
-Без Docker: демо на пакетах из nuget.org, вместо настоящих KMS — KMS в памяти.
+Без Docker и Aspire: демо на пакетах из nuget.org, вместо настоящих KMS — KMS в памяти.
 
 ```bash
 dotnet run --project samples/Samples.PackageDemo
@@ -104,8 +118,9 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 ## Документация
 
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
-- [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md)
-- [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
+- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md)
+- [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md), [совместимость](docs/reference/compatibility.ru.md)
+- [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [проверка доступности KMS](docs/operations/health.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
 - [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)
 
 Лицензия: [Apache-2.0](LICENSE).
