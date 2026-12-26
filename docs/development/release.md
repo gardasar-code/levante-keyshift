@@ -115,5 +115,5 @@ the `NUGET_USER` variable with the nuget.org profile name, rules for `main` and 
 Already configured on nuget.org: the Trusted Publishing policy with repository owner `gardasar-code`, repository `levante-keyshift`, workflow
 `release.yml`, environment `nuget`.
 
-Remaining for the owner: reservation of the `Levante.Keyshift` prefix on nuget.org (ID prefix reservation), so that other people's
+Requested from nuget.org, not granted yet: reservation of the `Levante.Keyshift` prefix (ID prefix reservation), so that other people's
 packages cannot pass as ours.

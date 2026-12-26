@@ -2,8 +2,7 @@
 
 # Security
 
-The project is in preview, and **no** independent audit has been performed. Do not use it to protect production data
-without your own review.
+**No** independent audit has been performed. Do not use the project to protect production data without your own review.
 
 ## How to report a vulnerability
 

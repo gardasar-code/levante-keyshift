@@ -26,7 +26,7 @@
 | `Levante.Keyshift.Abstractions` | Порты, `EncryptionContext`, `SecretKey`, исключения. Только BCL |
 | `Levante.Keyshift` | Шифрование, миграция, политики, кодек, DI, метрики |
 | `Levante.Keyshift.Vault` | Адаптер Transit для HashiCorp Vault и OpenBao |
-| `Levante.Keyshift.Testing` | Preview: тестовые KMS и контрактные тесты адаптера |
+| `Levante.Keyshift.Testing` | Тестовые KMS и контрактные тесты адаптера |
 
 ## Политики
 

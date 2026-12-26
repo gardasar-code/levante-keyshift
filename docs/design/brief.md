@@ -26,7 +26,7 @@ are in Russian. Every exception message contains an `LKS####` code. The README h
 | `Levante.Keyshift.Abstractions` | Ports, `EncryptionContext`, `SecretKey`, exceptions. BCL only |
 | `Levante.Keyshift` | Encryption, migration, policies, codec, DI, metrics |
 | `Levante.Keyshift.Vault` | Transit adapter for HashiCorp Vault and OpenBao |
-| `Levante.Keyshift.Testing` | Preview: test KMSs and adapter contract tests |
+| `Levante.Keyshift.Testing` | Test KMSs and adapter contract tests |
 
 ## Policies
 

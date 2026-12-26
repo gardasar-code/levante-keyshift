@@ -11,7 +11,7 @@
 Envelope encryption SDK for .NET 10 and .NET 11 in which the KMS and the key change through configuration, not by
 rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
 
-> **Preview.** No independent audit has been done. Do not protect production data with it without your own review.
+> **No independent audit has been done.** Do not protect production data with it without your own review.
 
 Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/).
 
@@ -28,8 +28,8 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
 ## Quick start
 
 ```bash
-dotnet add package Levante.Keyshift --prerelease
-dotnet add package Levante.Keyshift.Vault --prerelease
+dotnet add package Levante.Keyshift
+dotnet add package Levante.Keyshift.Vault
 ```
 
 ```csharp
