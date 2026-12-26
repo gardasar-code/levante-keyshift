@@ -73,6 +73,8 @@ for (var i = 0; i < batch.Count; i++)
 
 ## Свой адаптер
 
+Законченный пример с тестами и пошаговой инструкцией: [Samples.CustomAdapter](../../samples/Samples.CustomAdapter/README.ru.md).
+
 Реализуйте `IKeyWrappingProvider`, зарегистрируйте его как singleton и запустите в тестах
 `KeyWrappingProviderContract.VerifyAllAsync`. Ядро не доверяет адаптеру: проверяет размеры ответов и переводит
 непредвиденные исключения в `KeyProviderException`.
