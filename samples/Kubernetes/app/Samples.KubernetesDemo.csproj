@@ -6,7 +6,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- Used by dotnet publish -t:PublishContainer. The image runs as the user app, uid 1654. -->
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/runtime:10.0.16-resolute</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/runtime:10.0.16-resolute@sha256:12ef51767d216c4ec9f1093701ad00b334bcd1a7ee28c8bc611771dc9e7b3cb8</ContainerBaseImage>
     <ContainerRepository>keyshift-kubernetes-demo</ContainerRepository>
     <ContainerImageTag>local</ContainerImageTag>
   </PropertyGroup>
