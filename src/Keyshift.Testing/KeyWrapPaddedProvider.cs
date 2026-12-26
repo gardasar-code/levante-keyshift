@@ -8,7 +8,7 @@ namespace Levante.Keyshift.Testing;
 /// capabilities, to verify the minimal contract. Not for production.
 /// </summary>
 /// <param name="providerId">Provider name.</param>
-public sealed class KeyWrapPaddedProvider(string providerId) : IKeyWrappingProvider
+internal sealed class KeyWrapPaddedProvider(string providerId) : IKeyWrappingProvider
 {
     private readonly ConcurrentDictionary<string, byte[]> _keys = new(StringComparer.Ordinal);
 

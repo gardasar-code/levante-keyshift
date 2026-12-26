@@ -30,9 +30,9 @@ internal sealed class BatchCalls
                     getWrappedKey(entry),
                     entry.Key = SecretKey.CreateEmpty(),
                     ProviderCalls.CreateContext(route, entry.AssociatedData).Binding));
-                var errors = await provider.UnwrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
-                CheckCount(errors, batch);
-                return [.. errors.Select((error, i) => error ?? (batch[i].Key.HasValue ? null : ProviderCalls.MissingKey()))];
+                var results = await provider.UnwrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
+                CheckCount(results, batch);
+                return [.. results.Select((result, i) => result.Error ?? (batch[i].Key.HasValue ? null : ProviderCalls.MissingKey()))];
             },
             cancellationToken);
 

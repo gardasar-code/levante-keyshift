@@ -3,7 +3,8 @@ namespace Levante.Keyshift;
 /// <summary>Migrates envelopes to the current write route.</summary>
 /// <remarks>
 /// Persisting the result is up to the application: write it conditionally on the revision (CAS), and on conflict
-/// re-read the record. Until the result is persisted, the previous envelope remains readable.
+/// re-read the record. Until the result is persisted, the previous envelope remains readable. The interface is made to be called:
+/// new members may be added to it.
 /// </remarks>
 public interface IEnvelopeMigrator
 {
@@ -13,6 +14,7 @@ public interface IEnvelopeMigrator
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The action and the resulting envelope.</returns>
     /// <exception cref="KeyshiftException">The envelope failed validation, the route is not allowed, or the KMS refused.</exception>
+    /// <exception cref="ArgumentException">The context was not created by its factory.</exception>
     Task<MigrationResult> MigrateAsync(
         ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
 
@@ -26,7 +28,7 @@ public interface IEnvelopeMigrator
     /// <remarks>Repeat only the records with an error: the others are done.</remarks>
     /// <exception cref="ArgumentException">The batch exceeds a limit, or a context was not created by its factory.</exception>
     /// <exception cref="NotSupportedException">This implementation does not support batches.</exception>
-    Task<IReadOnlyList<MigrateBatchItem>> MigrateBatchAsync(
+    Task<IReadOnlyList<MigrateItemResult>> MigrateBatchAsync(
         IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("LKS5105: this implementation does not support batches.");
 }

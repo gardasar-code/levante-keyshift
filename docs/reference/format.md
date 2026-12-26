@@ -42,7 +42,7 @@ Each string takes 1–256 bytes of UTF-8. `Guid.Empty` is forbidden. UTF-8 is st
 is rejected. Unicode is **not normalized**: the composed and decomposed forms of `é` are different contexts; the application
 must pass the same form.
 
-The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data. `EnvelopeFormat.ReadRoute` returns the
+The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data. `EnvelopeFormat.ReadUnverifiedRoute` returns the
 route without the KMS; it is not authenticated.
 
 ## Key commitment

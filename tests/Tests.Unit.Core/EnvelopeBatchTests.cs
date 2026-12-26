@@ -122,10 +122,10 @@ public sealed class EnvelopeBatchTests : IDisposable
         _a.ChangeUnwrappedBatch = errors => violation switch
         {
             "missing" => [.. errors.Skip(1)],
-            "extra" => [.. errors, null],
+            "extra" => [.. errors, default],
             "null" => null!,
             "exception" => throw new InvalidOperationException("marker"),
-            _ => [null, null, null],
+            _ => [default, default, default],
         };
         if (violation == "silent")
         {
@@ -519,7 +519,7 @@ public sealed class EnvelopeBatchTests : IDisposable
         throw new KeyProviderException(KeyshiftErrorCode.ProviderUnavailable, "disabled.", isTransient: true);
 
     private static async Task AssertReadableAsync(
-        IEnvelopeEncryptor encryptor, EnvelopeBatchItem[] items, IReadOnlyList<MigrateBatchItem> migrated, int[]? data = null)
+        IEnvelopeEncryptor encryptor, EnvelopeBatchItem[] items, IReadOnlyList<MigrateItemResult> migrated, int[]? data = null)
     {
         for (var i = 0; i < items.Length; i++)
         {

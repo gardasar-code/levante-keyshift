@@ -34,20 +34,28 @@ public static class EnvelopeBatch
 public readonly record struct EnvelopeBatchItem(ReadOnlyMemory<byte> Envelope, EncryptionContext Context);
 
 /// <summary>Decrypted records in the order of the request. Dispose zeroes the data of all of them.</summary>
-public sealed class DecryptBatchResult : IReadOnlyList<DecryptBatchItem>, IDisposable
+public sealed class DecryptBatchResult : IReadOnlyList<DecryptItemResult>, IDisposable
 {
-    private readonly DecryptBatchItem[] _items;
+    private readonly DecryptItemResult[] _items;
 
-    internal DecryptBatchResult(DecryptBatchItem[] items) => _items = items;
+    internal DecryptBatchResult(DecryptItemResult[] items) => _items = items;
+
+    /// <summary>Creates a result. The SDK returns ready results, so this is needed only for a test double.</summary>
+    /// <param name="items">Results in the order of the request. The list is copied, the data now belongs to this object.</param>
+    public DecryptBatchResult(IReadOnlyList<DecryptItemResult> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        _items = [.. items];
+    }
 
     /// <inheritdoc/>
     public int Count => _items.Length;
 
     /// <inheritdoc/>
-    public DecryptBatchItem this[int index] => _items[index];
+    public DecryptItemResult this[int index] => _items[index];
 
     /// <inheritdoc/>
-    public IEnumerator<DecryptBatchItem> GetEnumerator() => _items.AsEnumerable().GetEnumerator();
+    public IEnumerator<DecryptItemResult> GetEnumerator() => _items.AsEnumerable().GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -62,11 +70,21 @@ public sealed class DecryptBatchResult : IReadOnlyList<DecryptBatchItem>, IDispo
 }
 
 /// <summary>Result of decrypting one record: either the data or an error.</summary>
-public sealed class DecryptBatchItem
+public sealed class DecryptItemResult
 {
-    internal DecryptBatchItem(SensitiveBuffer? plaintext, KeyshiftException? error)
+    /// <summary>Creates the result of a decrypted record.</summary>
+    /// <param name="plaintext">Decrypted data.</param>
+    public DecryptItemResult(SensitiveBuffer plaintext)
     {
+        ArgumentNullException.ThrowIfNull(plaintext);
         Plaintext = plaintext;
+    }
+
+    /// <summary>Creates the result of a failed record.</summary>
+    /// <param name="error">Why the record failed.</param>
+    public DecryptItemResult(KeyshiftException error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
         Error = error;
     }
 
@@ -83,15 +101,15 @@ public sealed class DecryptBatchItem
 }
 
 /// <summary>Result of migrating one record: either the result or an error.</summary>
-public sealed class MigrateBatchItem
+public sealed class MigrateItemResult
 {
     /// <summary>Creates the result of a processed record.</summary>
     /// <param name="result">What was done and the resulting envelope.</param>
-    public MigrateBatchItem(MigrationResult result) => Result = result;
+    public MigrateItemResult(MigrationResult result) => Result = result;
 
     /// <summary>Creates the result of a failed record.</summary>
     /// <param name="error">Why the record failed.</param>
-    public MigrateBatchItem(KeyshiftException error)
+    public MigrateItemResult(KeyshiftException error)
     {
         ArgumentNullException.ThrowIfNull(error);
         Error = error;

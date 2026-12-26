@@ -99,7 +99,7 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
 
             telemetry.RecordBatch(operation, DecryptBatch, entries);
             return new DecryptBatchResult(
-                Array.ConvertAll(entries, x => new DecryptBatchItem(plaintexts.GetValueOrDefault(x), x.Error)));
+                Array.ConvertAll(entries, x => x.Error is { } error ? new DecryptItemResult(error) : new DecryptItemResult(plaintexts[x])));
         }
         catch (Exception exception)
         {

@@ -51,7 +51,7 @@ public sealed class CompatibilityTests
             var result = await migrator.MigrateAsync(envelope, vector.Context, Ct);
 
             Assert.Equal(MigrationAction.Rewrapped, result.Action);
-            Assert.Equal("kms-new", EnvelopeFormat.ReadRoute(result.Envelope.Span).ProviderId);
+            Assert.Equal("kms-new", EnvelopeFormat.ReadUnverifiedRoute(result.Envelope.Span).ProviderId);
             using var plaintext = await encryptor.DecryptAsync(result.Envelope, vector.Context, Ct);
             Assert.Equal(vector.Hex("plaintextHex"), plaintext.Span);
         }
