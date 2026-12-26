@@ -1,3 +1,6 @@
+using System.Text;
+using Levante.Keyshift.Format;
+
 namespace Levante.Keyshift;
 
 /// <summary>Common information about the Wire v1 format.</summary>
@@ -32,6 +35,22 @@ public static class EnvelopeFormat
     /// <returns><see langword="true"/> if the data starts with the signature. Envelope validity is not checked.</returns>
     public static bool IsEnvelope(ReadOnlySpan<byte> data) => data.StartsWith(Prefix);
 
+    /// <summary>
+    /// Reads the route of an envelope without a KMS call and without a policy, for example to count the records that are still
+    /// on the old route during a migration.
+    /// </summary>
+    /// <param name="envelope">The whole envelope. It is checked as strictly as before decryption.</param>
+    /// <returns>The route. It is not authenticated, see <see cref="EnvelopeRoute"/>.</returns>
+    /// <exception cref="EnvelopeFormatException">The envelope is invalid, or its version or algorithm is not supported.</exception>
+    public static EnvelopeRoute ReadRoute(ReadOnlySpan<byte> envelope)
+    {
+        var layout = EnvelopeReader.Read(envelope);
+        return new EnvelopeRoute(
+            Encoding.ASCII.GetString(envelope[layout.ProviderId]),
+            Encoding.ASCII.GetString(envelope[layout.KeyId]),
+            layout.AlgorithmId);
+    }
+
     /// <summary>Whether this version of the SDK knows the algorithm. The platform may still not support it.</summary>
     internal static bool IsKnownAlgorithm(uint algorithmId) => algorithmId is Aes256Gcm or ChaCha20Poly1305;
 
@@ -63,7 +82,7 @@ public static class EnvelopeFormat
         }
 
         Span<byte> ascii = stackalloc byte[MaxIdSize];
-        return System.Text.Ascii.FromUtf16(id, ascii, out var written) == System.Buffers.OperationStatus.Done
+        return Ascii.FromUtf16(id, ascii, out var written) == System.Buffers.OperationStatus.Done
             && IsValidId(ascii[..written]);
     }
 }
