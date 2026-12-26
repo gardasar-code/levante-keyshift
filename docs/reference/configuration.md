@@ -5,6 +5,8 @@
 ## `Keyshift` section
 
 Applied without a restart. An error at startup stops the host; an error on reload keeps the previous policy.
+An unknown name is also an error, here and in the section of the Transit adapter: a misspelled `Tenants` must not open a policy to every
+tenant. Do not put settings of your own into these sections.
 
 | Setting | Default | Meaning |
 |---|---|---|

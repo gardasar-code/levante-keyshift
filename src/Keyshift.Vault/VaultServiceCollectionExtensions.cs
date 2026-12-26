@@ -26,13 +26,17 @@ public static class KeyshiftVaultServiceCollectionExtensions
     /// <summary>Adds a Transit provider with options from configuration.</summary>
     /// <param name="services">Service collection.</param>
     /// <param name="providerId">Logical name referenced by policies.</param>
-    /// <param name="configuration">Section with <see cref="VaultTransitOptions"/> settings.</param>
+    /// <param name="configuration">
+    /// Section with <see cref="VaultTransitOptions"/> settings. An unknown name in it is an error at host startup.
+    /// </param>
     /// <returns>The same collection.</returns>
     public static IServiceCollection AddKeyshiftVaultTransit(
         this IServiceCollection services, string providerId, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        return services.AddKeyshiftVaultTransit(providerId, options => configuration.Bind(options));
+        return services.AddKeyshiftVaultTransit(providerId, options =>
+            // A misspelled name must not leave a default in effect.
+            configuration.Bind(options, static x => x.ErrorOnUnknownConfiguration = true));
     }
 
     /// <param name="services">Service collection.</param>

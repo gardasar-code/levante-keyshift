@@ -15,7 +15,8 @@ internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<Keys
         // No ?. operator: the binding source generator (AOT) does not intercept a conditional call.
         if (section is not null)
         {
-            section.Bind(options);
+            // A misspelled name must not leave a default in effect: for Tenants it means every tenant.
+            section.Bind(options, static x => x.ErrorOnUnknownConfiguration = true);
         }
 
         configure?.Invoke(options);

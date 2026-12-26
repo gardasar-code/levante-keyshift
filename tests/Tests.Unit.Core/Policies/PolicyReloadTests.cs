@@ -227,6 +227,32 @@ public sealed class PolicyReloadTests
         Assert.Equal(1, loads);
     }
 
+    /// <summary>Otherwise the misspelled <c>Tenants</c> would leave its default in effect: every tenant.</summary>
+    [Theory]
+    [InlineData("Policies:0:Tenant:Mode")]
+    [InlineData("Policies:0:Tenants:Allow:0")]
+    [InlineData("Policies:0:Write:Algorithm")]
+    [InlineData("Providers:kms-a:Modes")]
+    [InlineData("Policy:0:Purpose")]
+    public async Task Should_Reject_Unknown_Setting_At_Startup_And_On_Reload(string name)
+    {
+        using var host = CreateHost(out var configuration, out var logs);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        configuration[name] = "marker";
+
+        Switch(configuration, ("kms-b", "key-b"));
+
+        Assert.Equal("kms-a", EnvelopeFormat.ReadUnverifiedRoute(
+            await encryptor.EncryptAsync("data"u8.ToArray(), TestKeyshift.Context, Ct)).ProviderId);
+        var log = Assert.Single(logs.GetSnapshot(), static x => x.Level == LogLevel.Error);
+        Assert.Contains("LKS5217", log.Message, StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidOperationException>(new KeyshiftOptionsSource(configuration, configure: null).Load);
+        Assert.Contains(name.Split(':').Last(static x => x is not ("0" or "Mode" or "Purpose")), error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("marker", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Should_Reject_Second_Registration_When_Keyshift_Is_Already_Added()
     {
