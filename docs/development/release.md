@@ -33,14 +33,14 @@ key versions do not depend on the package version.
 2. After the merge, the owner tags the `main` commit and pushes the tag:
 
    ```bash
-   git fetch origin
-   git switch --detach origin/main
-   git tag v0.1.0-preview.1
-   build/release-check.sh v0.1.0-preview.1
-   git push origin v0.1.0-preview.1
+   git fetch origin &&
+     git switch --detach origin/main &&
+     git tag v0.1.0-preview.1 origin/main &&
+     build/release-check.sh v0.1.0-preview.1 &&
+     git push origin v0.1.0-preview.1
    ```
 
-   The check must pass before the push. A pushed tag cannot be moved or deleted, so a mistake costs a version number. A local one
+   This is one command: if the check fails, nothing is pushed. A pushed tag cannot be moved or deleted, so a mistake costs a version number. A local one
    can be deleted: `git tag -d v0.1.0-preview.1`.
 
 3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages and, if every
@@ -51,7 +51,8 @@ key versions do not depend on the package version.
 5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` is set to the new version in a
    separate PR together with its lock file (`dotnet restore samples/Samples.PackageDemo`): CI installs the packages and runs
    the sample. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
-   `CompatibilitySuppressions.xml` files.
+   `CompatibilitySuppressions.xml` files. After the first stable version it also removes `--prerelease` from both landing pages: the website is
+   published right after a merge, so earlier the commands would not work yet.
 
 A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,
 publication or GitHub Release, on a tag too. If the release of a tag failed for an outside reason, rerun the failed jobs of that run:
@@ -72,7 +73,7 @@ not cover. A project reference to a package whose internals are used is marked w
 
 | Step | Fails if |
 |---|---|
-| `build/release-check.sh` | The tag is not `vX.Y.Z[-prerelease]`; the commit is not in `main` history; `CHANGELOG.md` or `CHANGELOG.ru.md` has no section for the version or it is empty; a stable version has a non-empty `PublicAPI.Unshipped.txt` or still asks for `--prerelease` in the README |
+| `build/release-check.sh` | The tag is not `vX.Y.Z[-prerelease]`; the commit is not in `main` history; the working copy is not exactly the tag; `CHANGELOG.md` or `CHANGELOG.ru.md` has no section for the version or it is empty; a stable version has a non-empty `PublicAPI.Unshipped.txt` or still asks for `--prerelease` in the README |
 | Build, format, fast tests | A warning, a format error or a failed test |
 | Integration | A test on Vault or OpenBao failed |
 | `dotnet pack` | The package name does not match the tag; package validation found an incompatibility |
