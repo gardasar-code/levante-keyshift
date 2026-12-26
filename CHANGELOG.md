@@ -43,8 +43,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   fail the first request (#136).
 - **Adapter contract:** `VerifyCancellationAsync`, and so `VerifyAllAsync`, also checks unwrap and rewrap. An adapter that ignores
   cancellation there now fails the contract (#136).
-- **Breaking: Vault adapter.** `TokenRefreshInterval` may be at most 1 hour (`LKS5407`): the value `10` means 10 days, not
-  seconds (#155).
+- **Breaking: Vault adapter.** `TokenRefreshInterval` may be at most 1 hour (`LKS5407`): with a longer one the host does not start.
+  The value `10` means 10 days: write 10 seconds as `00:00:10` (#155).
 
 ### Fixed
 
@@ -54,7 +54,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Vault adapter:** a reset connection and a DNS failure are retried like other connection failures. A refused server certificate
   still is not; a refusal of the client certificate may be, if the server resets the connection (#136).
 - **Vault adapter:** an operation that is running while the provider is disposed ends with its own result, not with
-  `ObjectDisposedException` (#136). If it still had to retry, this is a temporary `ProviderUnavailable` (#155).
+  `ObjectDisposedException` (#136). If it still waited for its turn or for a retry, this is a temporary `ProviderUnavailable` (#155).
 - **Telemetry:** `keyshift.vault.tls.info` no longer reports a disposed provider (#136).
 - **Settings:** `null` in a key or provider name is reported as an error of that setting (`LKS5214`, `LKS5215`, `LKS5410`,
   `LKS5411`), not as an unhandled exception (#136).

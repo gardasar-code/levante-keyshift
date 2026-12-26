@@ -20,6 +20,11 @@ if ! git merge-base --is-ancestor "$tag^{commit}" "$branch"; then
   fail "The commit of tag $tag is not in the history of $branch."
 fi
 
+# The files below are read from the working copy.
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "$tag^{commit}")" ]] || ! git diff --quiet HEAD; then
+  fail "The working copy is not exactly $tag: check it out without local changes."
+fi
+
 # The changelog is kept in two languages: both files need the version section.
 for changelog in CHANGELOG.md CHANGELOG.ru.md; do
   if ! awk -v heading="## [$version]" '

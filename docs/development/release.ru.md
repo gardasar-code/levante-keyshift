@@ -33,14 +33,14 @@
 2. После слияния владелец ставит тег на коммит `main` и отправляет его:
 
    ```bash
-   git fetch origin
-   git switch --detach origin/main
-   git tag v0.1.0-preview.1
-   build/release-check.sh v0.1.0-preview.1
-   git push origin v0.1.0-preview.1
+   git fetch origin &&
+     git switch --detach origin/main &&
+     git tag v0.1.0-preview.1 origin/main &&
+     build/release-check.sh v0.1.0-preview.1 &&
+     git push origin v0.1.0-preview.1
    ```
 
-   До отправки тега проверка должна пройти. Отправленный тег нельзя ни передвинуть, ни удалить, поэтому ошибка стоит номера версии.
+   Это одна команда: если проверка не прошла, тег не отправится. Отправленный тег нельзя ни передвинуть, ни удалить, поэтому ошибка стоит номера версии.
    Локальный удалить можно: `git tag -d v0.1.0-preview.1`.
 
 3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты и, если все проверки
@@ -51,7 +51,8 @@
 5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
    PR вместе с lock-файлом (`dotnet restore samples/Samples.PackageDemo`): CI установит пакеты и запустит пример. Тот же PR
    задаёт эту версию в `PackageValidationBaselineVersion` в `src/Directory.Build.props` и удаляет файлы
-   `CompatibilitySuppressions.xml`.
+   `CompatibilitySuppressions.xml`. После первой стабильной версии он ещё убирает `--prerelease` с обеих посадочных страниц: сайт
+   публикуется сразу после слияния, и раньше эти команды ещё не работали бы.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
 GitHub Release, в том числе на теге. Если выпуск по тегу упал по внешней причине, перезапустите упавшие jobs того же прогона:
@@ -72,7 +73,7 @@ API изменился несовместимо. Если изменение н�
 
 | Шаг | Отказ, если |
 |---|---|
-| `build/release-check.sh` | Тег не `vX.Y.Z[-prerelease]`; коммит не из истории `main`; в `CHANGELOG.md` или `CHANGELOG.ru.md` нет раздела версии или он пустой; у стабильной версии непустой `PublicAPI.Unshipped.txt` или в README остался `--prerelease` |
+| `build/release-check.sh` | Тег не `vX.Y.Z[-prerelease]`; коммит не из истории `main`; рабочая копия не совпадает с тегом; в `CHANGELOG.md` или `CHANGELOG.ru.md` нет раздела версии или он пустой; у стабильной версии непустой `PublicAPI.Unshipped.txt` или в README остался `--prerelease` |
 | Сборка, формат, быстрые тесты | Предупреждение, ошибка формата или упавший тест |
 | Интеграция | Упал тест на Vault или OpenBao |
 | `dotnet pack` | Имя пакета не совпадает с тегом; package validation нашла несовместимость |

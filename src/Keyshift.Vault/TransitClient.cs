@@ -60,6 +60,7 @@ internal sealed class TransitClient : IDisposable
         string operation, string keyName, SensitiveBytes request, int? batchSize, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _transport.ThrowIfDisposed();
         var startedAt = _timeProvider.GetTimestamp();
         using var deadline = new CancellationTokenSource(_options.OperationTimeout, _timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
@@ -159,13 +160,11 @@ internal sealed class TransitClient : IDisposable
         CancellationToken cancellationToken)
     {
         var isTokenRefreshed = false;
-        var isRepeated = false;
         for (var retry = 0; ; retry++)
         {
             var token = _tokens.GetToken();
             var attempt = await SendOnceAsync(
-                operation, keyName, request, batchSize, token, isRepeated, callerToken, cancellationToken).ConfigureAwait(false);
-            isRepeated = true;
+                operation, keyName, request, batchSize, token, callerToken, cancellationToken).ConfigureAwait(false);
             if (attempt.Body is not null)
             {
                 VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
@@ -200,17 +199,17 @@ internal sealed class TransitClient : IDisposable
         }
     }
 
-    /// <summary>An operation that has already begun ends with a temporary failure: another instance or a restart can repeat it.</summary>
-    private TransitTransport.Connections Acquire(bool isRepeated)
+    /// <summary>An operation that waited for its turn or for a retry ends with a temporary failure: another instance or a restart can repeat it.</summary>
+    private TransitTransport.Connections Acquire()
     {
         try
         {
             return _transport.Acquire();
         }
-        catch (ObjectDisposedException exception) when (isRepeated)
+        catch (ObjectDisposedException exception)
         {
             throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderUnavailable, "the provider was disposed before a retry.", isTransient: true, exception);
+                KeyshiftErrorCode.ProviderUnavailable, "the provider was disposed during the operation.", isTransient: true, exception);
         }
     }
 
@@ -240,11 +239,10 @@ internal sealed class TransitClient : IDisposable
         SensitiveBytes request,
         int? batchSize,
         string token,
-        bool isRepeated,
         CancellationToken callerToken,
         CancellationToken cancellationToken)
     {
-        using var connections = Acquire(isRepeated);
+        using var connections = Acquire();
         var startedAt = _timeProvider.GetTimestamp();
         string? status = null;
         try

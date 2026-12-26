@@ -160,6 +160,47 @@ public sealed class ConnectionFaultTests : IDisposable
         await Assert.ThrowsAsync<ObjectDisposedException>(() => WrapAsync(fixture));
     }
 
+    [Fact]
+    public async Task Should_End_With_Temporary_Failure_When_Provider_Is_Disposed_While_Operation_Is_Queued()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, static x => x.MaxConcurrency = 1);
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        fixture.Server.Override = async _ =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return false;
+        };
+        var running = WrapAsync(fixture);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        var queued = WrapAsync(fixture);
+
+        ((IDisposable)fixture.Provider).Dispose();
+        release.SetResult();
+
+        await running;
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => queued);
+        Assert.Equal((KeyshiftErrorCode.ProviderUnavailable, true), (error.Code, error.IsTransient));
+    }
+
+    [Fact]
+    public async Task Should_Keep_Connections_Of_Running_Request_When_Transport_Is_Disposed_Twice()
+    {
+        var options = new VaultTransitOptions { Address = new Uri("https://127.0.0.1:1") };
+        using var telemetry = new VaultTelemetry("vault-a", null);
+        var transport = new TransitTransport(options, telemetry, TimeProvider.System, connector: null);
+        using var connections = transport.Acquire();
+
+        transport.Dispose();
+        transport.Dispose();
+
+        // Closed connections would answer with ObjectDisposedException.
+        using var request = new HttpRequestMessage(HttpMethod.Get, options.Address);
+        await Assert.ThrowsAsync<HttpRequestException>(() => connections.Http.SendAsync(request, Ct));
+        Assert.Throws<ObjectDisposedException>(() => transport.Acquire());
+    }
+
     private async Task<Stand> StartAsync(TimeSpan timeout, ConnectionFault firstFault = ConnectionFault.None)
     {
         using var authority = new TestAuthority();
