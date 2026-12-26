@@ -10,6 +10,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-26
+
 ### Added
 
 - **Compatibility:** every later version reads records of Wire v1, including the ones written by previews. What may change in the
@@ -68,11 +70,14 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   change (#136).
 - **Release scripts:** the release check requires a changelog section, not a mention of the version; the SBOM script refuses a
   directory with several versions of a package (#136).
+- **Release scripts:** the owner runs the release check on a local tag, before the push that publishes the packages. It also refuses an
+  empty changelog section and a working copy that differs from the tag, and for a stable version `--prerelease` in the README (#155).
 
 ### CI and infrastructure
 
 - **Release:** a manual run on a tag is a dry run too; only a pushed tag publishes (#136).
 - **CI:** a new push to `main` no longer cancels the checks of the previous one (#136).
+- **CI:** the script that chooses the checks of a PR comes from the target branch, so a PR cannot turn off its own checks (#155).
 - **Secret scan:** gitleaks is updated to 8.30.1 (#136).
 
 ### Tests
@@ -108,6 +113,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   routes, an outage of the KMS (#147).
 - **Kubernetes:** a [guide](docs/operations/kubernetes.md) and a tried example with Vault Agent as a sidecar: Kubernetes
   authentication, the token in a volume in memory, file permissions, the CA certificate and recovery after failures (#145).
+- **Quick start:** the code compiles as written, and the README says that a key and a token in Vault come first (#155).
 - **Vault:** tested with HashiCorp Vault 2.2.3 (#156).
 
 ## [0.1.0-preview.5] - 2026-12-24
