@@ -58,7 +58,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | S2 | A record made by someone else passes as ours (B3) | A valid record needs `encrypt` permission on the KMS key. **Whoever has it can create a record for any context**: encryption is symmetric, there is no author signature | Accepted, R1 |
 | S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is | Accepted |
 | S4 | A record names a foreign provider or key (B3) | The pair is compared with the policy before any KMS call, the address comes only from options. `EnvelopeEncryptorTests` | Closed |
-| S5 | Someone else's package under a similar name (B6) | Provenance attestation and SBOM. The `Levante.Keyshift` prefix must be reserved on nuget.org before the first release | Partial, R8 |
+| S5 | Someone else's package under a similar name (B6) | Provenance attestation and SBOM. The reservation of the `Levante.Keyshift` prefix is requested from nuget.org; until it is granted, the packages have no mark of a verified owner | Partial, R8 |
 
 ### T. Tampering
 

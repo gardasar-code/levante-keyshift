@@ -11,7 +11,7 @@
 SDK для .NET 10 и .NET 11: envelope encryption, при котором KMS и ключ меняются настройкой, а не переписыванием
 бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
 
-> **Preview.** Независимого аудита не было. Не защищайте этим production-данные без собственной проверки.
+> **Независимого аудита не было.** Не защищайте этим production-данные без собственной проверки.
 
 Сайт и документация: [dargan.org/levante-keyshift](https://dargan.org/levante-keyshift/ru/).
 
@@ -28,8 +28,8 @@ SDK для .NET 10 и .NET 11: envelope encryption, при котором KMS и
 ## Быстрый старт
 
 ```bash
-dotnet add package Levante.Keyshift --prerelease
-dotnet add package Levante.Keyshift.Vault --prerelease
+dotnet add package Levante.Keyshift
+dotnet add package Levante.Keyshift.Vault
 ```
 
 ```csharp

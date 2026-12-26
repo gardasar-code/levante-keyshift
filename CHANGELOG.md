@@ -10,15 +10,63 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
+The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.
+The full list is in [0.1.0-rc.1](CHANGELOG.md#010-rc1---2026-12-26). The packages have the same code as `0.1.0-rc.1`. No independent audit
+has been done.
+
+### Added
+
+- **Compatibility:** every later version reads records of Wire v1, including the ones written by previews. In 0.1.x the public API,
+  the settings and the names of metrics stay compatible. The exceptions are the experimental `Levante.Keyshift.Vault.StrictTls` and, if
+  there is no other way, a fix of a vulnerability: [compatibility](docs/reference/compatibility.md) (#139).
+- **Format:** `EnvelopeFormat.ReadUnverifiedRoute` returns the provider, key and algorithm of a record without the KMS, for example to
+  count the records left on an old route (#140).
+- **Tests of applications:** `SensitiveBuffer.CopyFrom` and public constructors of `DecryptBatchResult` and `DecryptItemResult` let a
+  test double of `IEnvelopeEncryptor` return data (#140).
+- **Adapter contract:** a new overload of `KeyWrappingProviderContract.VerifyRewrapAsync` checks that the new wrapped key still holds
+  the same data key (#136).
+- **Samples:** [a web application with PostgreSQL](samples/Samples.WebDemo/README.md) (#141), [a KMS adapter of your
+  own](samples/Samples.CustomAdapter/README.md) (#146) and [a trial of the published packages](samples/Samples.PackageTrial/README.md)
+  with Vault, OpenBao and PostgreSQL under load (#171).
+- **Operations:** guides to [Kubernetes with Vault Agent](docs/operations/kubernetes.md) (#145) and to a
+  [health check of the KMS](docs/operations/health.md) (#147).
+
+### Changed
+
+- **Breaking: settings.** An unknown name, an empty value, `null` in place of a number, flag, time or mode, an empty section of a
+  provider, `Tenants` that is empty or has no `Mode`, and a value in place of a section are errors in `Keyshift` and in the
+  section of the Vault adapter: at startup the host does not start, on reload the previous policy stays (`LKS5217`, `LKS5422`). A
+  mistake in `Tenants` used to open the policy to every tenant. Check these sections for names of your own before the update (#158).
+- **Breaking: batches.** `DecryptBatchItem` is now `DecryptItemResult`, `MigrateBatchItem` is `MigrateItemResult` (#140).
+- **Breaking: adapters.** `IBatchKeyWrappingProvider.UnwrapBatchAsync` returns `UnwrapBatchResult` for each item instead of
+  `KeyshiftException?`: return `new UnwrapBatchResult(error)` for a rejected item and `default` for an unwrapped one (#140).
+- **Breaking: test KMS.** `KeyWrapPaddedProvider` is no longer public. Use `InMemoryKeyWrappingProvider` (#140).
+- **Breaking: Vault adapter.** `TokenRefreshInterval` may be at most 1 hour (`LKS5407`): with a longer one the host does not start.
+  The value `10` means 10 days: write 10 seconds as `00:00:10` (#155).
+- **Packages:** `Levante.Keyshift` and `Levante.Keyshift.Testing` require the exact version of `Levante.Keyshift.Abstractions` they
+  were built with. Update all `Levante.Keyshift*` packages together: NuGet reports mixed versions as `NU1107` or `NU1608` (#136).
+- **Vault adapter:** the host does not start with `LKS5406` if `CaCertificateFile` has no readable certificate (#136).
+- **Adapter contract:** `VerifyCancellationAsync`, and so `VerifyAllAsync`, also checks unwrap and rewrap (#136).
+- **Telemetry:** a passed deadline is recorded in `keyshift.vault.request.duration` with the `status` value `timeout`, not `canceled`.
+  Check dashboards and alerts that use `canceled` (#136).
+- **Status:** the packages are no longer a preview. `Levante.Keyshift.Vault.StrictTls` stays experimental (`LKS9001`) and may change in
+  any version (#142).
+
+### Fixed
+
+- **Vault adapter:** a connection that went silent, for example after a failure of a load balancer, no longer stops all requests to the
+  KMS for many minutes, and one TLS handshake without an answer no longer holds the other operations (#136).
+- **Vault adapter:** a reset connection and a DNS failure are retried like other connection failures (#136).
+- **Vault adapter:** a request to a disposed provider ends with a temporary `ProviderUnavailable`, not with
+  `ObjectDisposedException` (#155).
+- **Format:** a record of a future format version or algorithm is reported as `UnsupportedFormat`, not as damaged (#155).
+
 ### Build
 
-- **Compatibility:** `dotnet pack` compares the packages with `0.1.0-rc.1` (#156).
-
-### Documentation
-
-- **Sample:** `Samples.PackageDemo` installs `0.1.0-rc.1` (#156).
-- **Sample:** [Samples.PackageTrial](samples/Samples.PackageTrial/README.md) installs the published packages and checks them with Vault,
-  OpenBao and PostgreSQL under load: key rotation, a revoked token, a frozen KMS, a move to another KMS. It also runs in CI (#171).
+- **API:** the public API of all packages is recorded in `PublicAPI.Shipped.txt`, and `dotnet pack` compares the packages with
+  `0.1.0-rc.1` (#156, #157).
 
 ## [0.1.0-rc.1] - 2026-12-26
 
