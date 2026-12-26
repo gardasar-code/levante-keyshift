@@ -49,9 +49,9 @@ key versions do not depend on the package version.
    run on `main` before the tag.
 4. After publication a GitHub Release is created: the text comes from the section of the English CHANGELOG; the assets are the
    packages, symbols, SBOM and provenance. A version with a suffix is marked as a pre-release.
-5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` is set to the new version in a
-   separate PR together with its lock file (`dotnet restore samples/Samples.PackageDemo`): CI installs the packages and runs
-   the sample. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
+5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` and
+   `samples/Samples.PackageTrial` is set to the new version in a separate PR together with their lock files (`dotnet restore <project>`):
+   CI installs the packages and runs both samples, the second one with real servers. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
    `CompatibilitySuppressions.xml` files. After the first stable version it also removes `--prerelease` from both landing pages: the website is
    published right after a merge, so earlier the commands would not work yet.
 

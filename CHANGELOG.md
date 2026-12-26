@@ -17,6 +17,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Documentation
 
 - **Sample:** `Samples.PackageDemo` installs `0.1.0-rc.1` (#156).
+- **Sample:** [Samples.PackageTrial](samples/Samples.PackageTrial/README.md) installs the published packages and checks them with Vault,
+  OpenBao and PostgreSQL under load: key rotation, a revoked token, a frozen KMS, a move to another KMS. It also runs in CI (#171).
 
 ## [0.1.0-rc.1] - 2026-12-26
 

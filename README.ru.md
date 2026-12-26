@@ -95,6 +95,9 @@ dotnet run --project samples/Samples.AppHost
 dotnet run --project samples/Samples.PackageDemo
 ```
 
+Испытать опубликованную версию с настоящими серверами до обновления: [приложение с Vault, OpenBao и PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.PackageTrial/README.ru.md).
+Под нагрузкой оно меняет ключ, отзывает токен, замораживает Vault и переносит записи в OpenBao.
+
 Как написать адаптер для другой KMS: [пример с тестами и шагами](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.ru.md).
 
 ## Платформы
