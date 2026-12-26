@@ -1,9 +1,10 @@
+using System.Net.Sockets;
 using Npgsql;
 
 namespace Levante.Keyshift.Samples.WebDemo;
 
 /// <summary>Profiles in PostgreSQL. Sees only envelopes. Each method is one statement, so there are no open transactions.</summary>
-internal sealed class ProfileRepository(NpgsqlDataSource database)
+internal sealed partial class ProfileRepository(NpgsqlDataSource database, ILogger<ProfileRepository> logger)
 {
     /// <summary>Any number that no other user of advisory locks in this database has.</summary>
     private const long MigrationLock = 0x6B65797368696674;
@@ -93,9 +94,23 @@ internal sealed class ProfileRepository(NpgsqlDataSource database)
         }
         finally
         {
-            // The connection goes back to the pool, so the session and its lock would stay.
-            command.CommandText = "SELECT pg_advisory_unlock($1)";
+            await UnlockAsync(command);
+        }
+    }
+
+    /// <summary>The connection goes back to the pool, so without this the session and its lock would stay.</summary>
+    private async Task UnlockAsync(NpgsqlCommand command)
+    {
+        command.CommandText = "SELECT pg_advisory_unlock($1)";
+        command.CommandTimeout = 5;
+        try
+        {
             await command.ExecuteScalarAsync(CancellationToken.None);
+        }
+        catch (Exception error) when (error is NpgsqlException or InvalidOperationException or IOException or SocketException)
+        {
+            // A broken session has already released the lock. The result or the error of the action must not be lost because of it.
+            LogUnlockFailed(logger, error);
         }
     }
 
@@ -129,6 +144,9 @@ internal sealed class ProfileRepository(NpgsqlDataSource database)
 
         return command;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The session with the lock of the migration job was lost.")]
+    private static partial void LogUnlockFailed(ILogger logger, Exception exception);
 }
 
 internal sealed record StoredProfile(Guid Id, Guid TenantId, long Revision, byte[] Envelope);

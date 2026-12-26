@@ -103,7 +103,8 @@ internal sealed partial class ProfileMigrationJob(
             return _options.IdleDelay;
         }
 
-        return previous * 2 <= MaxDelay ? previous * 2 : previous;
+        var longest = _options.IdleDelay > MaxDelay ? _options.IdleDelay : MaxDelay;
+        return previous * 2 < longest ? previous * 2 : longest;
     }
 
     /// <returns><see langword="true"/> if the configuration was reloaded before the delay ended.</returns>

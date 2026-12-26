@@ -16,15 +16,21 @@ public sealed class KmsHealthCheckTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>A full local queue is not a failure, so it also stands here for a successful run.</summary>
     [Theory]
-    [InlineData(KeyshiftErrorCode.KeyUnavailable, HealthStatus.Unhealthy, 5)]
-    [InlineData(KeyshiftErrorCode.Overloaded, HealthStatus.Healthy, 30)]
+    [InlineData(false, HealthStatus.Unhealthy, 5)]
+    [InlineData(true, HealthStatus.Healthy, 30)]
     public async Task Should_Call_Kms_Once_When_Probes_Are_More_Frequent_Than_Cache(
-        KeyshiftErrorCode code, HealthStatus expected, int cacheSeconds)
+        bool isUsable, HealthStatus expected, int cacheSeconds)
     {
         var check = Create();
-        _encryptor.Fail(code);
+        if (isUsable)
+        {
+            _encryptor.Succeed();
+        }
+        else
+        {
+            _encryptor.Fail();
+        }
 
         var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => check.CheckHealthAsync(Context, Ct)));
         _time.Advance(TimeSpan.FromSeconds(cacheSeconds - 1));
@@ -35,6 +41,50 @@ public sealed class KmsHealthCheckTests
         _time.Advance(TimeSpan.FromSeconds(1));
         await check.CheckHealthAsync(Context, Ct);
         Assert.Equal(2, _encryptor.Calls);
+    }
+
+    /// <summary>A peak of load and a KMS that hangs look the same at first: the local queue is full.</summary>
+    [Fact]
+    public async Task Should_Become_Unhealthy_When_Queue_Stays_Full()
+    {
+        var check = Create();
+        _encryptor.Succeed();
+        await check.CheckHealthAsync(Context, Ct);
+        _encryptor.Fail(KeyshiftErrorCode.Overloaded);
+
+        _time.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(Context, Ct)).Status);
+        _time.Advance(TimeSpan.FromSeconds(29));
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(Context, Ct)).Status);
+        Assert.Equal(3, _encryptor.Calls);
+
+        _time.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(HealthStatus.Unhealthy, (await check.CheckHealthAsync(Context, Ct)).Status);
+
+        _encryptor.Succeed();
+        _time.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(Context, Ct)).Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Should_Be_Unhealthy_When_Queue_Is_Full_And_Last_Run_Did_Not_Succeed(bool isAfterFailure)
+    {
+        var check = Create();
+        if (isAfterFailure)
+        {
+            _encryptor.Succeed();
+            await check.CheckHealthAsync(Context, Ct);
+            _time.Advance(TimeSpan.FromSeconds(30));
+            _encryptor.Fail();
+            await check.CheckHealthAsync(Context, Ct);
+            _time.Advance(TimeSpan.FromSeconds(5));
+        }
+
+        _encryptor.Fail(KeyshiftErrorCode.Overloaded);
+
+        Assert.Equal(HealthStatus.Unhealthy, (await check.CheckHealthAsync(Context, Ct)).Status);
     }
 
     [Fact]
@@ -87,14 +137,15 @@ public sealed class KmsHealthCheckTests
             Purposes = { "health.kms" },
             CacheDuration = TimeSpan.FromSeconds(30),
             FailureCacheDuration = TimeSpan.FromSeconds(5),
+            OverloadTolerance = TimeSpan.FromMinutes(1),
             Timeout = TimeSpan.FromSeconds(3),
         }),
         _time);
 
-    /// <summary>Every call waits until the test fails it or the token is canceled.</summary>
+    /// <summary>Every call waits until the test gives an answer or the token is canceled. The answer stays until the next one.</summary>
     private sealed class WaitingEncryptor : IEnvelopeEncryptor
     {
-        private readonly TaskCompletionSource<byte[]> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private TaskCompletionSource<byte[]> _answer = NewAnswer();
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _calls;
 
@@ -102,10 +153,12 @@ public sealed class KmsHealthCheckTests
 
         public Task Started => _started.Task;
 
-        public void Fail(KeyshiftErrorCode code = KeyshiftErrorCode.KeyUnavailable) => _answer.TrySetException(
+        public void Fail(KeyshiftErrorCode code = KeyshiftErrorCode.KeyUnavailable) => Next().SetException(
             code == KeyshiftErrorCode.Overloaded
                 ? new KeyshiftOverloadedException("Test.")
                 : new KeyProviderException(code, "Test."));
+
+        public void Succeed() => Next().SetResult([1]);
 
         public Task<byte[]> EncryptAsync(
             ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default)
@@ -123,8 +176,12 @@ public sealed class KmsHealthCheckTests
 
         public Task<SensitiveBuffer> DecryptAsync(
             ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            Task.FromResult(SensitiveBuffer.CopyFrom(envelope.Span));
 
         public int GetMaxEnvelopeSize(int plaintextLength) => throw new NotSupportedException();
+
+        private static TaskCompletionSource<byte[]> NewAnswer() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private TaskCompletionSource<byte[]> Next() => _answer.Task.IsCompleted ? _answer = NewAnswer() : _answer;
     }
 }

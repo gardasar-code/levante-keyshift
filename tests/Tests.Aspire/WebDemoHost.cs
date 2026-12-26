@@ -149,6 +149,17 @@ internal sealed class WebDemoHost : IAsyncDisposable
         }
     }
 
+    /// <summary>Breaks the session that holds the lock of the migration job, as a firewall or a failover would.</summary>
+    public async Task BreakLockSessionAsync(CancellationToken ct)
+    {
+        await using var command = Database.CreateCommand(
+            """
+            SELECT count(pg_terminate_backend(l.pid, 10000)) FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+            WHERE l.locktype = 'advisory' AND d.datname = current_database()
+            """);
+        Assert.Equal(1L, await command.ExecuteScalarAsync(ct));
+    }
+
     public async Task DeleteAsync(Guid id, CancellationToken ct)
     {
         await using var command = Database.CreateCommand("DELETE FROM profiles WHERE id = $1");

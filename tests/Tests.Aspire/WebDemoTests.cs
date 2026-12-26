@@ -296,6 +296,70 @@ public sealed class WebDemoTests(StandFixture stand)
         Assert.Equal([TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)], time.Delays);
     }
 
+    /// <summary>The pass has read the old policy, so the job must not wait for one more change after it.</summary>
+    [Fact]
+    public async Task Should_Make_Another_Pass_When_Policy_Changes_During_Pass()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await CreateAsync(host.TenantA, Original);
+        host.Migrator.AfterBatch = results =>
+        {
+            host.Migrator.AfterBatch = Task.FromResult;
+            host.SwitchWriteRoute("openbao-b");
+            return Task.FromResult(results);
+        };
+        using var job = host.CreateJob(new ShorteningTimeProvider());
+
+        await job.StartAsync(Ct);
+
+        await host.WaitForLogAsync("Migration pass: 1 records read, 1 moved", 1, Ct);
+        await job.StopAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Should_Wait_Longer_Up_To_Limit_When_Passes_Move_Nothing()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await host.DamageAsync(await CreateAsync(host.TenantA, Original), Ct);
+        await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        var time = new ShorteningTimeProvider();
+        using var job = host.CreateJob(time);
+
+        await job.StartAsync(Ct);
+
+        await host.WaitForLogAsync("Migration pass", 8, Ct);
+        await job.StopAsync(Ct);
+        Assert.Equal([0.5, 1, 2, 4, 8, 15, 15], time.Delays.Take(7).Select(static x => x.TotalMinutes));
+    }
+
+    [Fact]
+    public async Task Should_Keep_Result_Of_Pass_When_Session_With_Lock_Breaks()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        var id = await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        host.Migrator.AfterBatch = async results =>
+        {
+            await host.BreakLockSessionAsync(Ct);
+            return results;
+        };
+
+        Assert.Equal((1, 1, 0, 0, 0), Counters(await host.RunPassAsync(Ct)));
+
+        host.Migrator.AfterBatch = async _ =>
+        {
+            await host.BreakLockSessionAsync(Ct);
+            throw new SocketException((int)SocketError.ConnectionReset);
+        };
+        await Assert.ThrowsAsync<SocketException>(() => host.RunPassAsync(Ct));
+
+        host.Migrator.AfterBatch = Task.FromResult;
+        Assert.True((await host.RunPassAsync(Ct)).IsClean);
+        Assert.Equal(2, host.CountLog("The session with the lock of the migration job was lost."));
+        Assert.Equal(Original, await ReadAsync(host.TenantA, id));
+    }
+
     /// <summary>When PostgreSQL restarts, Npgsql may throw such an error as it is, not as a database exception.</summary>
     [Fact]
     public async Task Should_Go_On_When_Pass_Fails_With_Socket_Error()

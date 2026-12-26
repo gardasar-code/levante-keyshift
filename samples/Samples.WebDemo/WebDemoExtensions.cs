@@ -23,6 +23,8 @@ internal static class WebDemoExtensions
 
         var connectionString = builder.Configuration.GetConnectionString("profiles")
             ?? throw new InvalidOperationException("The connection string 'profiles' is not set.");
+        // The connection with the lock of the migration job is idle during a pass. Without this a firewall may drop it.
+        connectionString = new NpgsqlConnectionStringBuilder(connectionString) { KeepAlive = 30 }.ConnectionString;
         builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         builder.Services.AddSingleton<ProfileRepository>();
         builder.Services.AddSingleton<ProfileService>();
@@ -95,8 +97,9 @@ internal static class WebDemoExtensions
             .BindConfiguration("KmsHealth")
             .Validate(
                 static x => x.Purposes.Count > 0 && x.CacheDuration >= TimeSpan.Zero
-                    && x.FailureCacheDuration >= TimeSpan.Zero && x.Timeout > TimeSpan.Zero,
-                "KmsHealth: Purposes must not be empty, the cache durations must not be negative, Timeout must be positive.")
+                    && x.FailureCacheDuration >= TimeSpan.Zero && x.OverloadTolerance >= TimeSpan.Zero
+                    && x.Timeout > TimeSpan.Zero,
+                "KmsHealth: Purposes must not be empty, the durations must not be negative, Timeout must be positive.")
             .ValidateOnStart();
 
         // A singleton: the cached result must survive from one probe to the next.

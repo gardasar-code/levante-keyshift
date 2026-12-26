@@ -61,8 +61,9 @@ One run makes two KMS calls: `encrypt` and `decrypt`. If they fail temporarily, 
 > counted three times and take the instance out. With 5 seconds every probe after a failure makes a new run, so three failures are
 > three real ones.
 
-A full queue of the adapter (`Overloaded`) does not make the instance unready. The KMS was not asked, and if the busiest instance
-left, the others would get its load too. The metric `keyshift.vault.overloads` shows such an overload. When the queue is only long, the
+A full queue of the adapter (`Overloaded`) does not make the instance unready at once: the KMS was not asked, and if the busiest
+instance left after a short peak, the others would get its load too. But a KMS that hangs also fills the queue. So the check
+believes the last success only for `OverloadTolerance`, 1 minute in the sample; then the instance becomes unready. The metric `keyshift.vault.overloads` shows such an overload. When the queue is only long, the
 run may still exceed `Timeout` and fail.
 
 ## Routes that are only read
@@ -94,6 +95,6 @@ The check does not replace the metrics: it sees one key and no real records. See
 
 - With real servers: the check becomes unhealthy when the token loses `decrypt` on Vault 2.2.2 or OpenBao 2.7.4, and healthy again when it
   gets it back (Vault only). It becomes unhealthy when the connection is refused. Liveness does not change.
-- With a fake encryptor: a KMS that accepts the request and never answers, sharing one run, both cache times, `Overloaded` and
-  `Degraded`.
+- With a fake encryptor: a KMS that accepts the request and never answers, sharing one run, both cache times, a short and a long
+  `Overloaded`, and `Degraded`.
 - The probes of Kubernetes were not tested.
