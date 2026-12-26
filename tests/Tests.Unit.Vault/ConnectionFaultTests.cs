@@ -140,6 +140,26 @@ public sealed class ConnectionFaultTests : IDisposable
         await running;
     }
 
+    [Fact]
+    public async Task Should_End_With_Temporary_Failure_When_Provider_Is_Disposed_Before_Retry()
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, static x => x.RetryBaseDelay = TimeSpan.Zero);
+        fixture.Server.Override = context =>
+        {
+            ((IDisposable)fixture.Provider).Dispose();
+            ((IDisposable)fixture.Provider).Dispose();
+            context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
+            return Task.FromResult(true);
+        };
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => WrapAsync(fixture));
+
+        Assert.Equal(KeyshiftErrorCode.ProviderUnavailable, error.Code);
+        Assert.True(error.IsTransient);
+        Assert.IsType<ObjectDisposedException>(error.InnerException);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => WrapAsync(fixture));
+    }
+
     private async Task<Stand> StartAsync(TimeSpan timeout, ConnectionFault firstFault = ConnectionFault.None)
     {
         using var authority = new TestAuthority();

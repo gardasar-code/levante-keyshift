@@ -28,6 +28,8 @@ public sealed class VaultTransitOptionsValidatorTests
         { "LKS5419", static x => (x.ClientCertificateFile, x.AllowInsecureHttp) = ("/nonexistent/tls.crt", true) },
         { "LKS5407", static x => x.OperationTimeout = TimeSpan.Zero },
         { "LKS5407", static x => x.RetryBaseDelay = TimeSpan.FromSeconds(-1) },
+        { "LKS5407", static x => x.TokenRefreshInterval = TimeSpan.FromSeconds(-1) },
+        { "LKS5407", static x => x.TokenRefreshInterval = TimeSpan.FromHours(1) + TimeSpan.FromTicks(1) },
         { "LKS5408", static x => x.MaxConcurrency = 0 },
         { "LKS5408", static x => x.MaxRetries = 11 },
         { "LKS5409", static x => x.Keys.Clear() },

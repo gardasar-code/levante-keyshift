@@ -26,6 +26,7 @@ internal sealed class TransitTransport : IDisposable
     private readonly ITlsConnector? _connector;
     private Connections _current;
     private long _checkedAt;
+    private bool _isDisposed;
 
     public TransitTransport(
         VaultTransitOptions options, VaultTelemetry telemetry, TimeProvider timeProvider, ITlsConnector? connector)
@@ -43,16 +44,22 @@ internal sealed class TransitTransport : IDisposable
     {
         lock (_gate)
         {
-            _current.Dispose();
+            if (!_isDisposed)
+            {
+                _isDisposed = true;
+                _current.Dispose();
+            }
         }
     }
 
     /// <summary>Returns the current connections. The caller disposes the result after reading the response.</summary>
     /// <remarks>Replaced connections are closed only after the requests that use them have finished.</remarks>
+    /// <exception cref="ObjectDisposedException">The provider is disposed.</exception>
     public Connections Acquire()
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
             if (_options.ClientCertificateFile is not null
                 && _timeProvider.GetElapsedTime(_checkedAt) >= _options.TokenRefreshInterval)
             {

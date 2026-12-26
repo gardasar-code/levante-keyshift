@@ -6,7 +6,8 @@
 
 Applied without a restart. An error at startup stops the host; an error on reload keeps the previous policy.
 An unknown name, an empty value, `null` or a value in place of a section is also an error (`LKS5217`): a mistake in `Tenants` must not
-open a policy to every tenant. If `Tenants` is present, it must have `Mode`. Do not put settings of your own into this section.
+open a policy to every tenant. If `Tenants` is present, it must have `Mode`. **A policy without `Tenants` admits every
+tenant.** Do not put settings of your own into this section.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -43,7 +44,7 @@ files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloa
 | `Mount` | `transit` | Letters, digits, `_` and `-`; parts are separated by `/` | Mount path |
 | `Namespace` | none | The same as `Mount` | `X-Vault-Namespace` header |
 | `TokenFile` | — | Not empty | File containing the token |
-| `TokenRefreshInterval` | 10 s | From 0 | How often the token and client certificate files are checked. After a 403 the token is read immediately |
+| `TokenRefreshInterval` | 10 s | 0–1 h | How often the token and client certificate files are checked. After a 403 the token is read immediately |
 | `CaCertificateFile` | none | A PEM file with at least one certificate | PEM root certificates instead of the system ones |
 | `CertificateRevocationMode` | `Online` | `Online`, `Offline`, `NoCheck` | Server certificate revocation check. An unknown status refuses the connection. `NoCheck` is for a CA without CRL and OCSP |
 | `ClientCertificateFile` | none | Only together with the key, only with HTTPS | PEM certificate presented to the server (mTLS), with its intermediates |
