@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Changed
+
+- **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
+
 ## [0.1.0] - 2026-12-26
 
 The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.

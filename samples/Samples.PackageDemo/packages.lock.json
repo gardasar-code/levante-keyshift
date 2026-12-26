@@ -4,11 +4,11 @@
     "net10.0": {
       "Levante.Keyshift": {
         "type": "Direct",
-        "requested": "[0.1.0-rc.1, )",
-        "resolved": "0.1.0-rc.1",
-        "contentHash": "fn1eRE7R6MtR6tVPDTAKaAds79Bsuv43yjmzzXXxwQv3nMkA/U8Ztp8nUoxakoz8kmCII6NmHVA7CqLLGwn4sg==",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "1tOcWtOWGBPCUfyQvZNEMEgbDPTirJResRkQcNGvayWCay4zyKCBegs8mWnBUksN1jDyJcfOCI6t+rkTBQJb7w==",
         "dependencies": {
-          "Levante.Keyshift.Abstractions": "[0.1.0-rc.1]",
+          "Levante.Keyshift.Abstractions": "[0.1.0]",
           "Microsoft.Extensions.Configuration.Binder": "10.0.16",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
@@ -17,20 +17,20 @@
       },
       "Levante.Keyshift.Testing": {
         "type": "Direct",
-        "requested": "[0.1.0-rc.1, )",
-        "resolved": "0.1.0-rc.1",
-        "contentHash": "eM1fjvzAqzmioMJ4f1RxbeWybIjCoURcdF1R/qEEz1ourdIxMNOLk7TM82HasPCYkAMhRVy86NFN67RWXqah1A==",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "vBlRnuIjK2EEzXsqvdHkpYmKXEPCqK2cg6EbQy3HFQVQRS9P+D4onm1CIhlr9evpg74Gi8dWmxR0ADG9//CKnA==",
         "dependencies": {
-          "Levante.Keyshift.Abstractions": "[0.1.0-rc.1]"
+          "Levante.Keyshift.Abstractions": "[0.1.0]"
         }
       },
       "Levante.Keyshift.Vault": {
         "type": "Direct",
-        "requested": "[0.1.0-rc.1, )",
-        "resolved": "0.1.0-rc.1",
-        "contentHash": "JTKcpjAP3u4YRv2xZdoBQikdL5A5WsXh1628EHX2+ebOAHKA4ch8p//hRnbdMWxI3LAK9pg2fUdxg0P+2FI7vQ==",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "OAleUMZjSxNwZzFZxy3x42FvTXOTt71bV3aMu1/m96re1Lng2TV8Ye+jbf43RKlUScunHM9gOdTvPcB8YWmLoA==",
         "dependencies": {
-          "Levante.Keyshift.Abstractions": "0.1.0-rc.1",
+          "Levante.Keyshift.Abstractions": "0.1.0",
           "Microsoft.Extensions.Configuration.Binder": "10.0.16",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
           "Microsoft.Extensions.Options": "10.0.16"
@@ -68,8 +68,8 @@
       },
       "Levante.Keyshift.Abstractions": {
         "type": "Transitive",
-        "resolved": "0.1.0-rc.1",
-        "contentHash": "49p1+OucVANVN+rWSt6i16oJtqkzSNc8RUdzkDjtrlPyg8FiXVW8HoGcnSdOtQCd0Fy1ltxQlNtfZvCiQ33Blw=="
+        "resolved": "0.1.0",
+        "contentHash": "ul1auag9YUGVrPtl83MOl3ndlgcvxg3czxuGHRGXShWWNxswsjLFoLcKHQcVNC9fHmB8qzi9056cPW5H+MDcMg=="
       },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
