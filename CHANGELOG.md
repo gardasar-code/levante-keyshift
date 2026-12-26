@@ -10,6 +10,14 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Build
+
+- **Compatibility:** `dotnet pack` compares the packages with `0.1.0-rc.1` (#156).
+
+### Documentation
+
+- **Sample:** `Samples.PackageDemo` installs `0.1.0-rc.1` (#156).
+
 ## [0.1.0-rc.1] - 2026-12-26
 
 ### Added

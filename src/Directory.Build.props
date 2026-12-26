@@ -31,7 +31,7 @@
   -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>0.1.0-preview.5</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.1.0-rc.1</PackageValidationBaselineVersion>
     <ApiCompatEnableRuleAttributesMustMatch>false</ApiCompatEnableRuleAttributesMustMatch>
   </PropertyGroup>
 
