@@ -48,6 +48,8 @@
           name: "ADR-019. Second data cipher"
         - href: ../../docs/architecture/decisions/adr-020-archive-for-recipient.md
           name: "ADR-020. Archives for a recipient without access to the KMS"
+        - href: ../../docs/architecture/decisions/adr-021-compatibility.md
+          name: "ADR-021. Compatibility from the first stable version"
 - name: Reference
   expanded: true
   items:
@@ -59,11 +61,15 @@
       href: ../../docs/reference/telemetry.md
     - name: Format
       href: ../../docs/reference/format.md
+    - name: Compatibility
+      href: ../../docs/reference/compatibility.md
 - name: Operations
   expanded: true
   items:
     - name: Vault setup
       href: ../../docs/operations/vault.md
+    - name: Choosing the context
+      href: ../../docs/operations/context.md
     - name: Encrypting existing data
       href: ../../docs/operations/plaintext.md
     - name: Migration
