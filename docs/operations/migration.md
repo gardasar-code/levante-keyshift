@@ -123,6 +123,8 @@ for (var i = 0; i < results.Count; i++)
 - A batch takes longer than one record, so conflicts with other writes are more likely.
 - Key rotation within one KMS gains nothing from batches: rewrapping is done one record at a time.
 
+A complete job with conflicts, damaged records and pauses is in the [web sample](../../samples/Samples.WebDemo/README.md).
+
 | Result | What changed |
 |---|---|
 | `Unchanged` | Nothing; no need to save |
