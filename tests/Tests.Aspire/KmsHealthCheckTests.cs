@@ -125,6 +125,10 @@ public sealed class KmsHealthCheckTests
         Assert.Equal(HealthStatus.Degraded, result.Status);
     }
 
+    [Fact]
+    public void Should_Refuse_To_Work_When_There_Is_Nothing_To_Check() => Assert.Throws<InvalidOperationException>(
+        () => new KmsHealthCheck(_encryptor, Options.Create(new KmsHealthOptions()), _time));
+
     private static HealthCheckContext CreateContext(HealthStatus failureStatus) => new()
     {
         Registration = new HealthCheckRegistration("kms", static _ => throw new NotSupportedException(), failureStatus, tags: null),

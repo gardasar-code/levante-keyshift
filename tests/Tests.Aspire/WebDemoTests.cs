@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text.Json.Nodes;
 using Levante.Keyshift.Samples.WebDemo;
 using Microsoft.AspNetCore.Builder;
+using Npgsql;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
@@ -331,6 +332,51 @@ public sealed class WebDemoTests(StandFixture stand)
         await host.WaitForLogAsync("Migration pass", 8, Ct);
         await job.StopAsync(Ct);
         Assert.Equal([0.5, 1, 2, 4, 8, 15, 15], time.Delays.Take(7).Select(static x => x.TotalMinutes));
+    }
+
+    /// <summary>The other instance waits for the lock during the second pass, so it gets the lock right after it.</summary>
+    [Fact]
+    public async Task Should_Not_Shorten_Pause_When_Another_Instance_Has_The_Lock()
+    {
+        await using var host = await WebDemoHost.StartAsync(stand, Ct);
+        await host.DamageAsync(await CreateAsync(host.TenantA, Original), Ct);
+        await CreateAsync(host.TenantA, Original);
+        host.SwitchWriteRoute("openbao-b");
+        await using var other = await host.Database.OpenConnectionAsync(Ct);
+        Task? locked = null;
+        host.Migrator.AfterBatch = results =>
+        {
+            if (host.Migrator.Batches.Count == 2)
+            {
+                locked = ExecuteAsync("SELECT pg_advisory_lock($1)");
+            }
+
+            return Task.FromResult(results);
+        };
+        var time = new ShorteningTimeProvider();
+        using var job = host.CreateJob(time);
+
+        await job.StartAsync(Ct);
+        await host.WaitForLogAsync("Migration pass", 2, Ct);
+        await locked!;
+        while (time.Delays.Count < 3)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+        }
+
+        await ExecuteAsync("SELECT pg_advisory_unlock($1)");
+        await host.WaitForLogAsync("Migration pass", 4, Ct);
+        await job.StopAsync(Ct);
+        var minutes = time.Delays.Select(static x => x.TotalMinutes).ToList();
+        Assert.Equal([0.5, 1, 0.5], minutes.Take(3));
+        Assert.Equal([1, 2], minutes.Where(static x => x > 0.5).Take(2));
+
+        async Task ExecuteAsync(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, other);
+            command.Parameters.Add(new() { Value = ProfileRepository.MigrationLock });
+            await command.ExecuteNonQueryAsync(Ct);
+        }
     }
 
     [Fact]
