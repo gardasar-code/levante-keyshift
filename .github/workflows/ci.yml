@@ -166,6 +166,8 @@ jobs:
       # The runner has OpenSSL 3.0, where the fast tests skip this check.
       - name: TLS key exchange group
         run: tests/Tests.Unit.Vault/tls-groups.sh
+      - name: Native AOT
+        run: tests/Tests.Aot/native-aot.sh
 
   secrets:
     name: Secret scan
