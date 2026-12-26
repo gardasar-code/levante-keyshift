@@ -12,6 +12,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Added
 
+- **Compatibility:** every later version reads records of Wire v1, including the ones written by previews. What may change in the
+  packages is described in [compatibility](docs/reference/compatibility.md) (#139).
+- **Format:** `EnvelopeFormat.ReadUnverifiedRoute` returns the provider, key and algorithm of a record without the KMS, for example to
+  count the records left on an old route (#140).
+- **Tests of applications:** `SensitiveBuffer.CopyFrom` and public constructors of `DecryptBatchResult` and `DecryptItemResult` let a
+  test double of `IEnvelopeEncryptor` return data (#140).
 - **Adapter contract:** a new overload of `KeyWrappingProviderContract.VerifyRewrapAsync` takes a function that rotates the key and
   checks that the new wrapped key still holds the same data key. `VerifyAllAsync` does not include this check (#136).
 - **Telemetry:** `keyshift.vault.request.duration` has the `status` value `timeout`: the operation deadline has passed. It used to be
@@ -19,6 +25,13 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Changed
 
+- **Breaking: settings.** An unknown name in the `Keyshift` section or in the section of the Vault adapter is an error: at startup the
+  host does not start, on reload the previous policy stays (`LKS5217`). A misspelled `Tenants` used to open the policy to every tenant.
+  Check these sections for names of your own before the update (#158).
+- **Breaking: batches.** `DecryptBatchItem` is now `DecryptItemResult`, `MigrateBatchItem` is `MigrateItemResult` (#140).
+- **Breaking: adapters.** `IBatchKeyWrappingProvider.UnwrapBatchAsync` returns `UnwrapBatchResult` for each item instead of
+  `KeyshiftException?`: return `new UnwrapBatchResult(error)` for a rejected item and `default` for an unwrapped one (#140).
+- **Breaking: test KMS.** `KeyWrapPaddedProvider` is no longer public. Use `InMemoryKeyWrappingProvider` (#140).
 - **Packages:** `Levante.Keyshift` and `Levante.Keyshift.Testing` require the exact version of `Levante.Keyshift.Abstractions` they
   were built with. Update all `Levante.Keyshift*` packages together: NuGet reports mixed versions as `NU1107` or `NU1608` (#136).
 - **Vault adapter:** the host does not start with `LKS5406` if `CaCertificateFile` has no readable certificate. Such a file used to
