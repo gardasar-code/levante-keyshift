@@ -78,6 +78,8 @@ dotnet run --project samples/Samples.AppHost
 dotnet run --project samples/Samples.PackageDemo
 ```
 
+Как написать адаптер для другой KMS: [пример с тестами и шагами](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.ru.md).
+
 ## Платформы
 
 Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для

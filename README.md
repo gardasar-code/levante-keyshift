@@ -78,6 +78,8 @@ Without Docker: a demo on the packages from nuget.org with in-memory KMSs instea
 dotnet run --project samples/Samples.PackageDemo
 ```
 
+Writing an adapter for another KMS: [a sample with tests and steps](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.md).
+
 ## Platforms
 
 The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` dependencies follow the platform: 10.0.x
