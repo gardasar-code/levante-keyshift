@@ -68,6 +68,8 @@
   items:
     - name: Vault setup
       href: ../../docs/operations/vault.md
+    - name: Kubernetes with Vault Agent
+      href: ../../docs/operations/kubernetes.md
     - name: Choosing the context
       href: ../../docs/operations/context.md
     - name: Encrypting existing data

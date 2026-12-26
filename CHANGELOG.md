@@ -101,6 +101,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Website:** secondary text and code in the documentation have enough contrast in both themes (#136).
 - **Operations:** a recipe for a [health check of the KMS](docs/operations/health.md): readiness, load on the KMS, caching, read-only
   routes, an outage of the KMS (#147).
+- **Kubernetes:** a [guide](docs/operations/kubernetes.md) and a tried example with Vault Agent as a sidecar: Kubernetes
+  authentication, the token in a volume in memory, file permissions, the CA certificate and recovery after failures (#145).
 
 ## [0.1.0-preview.5] - 2026-12-24
 
