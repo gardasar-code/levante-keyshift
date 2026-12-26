@@ -47,14 +47,23 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = static
 
 One run makes two KMS calls: `encrypt` and `decrypt`. If they fail temporarily, the SDK also repeats them, up to `MaxRetries` times each.
 
-- **The result is reused for `CacheDuration`**, 30 seconds in the sample, a failure as well. All probes share one run, and a probe
-  that disconnects does not start another one. So the endpoint cannot be used to load the KMS. An instance makes at most two runs per
-  minute with this value; multiply by the number of instances.
-- A longer time means fewer calls, but a failure and a recovery are noticed later: by up to `CacheDuration` plus the period
-  of the probe.
+- **All probes share one run and its result.** A probe that disconnects does not start another run. So the endpoint cannot be used to
+  load the KMS.
+- **`CacheDuration`**, 30 seconds in the sample, is how long a success is reused. An instance makes at most two successful runs per
+  minute; multiply by the number of instances. A longer time means fewer calls, but a failure is noticed later: by up to
+  `CacheDuration` plus the period of the probe.
+- **`FailureCacheDuration`**, 5 seconds in the sample, is how long a failure is reused.
 - **`Timeout`** limits one run, 3 seconds in the sample. The timeout of the probe must be longer. In Kubernetes `timeoutSeconds`
   is 1 by default, so set it.
-- The check waits in the same queue as the data. When the queue of the adapter is full, the check fails with `Overloaded` too.
+
+> **`FailureCacheDuration` must be shorter than the period of the probe.** A probe gives up after several failures in a row, by
+> default three with a period of 10 seconds in Kubernetes. If a failure were reused for 30 seconds, a single short one would be
+> counted three times and take the instance out. With 5 seconds every probe after a failure makes a new run, so three failures are
+> three real ones.
+
+A full queue of the adapter (`Overloaded`) does not make the instance unready. The KMS was not asked, and if the busiest instance
+left, the others would get its load too. The metric `keyshift.vault.overloads` shows such an overload. When the queue is only long, the
+run may still exceed `Timeout` and fail.
 
 ## Routes that are only read
 
@@ -83,6 +92,8 @@ The check does not replace the metrics: it sees one key and no real records. See
 
 ## What was tested
 
-On Vault 2.2.2 and OpenBao 2.7.4: the check becomes unhealthy when the token loses `decrypt` and healthy again when it gets it back,
-liveness does not change; it becomes unhealthy when a KMS does not answer. Sharing one run, the time limit and `Degraded` as the result of the
-check were tested with a fake encryptor. The probes of Kubernetes were not tested.
+- With real servers: the check becomes unhealthy when the token loses `decrypt` on Vault 2.2.2 or OpenBao 2.7.4, and healthy again when it
+  gets it back (Vault only). It becomes unhealthy when the connection is refused. Liveness does not change.
+- With a fake encryptor: a KMS that accepts the request and never answers, sharing one run, both cache times, `Overloaded` and
+  `Degraded`.
+- The probes of Kubernetes were not tested.
