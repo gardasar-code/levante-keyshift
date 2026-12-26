@@ -4,6 +4,7 @@
     "projects": [
       "tests/Tests.Allocations/Tests.Allocations.csproj",
       "tests/Tests.Contract/Tests.Contract.csproj",
+      "tests/Tests.Samples/Tests.Samples.csproj",
       "tests/Tests.Unit.Abstractions/Tests.Unit.Abstractions.csproj",
       "tests/Tests.Unit.Core/Tests.Unit.Core.csproj",
       "tests/Tests.Unit.StrictTls/Tests.Unit.StrictTls.csproj",
