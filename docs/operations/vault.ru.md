@@ -2,7 +2,7 @@
 
 # Настройка Vault и OpenBao
 
-Проверено на HashiCorp Vault 2.2.2 и OpenBao 2.7.4.
+Проверено на HashiCorp Vault 2.2.3 и OpenBao 2.7.4.
 
 ## Ключ
 
@@ -215,7 +215,7 @@ services.AddKeyshiftVaultTransit("vault-a", options => { /* как обычно 
 | macOS 15, x64 (CI) | То же, что на arm64; интернациональное имя проверено только на .NET 11 |
 | Другие системы | **Не проверено** |
 
-HashiCorp Vault 2.2.2 и OpenBao 2.7.4 принимают такое соединение, в том числе с клиентским сертификатом.
+HashiCorp Vault 2.2.3 и OpenBao 2.7.4 принимают такое соединение, в том числе с клиентским сертификатом.
 
 Метрика `keyshift.vault.tls.info` показывает режим и согласованную группу ([Телеметрия](../reference/telemetry.ru.md)).
 

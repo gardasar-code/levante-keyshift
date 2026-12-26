@@ -14,9 +14,9 @@ var runtimeDirectory = Path.GetFullPath(
     builder.Configuration["Stand:RuntimeDirectory"] ?? Path.Combine(builder.AppHostDirectory, ".run"));
 var tls = StandTls.Create(runtimeDirectory);
 
-var vault = builder.AddTransitServer("vault", "hashicorp/vault", "2.2.2", "VAULT", runtimeDirectory, tls);
+var vault = builder.AddTransitServer("vault", "hashicorp/vault", "2.2.3", "VAULT", runtimeDirectory, tls);
 var openBao = builder.AddTransitServer("openbao", "openbao/openbao", "2.7.4", "BAO", runtimeDirectory, tls);
-builder.AddTransitAgent(vault, "hashicorp/vault", "2.2.2", runtimeDirectory, tls);
+builder.AddTransitAgent(vault, "hashicorp/vault", "2.2.3", runtimeDirectory, tls);
 builder.AddTransitAgent(openBao, "openbao/openbao", "2.7.4", runtimeDirectory, tls);
 
 builder.AddDotnetProject("demo", "../Samples.ConsoleDemo/Samples.ConsoleDemo.csproj")

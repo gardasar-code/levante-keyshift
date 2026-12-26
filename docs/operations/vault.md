@@ -2,7 +2,7 @@
 
 # Vault and OpenBao setup
 
-Tested with HashiCorp Vault 2.2.2 and OpenBao 2.7.4.
+Tested with HashiCorp Vault 2.2.3 and OpenBao 2.7.4.
 
 ## Key
 
@@ -216,7 +216,7 @@ Where it is checked, on 24 December 2026, with .NET 10.0.16 and 11.0.1:
 | macOS 15, x64 (CI) | The same as on arm64; an internationalised name is checked on .NET 11 only |
 | Other systems | **Not verified** |
 
-HashiCorp Vault 2.2.2 and OpenBao 2.7.4 accept the connection, also with a client certificate.
+HashiCorp Vault 2.2.3 and OpenBao 2.7.4 accept the connection, also with a client certificate.
 
 The metric `keyshift.vault.tls.info` shows the mode and the negotiated group ([Telemetry](../reference/telemetry.md)).
 
