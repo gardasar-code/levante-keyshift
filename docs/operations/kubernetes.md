@@ -49,7 +49,7 @@ Agent starts before the application and stops after it. The application starts o
 ```yaml
 initContainers:
   - name: vault-agent
-    image: hashicorp/vault:2.2.2
+    image: hashicorp/vault:2.2.3
     restartPolicy: Always
     command: ["vault", "agent", "-config=/etc/vault-agent/agent.hcl"]
     startupProbe:
@@ -153,7 +153,7 @@ The script adds `NoCheck`: its test CA publishes neither CRL nor OCSP.
 |---|---|
 | kind | 0.33.0 |
 | Kubernetes | 1.37.0, arm64 |
-| HashiCorp Vault, server and Agent | 2.2.2 |
+| HashiCorp Vault, server and Agent | 2.2.3 |
 | OpenBao, server and Agent | 2.7.4 |
 | .NET in the image of the application | 10.0.16 |
 
@@ -166,7 +166,7 @@ Checked on 26 December 2026 with both servers:
 - A login with another audience, namespace or service account is refused. The application in a pod with another service account does
   not start.
 
-By hand, with both servers: `group` in the sink, a missing policy, a wrong key name, an early revocation, a role deleted for 4 minutes
+By hand, with Vault 2.2.2 and OpenBao 2.7.4: `group` in the sink, a missing policy, a wrong key name, an early revocation, a role deleted for 4 minutes
 while the pod runs, Agent and a revoked certificate. With Vault only:
 
 - The other rows of the table of failures.

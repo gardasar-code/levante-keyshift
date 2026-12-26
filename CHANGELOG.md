@@ -108,6 +108,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   routes, an outage of the KMS (#147).
 - **Kubernetes:** a [guide](docs/operations/kubernetes.md) and a tried example with Vault Agent as a sidecar: Kubernetes
   authentication, the token in a volume in memory, file permissions, the CA certificate and recovery after failures (#145).
+- **Vault:** tested with HashiCorp Vault 2.2.3 (#156).
 
 ## [0.1.0-preview.5] - 2026-12-24
 

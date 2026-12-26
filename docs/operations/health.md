@@ -110,7 +110,7 @@ The check does not replace the metrics: it sees one key and no real records. See
 
 ## What was tested
 
-- With real servers: the check becomes unhealthy when the token loses `decrypt` on Vault 2.2.2 or OpenBao 2.7.4, and healthy again when it
+- With real servers: the check becomes unhealthy when the token loses `decrypt` on Vault 2.2.3 or OpenBao 2.7.4, and healthy again when it
   gets it back (Vault only). It becomes unhealthy when the connection is refused. Liveness does not change.
 - With a fake encryptor: a KMS that accepts the request and never answers, sharing one run, both cache times, a short and a long
   `Overloaded`, and `Degraded`.

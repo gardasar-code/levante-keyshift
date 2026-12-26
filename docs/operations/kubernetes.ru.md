@@ -49,7 +49,7 @@ Agent — это sidecar: init-контейнер с `restartPolicy: Always`. Т
 ```yaml
 initContainers:
   - name: vault-agent
-    image: hashicorp/vault:2.2.2
+    image: hashicorp/vault:2.2.3
     restartPolicy: Always
     command: ["vault", "agent", "-config=/etc/vault-agent/agent.hcl"]
     startupProbe:
@@ -153,7 +153,7 @@ kubectl -n keyshift-demo logs deployment/keyshift-demo -c vault-agent
 |---|---|
 | kind | 0.33.0 |
 | Kubernetes | 1.37.0, arm64 |
-| HashiCorp Vault, сервер и Agent | 2.2.2 |
+| HashiCorp Vault, сервер и Agent | 2.2.3 |
 | OpenBao, сервер и Agent | 2.7.4 |
 | .NET в образе приложения | 10.0.16 |
 
@@ -167,7 +167,7 @@ kubectl -n keyshift-demo logs deployment/keyshift-demo -c vault-agent
 - Вход с другой аудиторией, другим пространством имён или другим сервисным аккаунтом отклоняется. Приложение в поде с другим
   сервисным аккаунтом не запускается.
 
-Вручную, с обоими серверами: `group` в sink, отсутствие политики, неверное имя ключа, досрочный отзыв, удаление роли на 4 минуты при
+Вручную, с Vault 2.2.2 и OpenBao 2.7.4: `group` в sink, отсутствие политики, неверное имя ключа, досрочный отзыв, удаление роли на 4 минуты при
 работающем поде, Agent и отозванный сертификат. Только с Vault:
 
 - Остальные строки таблицы ошибок.

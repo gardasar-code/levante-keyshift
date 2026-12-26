@@ -3,7 +3,7 @@
 # Acceptance
 
 CI runs these suites for every change of the code, and a release repeats all of them except the mutations. The servers are HashiCorp
-Vault 2.2.2 and OpenBao 2.7.4 in containers.
+Vault 2.2.3 and OpenBao 2.7.4 in containers.
 
 | Suite | Command | Docker | Passes when |
 |---|---|---|---|

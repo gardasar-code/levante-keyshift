@@ -144,10 +144,10 @@ public sealed class StandFixture : IAsyncLifetime
     private void AddTestResources(IDistributedApplicationTestingBuilder builder)
     {
         var tls = StandTls.Create(SourceDirectory);
-        builder.AddTransitServer(GetSourceName("vault"), "hashicorp/vault", "2.2.2", "VAULT", SourceDirectory, tls);
+        builder.AddTransitServer(GetSourceName("vault"), "hashicorp/vault", "2.2.3", "VAULT", SourceDirectory, tls);
         builder.AddTransitServer(GetSourceName("openbao"), "openbao/openbao", "2.7.4", "BAO", SourceDirectory, tls);
         AddAuditDirectory(builder.AddTransitServer(
-            GetAuditedName("vault"), "hashicorp/vault", "2.2.2", "VAULT", SourceDirectory, tls));
+            GetAuditedName("vault"), "hashicorp/vault", "2.2.3", "VAULT", SourceDirectory, tls));
 
         // OpenBao does not enable audit through the API, only in its configuration.
         AddAuditDirectory(builder.AddTransitServer(

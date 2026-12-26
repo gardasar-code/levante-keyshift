@@ -19,7 +19,7 @@ body:
     attributes:
       label: Environment
       description: .NET, OS, KMS and its version.
-      placeholder: .NET 10.0.16, Ubuntu 24.04, HashiCorp Vault 2.2.2
+      placeholder: .NET 10.0.16, Ubuntu 24.04, HashiCorp Vault 2.2.3
     validations:
       required: true
   - type: textarea
