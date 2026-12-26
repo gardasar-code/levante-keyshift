@@ -52,15 +52,6 @@ internal sealed class TransitTransport : IDisposable
         }
     }
 
-    /// <exception cref="ObjectDisposedException">The provider is disposed.</exception>
-    public void ThrowIfDisposed()
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
-        }
-    }
-
     /// <summary>Returns the current connections. The caller disposes the result after reading the response.</summary>
     /// <remarks>Replaced connections are closed only after the requests that use them have finished.</remarks>
     /// <exception cref="ObjectDisposedException">The provider is disposed.</exception>

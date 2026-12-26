@@ -60,7 +60,6 @@ internal sealed class TransitClient : IDisposable
         string operation, string keyName, SensitiveBytes request, int? batchSize, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _transport.ThrowIfDisposed();
         var startedAt = _timeProvider.GetTimestamp();
         using var deadline = new CancellationTokenSource(_options.OperationTimeout, _timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
@@ -199,7 +198,7 @@ internal sealed class TransitClient : IDisposable
         }
     }
 
-    /// <summary>An operation that waited for its turn or for a retry ends with a temporary failure: another instance or a restart can repeat it.</summary>
+    /// <summary>A disposed provider is a temporary failure, not a damaged record: another instance or a restart can repeat the operation.</summary>
     private TransitTransport.Connections Acquire()
     {
         try
@@ -209,7 +208,7 @@ internal sealed class TransitClient : IDisposable
         catch (ObjectDisposedException exception)
         {
             throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderUnavailable, "the provider was disposed during the operation.", isTransient: true, exception);
+                KeyshiftErrorCode.ProviderUnavailable, "the provider is disposed.", isTransient: true, exception);
         }
     }
 
