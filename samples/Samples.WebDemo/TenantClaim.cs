@@ -10,8 +10,9 @@ internal static class TenantClaim
 {
     public const string Name = "tenant_id";
 
+    /// <summary>Exactly one claim is required: with several of them it is unclear which one the issuer meant.</summary>
     public static Guid? Find(ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirstValue(Name), out var id) && id != Guid.Empty ? id : null;
+        user.FindAll(Name).ToArray() is [var claim] && Guid.TryParse(claim.Value, out var id) && id != Guid.Empty ? id : null;
 
     /// <summary>Tenant of an authorized request: the authorization policy has already checked the claim.</summary>
     public static Guid GetTenantId(this ClaimsPrincipal user) =>

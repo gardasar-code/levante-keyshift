@@ -5,6 +5,9 @@ namespace Levante.Keyshift.Samples.WebDemo;
 /// <summary>Profiles in PostgreSQL. Sees only envelopes. Each method is one statement, so there are no open transactions.</summary>
 internal sealed class ProfileRepository(NpgsqlDataSource database)
 {
+    /// <summary>Any number that no other user of advisory locks in this database has.</summary>
+    private const long MigrationLock = 0x6B65797368696674;
+
     public Task CreateTableAsync(CancellationToken cancellationToken) => ExecuteAsync(
         """
         CREATE TABLE IF NOT EXISTS profiles (
@@ -22,6 +25,13 @@ internal sealed class ProfileRepository(NpgsqlDataSource database)
         await using var command = CreateCommand(
             "SELECT email_envelope FROM profiles WHERE id = $1 AND tenant_id = $2", id, tenantId);
         return (byte[]?)await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    public async Task<bool> ExistsAsync(Guid id, Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(
+            "SELECT EXISTS (SELECT 1 FROM profiles WHERE id = $1 AND tenant_id = $2)", id, tenantId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>
@@ -58,6 +68,34 @@ internal sealed class ProfileRepository(NpgsqlDataSource database)
         {
             // The same conflict if the database is configured with REPEATABLE READ or SERIALIZABLE.
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Runs the action while no other instance does. The lock belongs to a session and not to a transaction, so it needs a direct
+    /// connection or a pooler in session mode. If the session breaks, two instances may run at once: the revision still protects.
+    /// </summary>
+    /// <returns><see langword="false"/> if another instance has the lock. The action was not started.</returns>
+    public async Task<bool> TryRunExclusivelyAsync(Func<Task> action, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT pg_try_advisory_lock($1)", connection);
+        command.Parameters.Add(new() { Value = MigrationLock });
+        if (!(bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+        {
+            return false;
+        }
+
+        try
+        {
+            await action();
+            return true;
+        }
+        finally
+        {
+            // The connection goes back to the pool, so the session and its lock would stay.
+            command.CommandText = "SELECT pg_advisory_unlock($1)";
+            await command.ExecuteScalarAsync(CancellationToken.None);
         }
     }
 

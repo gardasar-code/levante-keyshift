@@ -1,10 +1,10 @@
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Levante.Keyshift.Samples.WebDemo;
 
 /// <summary>
-/// Business code. Knows neither the algorithm, nor the KMS, nor the key name. The KMS is always called before the database and
-/// never inside a transaction.
+/// Business code. Knows neither the algorithm, nor the KMS, nor the key name. The KMS is never called inside a transaction.
 /// </summary>
 internal sealed class ProfileService(IEnvelopeEncryptor encryptor, ProfileRepository repository)
 {
@@ -35,10 +35,27 @@ internal sealed class ProfileService(IEnvelopeEncryptor encryptor, ProfileReposi
     /// <returns><see langword="false"/> if this tenant has no such profile.</returns>
     public async Task<bool> UpdateAsync(Guid tenantId, Guid id, string email, CancellationToken cancellationToken)
     {
+        // An unknown id must not cost a KMS call. The update below checks the tenant again.
+        if (!await repository.ExistsAsync(id, tenantId, cancellationToken))
+        {
+            return false;
+        }
+
         var envelope = await EncryptAsync(tenantId, id, email, cancellationToken);
         return await repository.UpdateAsync(id, tenantId, envelope, cancellationToken);
     }
 
-    private Task<byte[]> EncryptAsync(Guid tenantId, Guid id, string email, CancellationToken cancellationToken) =>
-        encryptor.EncryptAsync(Encoding.UTF8.GetBytes(email), CreateContext(tenantId, id), cancellationToken);
+    private async Task<byte[]> EncryptAsync(Guid tenantId, Guid id, string email, CancellationToken cancellationToken)
+    {
+        var plaintext = Encoding.UTF8.GetBytes(email);
+        try
+        {
+            return await encryptor.EncryptAsync(plaintext, CreateContext(tenantId, id), cancellationToken);
+        }
+        finally
+        {
+            // Only this copy: the string and the buffers of the request and the response stay until garbage collection.
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
 }

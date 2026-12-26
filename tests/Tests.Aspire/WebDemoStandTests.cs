@@ -44,6 +44,8 @@ public sealed class WebDemoStandTests(StandFixture stand) : IAsyncLifetime
     public async Task Should_Read_Written_Value_When_Profile_Is_Created_And_Updated()
     {
         var id = await CreateAsync();
+        using var read = await _tenantA.GetAsync($"/profiles/{id}", Ct);
+        Assert.True(read.Headers.CacheControl?.NoStore);
         Assert.Equal(Email, (await _tenantA.GetFromJsonAsync<ProfileResponse>($"/profiles/{id}", Ct))!.Email);
 
         using var updated = await _tenantA.PutAsJsonAsync($"/profiles/{id}", new { email = "new@example.invalid" }, Ct);

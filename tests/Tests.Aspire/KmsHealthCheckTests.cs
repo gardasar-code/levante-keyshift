@@ -16,17 +16,21 @@ public sealed class KmsHealthCheckTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Should_Call_Kms_Once_When_Probes_Are_More_Frequent_Than_Cache()
+    /// <summary>A full local queue is not a failure, so it also stands here for a successful run.</summary>
+    [Theory]
+    [InlineData(KeyshiftErrorCode.KeyUnavailable, HealthStatus.Unhealthy, 5)]
+    [InlineData(KeyshiftErrorCode.Overloaded, HealthStatus.Healthy, 30)]
+    public async Task Should_Call_Kms_Once_When_Probes_Are_More_Frequent_Than_Cache(
+        KeyshiftErrorCode code, HealthStatus expected, int cacheSeconds)
     {
         var check = Create();
-        _encryptor.Fail();
+        _encryptor.Fail(code);
 
         var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => check.CheckHealthAsync(Context, Ct)));
-        _time.Advance(TimeSpan.FromSeconds(29));
+        _time.Advance(TimeSpan.FromSeconds(cacheSeconds - 1));
         await check.CheckHealthAsync(Context, Ct);
         Assert.Equal(1, _encryptor.Calls);
-        Assert.All(results, static x => Assert.Equal(HealthStatus.Unhealthy, x.Status));
+        Assert.All(results, x => Assert.Equal(expected, x.Status));
 
         _time.Advance(TimeSpan.FromSeconds(1));
         await check.CheckHealthAsync(Context, Ct);
@@ -82,6 +86,7 @@ public sealed class KmsHealthCheckTests
         {
             Purposes = { "health.kms" },
             CacheDuration = TimeSpan.FromSeconds(30),
+            FailureCacheDuration = TimeSpan.FromSeconds(5),
             Timeout = TimeSpan.FromSeconds(3),
         }),
         _time);
@@ -97,7 +102,10 @@ public sealed class KmsHealthCheckTests
 
         public Task Started => _started.Task;
 
-        public void Fail() => _answer.TrySetException(new KeyshiftOverloadedException("Test."));
+        public void Fail(KeyshiftErrorCode code = KeyshiftErrorCode.KeyUnavailable) => _answer.TrySetException(
+            code == KeyshiftErrorCode.Overloaded
+                ? new KeyshiftOverloadedException("Test.")
+                : new KeyProviderException(code, "Test."));
 
         public Task<byte[]> EncryptAsync(
             ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default)

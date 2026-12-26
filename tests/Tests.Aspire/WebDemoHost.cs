@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using Levante.Keyshift.Samples.AppHost;
 using Levante.Keyshift.Samples.WebDemo;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Levante.Keyshift.Tests.Aspire;
@@ -67,6 +69,7 @@ internal sealed class WebDemoHost : IAsyncDisposable
             new("ConnectionStrings:profiles", connectionString),
             new("Migration:Enabled", "false"),
             new("KmsHealth:CacheDuration", "00:00:00"),
+            new("KmsHealth:FailureCacheDuration", "00:00:00"),
             .. Provider(stand, "vault-a", vault),
             .. Provider(stand, "openbao-b", openBao),
         ]);
@@ -100,8 +103,58 @@ internal sealed class WebDemoHost : IAsyncDisposable
         ((IConfigurationRoot)_app.Configuration).Reload();
     }
 
-    public Task<MigrationPass> RunPassAsync(CancellationToken ct) =>
-        _app.Services.GetRequiredService<ProfileMigrationJob>().RunPassAsync(ct);
+    public async Task<MigrationPass> RunPassAsync(CancellationToken ct)
+    {
+        var pass = await _app.Services.GetRequiredService<ProfileMigrationJob>().RunPassAsync(ct);
+        Assert.NotNull(pass);
+        return pass;
+    }
+
+    /// <summary>One more job of the same application with a clock and pauses of its own, like in another instance.</summary>
+    public ProfileMigrationJob CreateJob(TimeProvider time, int batchSize = EnvelopeBatch.MaxCount) =>
+        ActivatorUtilities.CreateInstance<ProfileMigrationJob>(
+            _app.Services, time, Options.Create(new MigrationJobOptions { BatchSize = batchSize }));
+
+    /// <summary>Waits until the log has the given number of messages that start with the text.</summary>
+    public async Task WaitForLogAsync(string text, int count, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(1));
+        while (CountLog(text) < count)
+        {
+            if (timeout.IsCancellationRequested)
+            {
+                Assert.Fail($"No '{text}' in the log:\n{string.Join('\n', Log.GetSnapshot().Select(static x => $"{x.Timestamp:HH:mm:ss.fff} {x}"))}");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
+        }
+    }
+
+    public int CountLog(string text) =>
+        Log.GetSnapshot().Count(x => x.Message.StartsWith(text, StringComparison.Ordinal));
+
+    /// <summary>A real outage, but only of the database of this test.</summary>
+    public async Task SetDatabaseAvailableAsync(NpgsqlDataSource server, bool isAvailable, CancellationToken ct)
+    {
+        var name = new NpgsqlConnectionStringBuilder(Database.ConnectionString).Database!;
+        await using var command = server.CreateCommand($"ALTER DATABASE {name} ALLOW_CONNECTIONS {isAvailable}");
+        await command.ExecuteNonQueryAsync(ct);
+        if (!isAvailable)
+        {
+            await using var terminate = server.CreateCommand(
+                "SELECT count(pg_terminate_backend(pid, 10000)) FROM pg_stat_activity WHERE datname = $1");
+            terminate.Parameters.Add(new() { Value = name });
+            await terminate.ExecuteScalarAsync(ct);
+        }
+    }
+
+    public async Task DeleteAsync(Guid id, CancellationToken ct)
+    {
+        await using var command = Database.CreateCommand("DELETE FROM profiles WHERE id = $1");
+        command.Parameters.Add(new() { Value = id });
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(ct));
+    }
 
     public async Task<byte[]> ReadEnvelopeAsync(Guid id, CancellationToken ct)
     {
@@ -149,6 +202,19 @@ internal sealed class WebDemoHost : IAsyncDisposable
         var client = new HttpClient { BaseAddress = new Uri(address) };
         client.DefaultRequestHeaders.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+}
+
+/// <summary>Records every pause and shortens it to at most half a second. The time itself is real.</summary>
+internal sealed class ShorteningTimeProvider : TimeProvider
+{
+    public ConcurrentQueue<TimeSpan> Delays { get; } = [];
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        Delays.Enqueue(dueTime);
+        var shortened = TimeSpan.FromMilliseconds(Math.Min(dueTime.TotalMilliseconds, 500));
+        return System.CreateTimer(callback, state, shortened, period);
     }
 }
 
