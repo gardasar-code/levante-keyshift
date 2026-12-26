@@ -12,21 +12,39 @@ A complete adapter in a few files. Its "KMS" is a local file of AES-256 keys wit
 | [`LocalFileKeyWrappingProvider.cs`](LocalFileKeyWrappingProvider.cs) | The adapter: wrap, unwrap, rewrap, route check, mapping of failures |
 | [`LocalFileKmsServiceCollectionExtensions.cs`](LocalFileKmsServiceCollectionExtensions.cs), [`LocalFileKmsOptions.cs`](LocalFileKmsOptions.cs) | Registration and options checked at startup |
 | [`LocalKeyFile.cs`](LocalKeyFile.cs), [`LocalKeyFileContent.cs`](LocalKeyFileContent.cs) | The "KMS": in your adapter its client is here |
-| [`tests/Tests.Samples`](../../tests/Tests.Samples) | The contract, a record's life in an application, failures |
+| [`tests/Tests.Samples`](../../tests/Tests.Samples) | The contract, a record in an application (write, rotation, migration, read), failures |
 
 ```bash
 dotnet test --project tests/Tests.Samples -c Release
 ```
 
+Create the key. **Run this once as the administrator, not at application startup: every call rotates the key.** Run it as the user
+of the service, which will own the file.
+
 ```csharp
-LocalKeyFile.AddKeyVersion(path, "profile-key");   // creates the key; the next call rotates it
+LocalKeyFile.AddKeyVersion("/var/lib/app/keys.txt", "profile-key");
+```
+
+In the application:
+
+```csharp
 builder.Services.AddKeyshiftLocalFileKms("local-file", x =>
 {
-    x.KeysFile = path;                             // full path
+    x.KeysFile = "/var/lib/app/keys.txt";   // full path
     x.KeyIds.Add("profile-key");
 });
-builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   // "ProviderId": "local-file"
+builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 ```
+
+```json
+"Keyshift": {
+  "Policies": [
+    { "Purpose": "profile.email", "Write": { "ProviderId": "local-file", "KeyId": "profile-key" } }
+  ]
+}
+```
+
+All policy settings: [configuration](../../docs/reference/configuration.md).
 
 ## Steps
 
@@ -49,11 +67,13 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   //
    | The KMS does not answer or is overloaded | `ProviderUnavailable` | Yes |
    | Your deadline has passed | `ProviderTimeout` | Yes |
    | Tampering, foreign context, invalid answer | `ProviderRejected` | No |
+   | Your own queue of calls is full | `KeyshiftOverloadedException` instead | Always yes |
 
    Messages must not contain key names, addresses, tokens or the text of the KMS. The same goes for the inner exception: here it is
    dropped, because its message contains the path of the file.
 5. Implement `IKeyRouteValidator` if the list of keys is known without a call. Answer "no" only when you are sure.
-6. Write an `AddXxx` method: a singleton `IKeyWrappingProvider`, options checked with `ValidateOnStart`. Do not call the KMS at
+6. Write an `AddXxx` method: a singleton `IKeyWrappingProvider`, options checked with `ValidateOnStart`. It needs the packages
+   `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Options`. Do not call the KMS at
    startup: otherwise its outage stops the application from starting.
 7. Run `KeyWrappingProviderContract` from `Levante.Keyshift.Testing` in your tests, against a real KMS too. If you declare
    `Rewrap`, also call `VerifyRewrapAsync` with a function that rotates the key.
@@ -64,16 +84,24 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   //
 | Checked | Not checked: write your own tests |
 |---|---|
 | The unwrapped key equals the wrapped one, the size is valid | Error codes and `IsTransient`: any `KeyshiftException` passes |
+| A wrap does not change or dispose the caller's data key | The adapter does not keep that key after the call |
 | A changed wrapped key, garbage and an unknown key are rejected | Failures of the KMS: outage, denied access, invalid answer |
 | A foreign binding is rejected, if `ContextBinding` is declared | Secrets and key names in messages and logs |
 | After a failure the destination key is empty | Zeroing of your buffers |
 | Rewrap keeps the data key and the binding, a repeated one changes nothing. Only with `VerifyRewrapAsync(rotate)` | New records use the new version after a rotation |
-| A canceled token stops the call | Cancellation in the middle of a call, deadlines, retries |
+| A batch keeps the order and the bindings, a rejected item does not affect the others. If `Batch` is declared | Large batches and the limits of your KMS |
+| A token canceled before the call stops it | Cancellation in the middle of a call, deadlines, retries |
 | 16 concurrent calls do not mix up keys | Behavior under load |
 | `CanServe` accepts the existing key | `CanServe` rejects an unknown key and accepts a `{tenant}` template |
 | | Strength of the encryption: a repeated nonce passes |
 
 The contract skips the checks of a capability that is not declared. Compare `Capabilities` in a test of its own.
+
+The tests of this sample do not cover everything either:
+
+- zeroing of the copies of keys on the stack: only the buffer with the key file is checked;
+- a rotation while the adapter reads the file, and a power failure during a rotation;
+- file permissions and symbolic links on Windows.
 
 ## What a network KMS adds
 

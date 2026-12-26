@@ -9,24 +9,42 @@
 
 | Файл | Что показывает |
 |---|---|
-| [`LocalFileKeyWrappingProvider.cs`](LocalFileKeyWrappingProvider.cs) | Адаптер: обёртывание, развёртывание, обновление обёртки, проверка маршрута, перевод ошибок |
+| [`LocalFileKeyWrappingProvider.cs`](LocalFileKeyWrappingProvider.cs) | Адаптер: обёртывание и развёртывание ключа данных, обновление обёртки, проверка маршрута, сопоставление ошибок с кодами SDK |
 | [`LocalFileKmsServiceCollectionExtensions.cs`](LocalFileKmsServiceCollectionExtensions.cs), [`LocalFileKmsOptions.cs`](LocalFileKmsOptions.cs) | Регистрация и настройки, которые проверяются при старте |
 | [`LocalKeyFile.cs`](LocalKeyFile.cs), [`LocalKeyFileContent.cs`](LocalKeyFileContent.cs) | «KMS»: в вашем адаптере здесь будет её клиент |
-| [`tests/Tests.Samples`](../../tests/Tests.Samples) | Контракт, жизнь записи в приложении, сбои |
+| [`tests/Tests.Samples`](../../tests/Tests.Samples) | Контракт, путь записи в приложении (запись, ротация, миграция, чтение), сбои |
 
 ```bash
 dotnet test --project tests/Tests.Samples -c Release
 ```
 
+Создайте ключ. **Это делает администратор один раз, а не приложение при старте: каждый вызов ротирует ключ.** Запускайте от имени
+пользователя сервиса: файл будет принадлежать ему.
+
 ```csharp
-LocalKeyFile.AddKeyVersion(path, "profile-key");   // создаёт ключ; следующий вызов его ротирует
+LocalKeyFile.AddKeyVersion("/var/lib/app/keys.txt", "profile-key");
+```
+
+В приложении:
+
+```csharp
 builder.Services.AddKeyshiftLocalFileKms("local-file", x =>
 {
-    x.KeysFile = path;                             // полный путь
+    x.KeysFile = "/var/lib/app/keys.txt";   // полный путь
     x.KeyIds.Add("profile-key");
 });
-builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   // "ProviderId": "local-file"
+builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 ```
+
+```json
+"Keyshift": {
+  "Policies": [
+    { "Purpose": "profile.email", "Write": { "ProviderId": "local-file", "KeyId": "profile-key" } }
+  ]
+}
+```
+
+Все настройки политик: [справочник](../../docs/reference/configuration.ru.md).
 
 ## Шаги
 
@@ -42,7 +60,7 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   //
      каждая миграция перепишет все записи.
    - `Batch`: необязательно, в примере этого нет. Реализуйте `IBatchKeyWrappingProvider`, если KMS принимает много ключей в одном
      запросе.
-4. Переводите каждый сбой в `KeyProviderException`. При отмене вызывающим кодом пропускайте `OperationCanceledException`.
+4. Сообщайте о каждом сбое через `KeyProviderException`. При отмене вызывающим кодом пропускайте `OperationCanceledException`.
 
    | Сбой | Код | `IsTransient` |
    |---|---|---|
@@ -50,11 +68,13 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   //
    | KMS не отвечает или перегружена | `ProviderUnavailable` | Да |
    | Истёк ваш срок ожидания | `ProviderTimeout` | Да |
    | Подмена, чужой контекст, неверный ответ | `ProviderRejected` | Нет |
+   | Заполнена ваша очередь вызовов | вместо него `KeyshiftOverloadedException` | Всегда да |
 
    В сообщениях не должно быть имён ключей, адресов, токенов и текста от KMS. То же относится к внутреннему исключению: здесь оно
    отброшено, потому что его сообщение содержит путь к файлу.
 5. Реализуйте `IKeyRouteValidator`, если список ключей известен без вызова. Отвечайте «нет», только когда уверены.
-6. Напишите метод `AddXxx`: `IKeyWrappingProvider` как singleton, настройки проверяются через `ValidateOnStart`. Не обращайтесь к KMS
+6. Напишите метод `AddXxx`: `IKeyWrappingProvider` как singleton, настройки проверяются через `ValidateOnStart`. Нужны пакеты
+   `Microsoft.Extensions.DependencyInjection.Abstractions` и `Microsoft.Extensions.Options`. Не обращайтесь к KMS
    при старте: иначе её сбой не даст приложению запуститься.
 7. Запустите в тестах `KeyWrappingProviderContract` из `Levante.Keyshift.Testing`, в том числе с настоящей KMS. Если объявлен
    `Rewrap`, вызовите и `VerifyRewrapAsync` с функцией, которая ротирует ключ.
@@ -65,16 +85,24 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));   //
 | Проверяет | Не проверяет: нужны свои тесты |
 |---|---|
 | Развёрнутый ключ равен исходному, размер допустим | Коды ошибок и `IsTransient`: подходит любой `KeyshiftException` |
+| Обёртывание не меняет и не освобождает ключ вызывающего кода | Адаптер не хранит этот ключ после вызова |
 | Изменённая обёртка, мусор и неизвестный ключ отклоняются | Сбои KMS: недоступность, отказ в доступе, неверный ответ |
 | Чужая привязка отклоняется, если объявлен `ContextBinding` | Секреты и имена ключей в сообщениях и логах |
 | После ошибки ключ назначения пуст | Обнуление ваших буферов |
 | Обновление обёртки сохраняет ключ данных и привязку, повторное ничего не меняет. Только с `VerifyRewrapAsync(rotate)` | Новые записи после ротации используют новую версию |
-| Отменённый токен останавливает вызов | Отмена посреди вызова, сроки ожидания, повторы |
+| Пакет сохраняет порядок и привязки, отклонённый элемент не влияет на остальные. Если объявлен `Batch` | Большие пакеты и ограничения вашей KMS |
+| Токен, отменённый до вызова, останавливает его | Отмена посреди вызова, сроки ожидания, повторы |
 | 16 параллельных вызовов не путают ключи | Поведение под нагрузкой |
 | `CanServe` принимает существующий ключ | `CanServe` отклоняет неизвестный ключ и принимает шаблон с `{tenant}` |
 | | Стойкость шифрования: повтор nonce контракт пропустит |
 
 Проверки возможности, которая не объявлена, контракт пропускает. Сравните `Capabilities` отдельным тестом.
+
+Тесты самого примера тоже проверяют не всё. Не проверены:
+
+- обнуление копий ключей на стеке: проверен только буфер с файлом ключей;
+- ротация во время чтения файла адаптером и сбой питания при ротации;
+- права файла и символические ссылки в Windows.
 
 ## Что добавляет KMS в сети
 
