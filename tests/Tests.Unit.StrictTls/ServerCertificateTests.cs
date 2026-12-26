@@ -54,7 +54,12 @@ public sealed class ServerCertificateTests : IDisposable
         var certificate = isIp ? _authority.IssuePem(ip) : _authority.IssuePem(host: "xn--bcher-kva.localhost");
         await using var tls = BouncyCastleServer.Start(transit.Address, certificate, address: ip);
         var address = new UriBuilder("https", host, tls.Port).Uri;
-        await using var fixture = await StrictStand.StartFixtureAsync(address, Ct, _authority.Pem, NoCheck);
+        await using var fixture = await StrictStand.StartFixtureAsync(address, Ct, _authority.Pem, static x =>
+        {
+            NoCheck(x);
+            // Some systems look for a name in .localhost for tens of seconds, and the test does not check the time.
+            x.OperationTimeout = TimeSpan.FromMinutes(2);
+        });
 
         await StrictStand.WrapAsync(fixture.Provider, Ct);
 
