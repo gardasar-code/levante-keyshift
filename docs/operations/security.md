@@ -65,4 +65,5 @@ Hybrid exchange does not change certificate signatures, and the SDK has no setti
   actions weekly; the gitleaks image is updated by hand before a release.
 - Each job gets only the permissions it needs; none are granted by default.
 - CodeQL (`security-extended`) checks the package code and the CI workflows on every PR and weekly.
-- Dependencies are restored from lock files, NuGetAudit checks for known vulnerabilities.
+- Dependencies are restored from lock files, NuGetAudit checks for known vulnerabilities. The exception is the test application of the
+  Native AOT check: its compiler package depends on the machine. It is not part of the packages.

@@ -69,6 +69,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Tests
 
+- **Native AOT:** CI publishes an application with `Levante.Keyshift` and `Levante.Keyshift.Vault` for `net10.0` and `net11.0` and runs
+  it against Vault and OpenBao over TLS. A trimming or AOT warning fails the check (#144).
 - **Packages:** tests check exact versions, absolute links in the package README and the error reference against the code (#136).
 - **Vault adapter:** tests cover broken connections, the queue, the pauses between retries, the token file, the limits of the
   connection pool, and zeroing of the token and response buffers after a failed read (#136).
