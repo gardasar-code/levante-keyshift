@@ -159,11 +159,13 @@ internal sealed class TransitClient : IDisposable
         CancellationToken cancellationToken)
     {
         var isTokenRefreshed = false;
+        var isRepeated = false;
         for (var retry = 0; ; retry++)
         {
             var token = _tokens.GetToken();
             var attempt = await SendOnceAsync(
-                operation, keyName, request, batchSize, token, callerToken, cancellationToken).ConfigureAwait(false);
+                operation, keyName, request, batchSize, token, isRepeated, callerToken, cancellationToken).ConfigureAwait(false);
+            isRepeated = true;
             if (attempt.Body is not null)
             {
                 VaultTelemetry.RecordResponse(operation, attempt.Body.Span);
@@ -198,6 +200,20 @@ internal sealed class TransitClient : IDisposable
         }
     }
 
+    /// <summary>An operation that has already begun ends with a temporary failure: another instance or a restart can repeat it.</summary>
+    private TransitTransport.Connections Acquire(bool isRepeated)
+    {
+        try
+        {
+            return _transport.Acquire();
+        }
+        catch (ObjectDisposedException exception) when (isRepeated)
+        {
+            throw new KeyProviderException(
+                KeyshiftErrorCode.ProviderUnavailable, "the provider was disposed before a retry.", isTransient: true, exception);
+        }
+    }
+
     private TimeSpan GetDelay(int retry, TimeSpan? retryAfter)
     {
 #pragma warning disable CA5394 // Jitter spreads the load and is unrelated to cryptography.
@@ -224,15 +240,16 @@ internal sealed class TransitClient : IDisposable
         SensitiveBytes request,
         int? batchSize,
         string token,
+        bool isRepeated,
         CancellationToken callerToken,
         CancellationToken cancellationToken)
     {
+        using var connections = Acquire(isRepeated);
         var startedAt = _timeProvider.GetTimestamp();
         string? status = null;
         try
         {
             using var message = CreateMessage(operation, keyName, request, token, cancellationToken);
-            using var connections = _transport.Acquire();
             using var response = await connections.Http.SendAsync(message, cancellationToken).ConfigureAwait(false);
             status = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
             if (response.StatusCode == HttpStatusCode.OK

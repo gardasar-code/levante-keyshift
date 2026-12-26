@@ -82,6 +82,7 @@ internal static partial class VaultTransitOptionsValidator
             options.OperationTimeout > TimeSpan.Zero
             && options.OperationTimeout <= TimeSpan.FromMinutes(5)
             && options.TokenRefreshInterval >= TimeSpan.Zero
+            && options.TokenRefreshInterval <= TimeSpan.FromHours(1)
             && options.RetryBaseDelay >= TimeSpan.Zero
             && options.RetryBaseDelay <= TimeSpan.FromMinutes(1),
             "LKS5407: OperationTimeout, TokenRefreshInterval or RetryBaseDelay is out of the allowed range.");
