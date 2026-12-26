@@ -1,0 +1,96 @@
+# A server for try.sh only: it keeps everything in memory and has one root token. Do not use it for real data.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault
+  namespace: vault
+---
+# Lets the server ask the cluster whether a service account token is valid (TokenReview).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-token-review
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault
+    namespace: vault
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault
+  namespace: vault
+spec:
+  selector:
+    app.kubernetes.io/name: vault
+  ports:
+    - port: 8200
+      targetPort: 8210
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault
+  namespace: vault
+data:
+  server.hcl: |
+    listener "tcp" {
+      address       = "0.0.0.0:8210"
+      tls_cert_file = "/etc/vault-tls/tls.crt"
+      tls_key_file  = "/etc/vault-tls/tls.key"
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault
+  namespace: vault
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vault
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vault
+    spec:
+      serviceAccountName: vault
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: vault
+          image: hashicorp/vault:2.2.2
+          # The development mode listens without TLS on 127.0.0.1:8200, only for the commands of try.sh inside the container.
+          # The Agent and the application use the listener with TLS.
+          command: ["vault", "server", "-dev", "-dev-no-store-token", "-config=/etc/vault/server.hcl"]
+          env:
+            - name: VAULT_DEV_ROOT_TOKEN_ID
+              valueFrom:
+                secretKeyRef: { name: vault-root, key: token }
+            - name: VAULT_TOKEN
+              valueFrom:
+                secretKeyRef: { name: vault-root, key: token }
+            - { name: VAULT_ADDR, value: "http://127.0.0.1:8200" }
+          readinessProbe:
+            exec:
+              command: ["vault", "status"]
+            periodSeconds: 2
+            timeoutSeconds: 5
+          volumeMounts:
+            - { name: config, mountPath: /etc/vault, readOnly: true }
+            - { name: tls, mountPath: /etc/vault-tls, readOnly: true }
+      volumes:
+        - name: config
+          configMap:
+            name: vault
+        - name: tls
+          secret:
+            secretName: vault-tls

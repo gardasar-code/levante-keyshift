@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keyshift-demo
+  namespace: keyshift-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keyshift-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keyshift-demo
+    spec:
+      serviceAccountName: keyshift-demo
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # Group of the files in the volumes. The Agent and the application have different users and share only this group.
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+
+      initContainers:
+        # restartPolicy: Always makes it a sidecar: it starts before the application and keeps running next to it.
+        - name: vault-agent
+          image: hashicorp/vault:2.2.2
+          restartPolicy: Always
+          command: ["vault", "agent", "-config=/etc/vault-agent/agent.hcl"]
+          # The application starts only after the token is written.
+          startupProbe:
+            exec:
+              command: ["test", "-s", "/run/keyshift/token"]
+            periodSeconds: 1
+            failureThreshold: 60
+          securityContext:
+            runAsUser: 100
+            # The Agent gives the token file to its own main group, not to fsGroup, so the two must be the same.
+            runAsGroup: 2000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: vault-token, mountPath: /run/keyshift }
+            - { name: agent-config, mountPath: /etc/vault-agent, readOnly: true }
+            - { name: vault-ca, mountPath: /etc/vault-ca, readOnly: true }
+            # Only the Agent gets the service account token.
+            - { name: service-account-token, mountPath: /var/run/secrets/vault, readOnly: true }
+
+      containers:
+        - name: app
+          image: keyshift-kubernetes-demo:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: Providers__vault-a__Address, value: "https://vault.vault.svc:8200" }
+            - { name: Providers__vault-a__TokenFile, value: /run/keyshift/token }
+            - { name: Providers__vault-a__CaCertificateFile, value: /etc/vault-ca/ca.crt }
+            # The test CA publishes neither CRL nor OCSP. Remove this line if your CA does.
+            - { name: Providers__vault-a__CertificateRevocationMode, value: NoCheck }
+            # The .NET diagnostic port needs a writable /tmp.
+            - { name: DOTNET_EnableDiagnostics, value: "0" }
+          securityContext:
+            runAsUser: 1654
+            runAsGroup: 1654
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: vault-token, mountPath: /run/keyshift, readOnly: true }
+            - { name: vault-ca, mountPath: /etc/vault-ca, readOnly: true }
+
+      volumes:
+        - name: vault-token
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: agent-config
+          configMap:
+            name: vault-agent
+        - name: vault-ca
+          configMap:
+            name: vault-ca
+        - name: service-account-token
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  audience: vault
+                  expirationSeconds: 600

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-agent
+  namespace: keyshift-demo
+data:
+  agent.hcl: |
+    vault {
+      address = "https://vault.vault.svc:8200"
+      ca_cert = "/etc/vault-ca/ca.crt"
+    }
+
+    auto_auth {
+      method "kubernetes" {
+        mount_path = "auth/kubernetes"
+        config = {
+          role       = "keyshift-demo"
+          token_path = "/var/run/secrets/vault/token"
+        }
+      }
+
+      sink "file" {
+        config = {
+          path = "/run/keyshift/token"
+          mode = 0640
+        }
+      }
+    }
