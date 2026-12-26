@@ -105,8 +105,8 @@ cd levante-keyshift
 dotnet run --project samples/Samples.PackageDemo</code></pre><pre class="out" tabindex="0" aria-label="Вывод демо">1. Written via kms-a and read, envelope of 182 bytes.
 2. Write route switched to kms-b, the old record is still readable.
 3. Migration: Rewrapped, the record is readable.
-4. Repeated migration: Unchanged.</pre></div><div><pre tabindex="0"><code>dotnet add package Levante.Keyshift --prerelease
-dotnet add package Levante.Keyshift.Vault --prerelease</code></pre></div><div><pre tabindex="0"><code>builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
+4. Repeated migration: Unchanged.</pre></div><div><pre tabindex="0"><code>dotnet add package Levante.Keyshift
+dotnet add package Levante.Keyshift.Vault</code></pre></div><div><pre tabindex="0"><code>builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));</code></pre></div><div><pre tabindex="0"><code>{
   "Keyshift": {
     "Policies": [
