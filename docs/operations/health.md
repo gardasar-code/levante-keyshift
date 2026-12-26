@@ -29,7 +29,24 @@ without the marker. In both cases it does not check the keys of the real tenants
 
 ## Registration
 
+```json
+"KmsHealth": {
+  "Purposes": [ "health.kms" ],
+  "CacheDuration": "00:00:30",
+  "FailureCacheDuration": "00:00:05",
+  "OverloadTolerance": "00:01:00",
+  "Timeout": "00:00:03"
+}
+```
+
+`Purposes` are the purposes to check. Without them the check refuses to work: it would be green without the KMS.
+
 ```csharp
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddOptions<KmsHealthOptions>()
+    .BindConfiguration("KmsHealth")
+    .Validate(static x => x.Purposes.Count > 0 && x.OverloadTolerance > x.CacheDuration && x.Timeout > TimeSpan.Zero)
+    .ValidateOnStart();
 builder.Services.AddSingleton<KmsHealthCheck>();
 builder.Services.AddHealthChecks().AddCheck<KmsHealthCheck>("kms", tags: ["ready"]);
 
@@ -63,7 +80,7 @@ One run makes two KMS calls: `encrypt` and `decrypt`. If they fail temporarily, 
 
 A full queue of the adapter (`Overloaded`) does not make the instance unready at once: the KMS was not asked, and if the busiest
 instance left after a short peak, the others would get its load too. But a KMS that hangs also fills the queue. So the check
-believes the last success only for `OverloadTolerance`, 1 minute in the sample; then the instance becomes unready. The metric `keyshift.vault.overloads` shows such an overload. When the queue is only long, the
+believes the last success only for `OverloadTolerance`, 1 minute in the sample (it must be longer than `CacheDuration`); then the instance becomes unready. The metric `keyshift.vault.overloads` shows such an overload. When the queue is only long, the
 run may still exceed `Timeout` and fail.
 
 ## Routes that are only read

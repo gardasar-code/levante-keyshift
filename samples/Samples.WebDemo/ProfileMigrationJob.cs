@@ -58,8 +58,16 @@ internal sealed partial class ProfileMigrationJob(
             var wait = _options.RetryDelay;
             try
             {
-                var pass = await RunPassAsync(stoppingToken);
-                wait = delay = GetDelay(pass, delay);
+                if (await RunPassAsync(stoppingToken) is { } pass)
+                {
+                    wait = delay = GetDelay(pass, delay);
+                }
+                else
+                {
+                    // The delay stays as it was: another instance at work does not mean that the records can be moved now.
+                    LogSkipped(logger);
+                    wait = _options.IdleDelay;
+                }
             }
 #pragma warning disable CA1031 // An unhandled exception here would stop the whole application, for example when PostgreSQL restarts.
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
@@ -82,14 +90,8 @@ internal sealed partial class ProfileMigrationJob(
     /// After a clean pass there is nothing to do until the policy changes. With <c>EnableRewrap</c> another pass would call the KMS
     /// for every record again. A new version of the KMS key is not visible here: restart the application after a rotation.
     /// </summary>
-    private TimeSpan GetDelay(MigrationPass? pass, TimeSpan previous)
+    private TimeSpan GetDelay(MigrationPass pass, TimeSpan previous)
     {
-        if (pass is null)
-        {
-            LogSkipped(logger);
-            return _options.IdleDelay;
-        }
-
         LogPass(logger, pass.Read, pass.Moved, pass.Conflicts, pass.Failed, pass.Deferred);
         if (pass.IsClean)
         {

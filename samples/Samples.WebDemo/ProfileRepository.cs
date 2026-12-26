@@ -7,7 +7,7 @@ namespace Levante.Keyshift.Samples.WebDemo;
 internal sealed partial class ProfileRepository(NpgsqlDataSource database, ILogger<ProfileRepository> logger)
 {
     /// <summary>Any number that no other user of advisory locks in this database has.</summary>
-    private const long MigrationLock = 0x6B65797368696674;
+    public const long MigrationLock = 0x6B65797368696674;
 
     public Task CreateTableAsync(CancellationToken cancellationToken) => ExecuteAsync(
         """

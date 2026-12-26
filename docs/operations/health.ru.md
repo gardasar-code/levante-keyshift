@@ -29,7 +29,24 @@
 
 ## Регистрация
 
+```json
+"KmsHealth": {
+  "Purposes": [ "health.kms" ],
+  "CacheDuration": "00:00:30",
+  "FailureCacheDuration": "00:00:05",
+  "OverloadTolerance": "00:01:00",
+  "Timeout": "00:00:03"
+}
+```
+
+`Purposes` — назначения, которые нужно проверять. Без них проверка не работает: она была бы зелёной и без KMS.
+
 ```csharp
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddOptions<KmsHealthOptions>()
+    .BindConfiguration("KmsHealth")
+    .Validate(static x => x.Purposes.Count > 0 && x.OverloadTolerance > x.CacheDuration && x.Timeout > TimeSpan.Zero)
+    .ValidateOnStart();
 builder.Services.AddSingleton<KmsHealthCheck>();
 builder.Services.AddHealthChecks().AddCheck<KmsHealthCheck>("kms", tags: ["ready"]);
 
@@ -62,7 +79,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = static
 
 Полная очередь адаптера (`Overloaded`) не сразу делает экземпляр неготовым: KMS никто не спрашивал, а если после короткого пика уйдёт
 самый загруженный экземпляр, его нагрузка достанется остальным. Но очередь заполняет и зависший KMS. Поэтому последнему успеху проверка
-верит только в течение `OverloadTolerance`, в примере 1 минуту, а затем экземпляр становится неготовым. Такую перегрузку показывает метрика `keyshift.vault.overloads`. Если очередь просто длинная, прогон
+верит только в течение `OverloadTolerance`, в примере 1 минуту (значение должно быть больше `CacheDuration`), а затем экземпляр становится неготовым. Такую перегрузку показывает метрика `keyshift.vault.overloads`. Если очередь просто длинная, прогон
 всё же может не уложиться в `Timeout` и завершиться неудачей.
 
 ## Маршруты только для чтения
@@ -95,5 +112,6 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = static
 
 - С настоящими серверами: проверка становится неуспешной, когда токен теряет право `decrypt` в Vault 2.2.2 или OpenBao 2.7.4, и снова
   успешной, когда получает его обратно (только Vault). Она становится неуспешной, когда в соединении отказано. Liveness не меняется.
-- С подставным шифратором: KMS, который принял запрос и не отвечает, общий прогон, оба времени кеширования, `Overloaded` и `Degraded`.
+- С подставным шифратором: KMS, который принял запрос и не отвечает, общий прогон, оба времени кеширования,
+  короткий и долгий `Overloaded`, `Degraded`.
 - Пробы Kubernetes не испытывались.

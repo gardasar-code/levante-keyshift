@@ -19,7 +19,9 @@ internal sealed class KmsHealthCheck(
 
     private static readonly byte[] Sample = "health"u8.ToArray();
 
-    private readonly KmsHealthOptions _options = options.Value;
+    private readonly KmsHealthOptions _options = options.Value.Purposes.Count > 0
+        ? options.Value
+        : throw new InvalidOperationException("KmsHealth: Purposes is empty, so the check would be green without the KMS.");
     private readonly Lock _gate = new();
     private Task<Run>? _run;
     private long _startedAt;
