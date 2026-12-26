@@ -46,6 +46,7 @@ public sealed class TestDoubleTests
     {
         Assert.Throws<ArgumentNullException>(static () => new DecryptItemResult((SensitiveBuffer)null!));
         Assert.Throws<ArgumentNullException>(static () => new DecryptItemResult((KeyshiftException)null!));
+        Assert.Throws<ArgumentException>(static () => new DecryptBatchResult(new DecryptItemResult[] { null! }));
         Assert.Throws<ArgumentNullException>(static () => new DecryptBatchResult((IReadOnlyList<DecryptItemResult>)null!));
     }
 }

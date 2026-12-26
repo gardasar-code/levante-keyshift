@@ -38,14 +38,16 @@ public sealed class DecryptBatchResult : IReadOnlyList<DecryptItemResult>, IDisp
 {
     private readonly DecryptItemResult[] _items;
 
-    internal DecryptBatchResult(DecryptItemResult[] items) => _items = items;
-
     /// <summary>Creates a result. The SDK returns ready results, so this is needed only for a test double.</summary>
     /// <param name="items">Results in the order of the request. The list is copied, the data now belongs to this object.</param>
     public DecryptBatchResult(IReadOnlyList<DecryptItemResult> items)
     {
         ArgumentNullException.ThrowIfNull(items);
         _items = [.. items];
+        if (_items.Contains(null))
+        {
+            throw new ArgumentException("A result of a record must not be null.", nameof(items));
+        }
     }
 
     /// <inheritdoc/>

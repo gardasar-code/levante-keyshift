@@ -32,7 +32,7 @@ internal sealed class BatchCalls
                     ProviderCalls.CreateContext(route, entry.AssociatedData).Binding));
                 var results = await provider.UnwrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
                 CheckCount(results, batch);
-                return [.. results.Select((result, i) => result.Error ?? (batch[i].Key.HasValue ? null : ProviderCalls.MissingKey()))];
+                return [.. batch.Select((entry, i) => results[i].Error ?? (entry.Key.HasValue ? null : ProviderCalls.MissingKey()))];
             },
             cancellationToken);
 
@@ -49,9 +49,10 @@ internal sealed class BatchCalls
                     entry.Key, ProviderCalls.CreateContext(route, entry.AssociatedData).Binding));
                 var results = await provider.WrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
                 CheckCount(results, batch);
-                return [.. results.Select((result, i) =>
+                return [.. batch.Select((entry, i) =>
                 {
-                    batch[i].NewWrappedKey = result.WrappedKey;
+                    var result = results[i];
+                    entry.NewWrappedKey = result.WrappedKey;
                     return result.Error
                         ?? (ProviderCalls.IsValidWrappedKey(result.WrappedKey.Length) ? null : ProviderCalls.InvalidWrappedKey());
                 })];
