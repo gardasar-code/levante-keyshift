@@ -70,6 +70,8 @@ auto_auth {
 `TokenRefreshInterval`, а после ответа 403 перечитывает его сразу, поэтому операция, попавшая на смену токена, не
 теряется.
 
+Пример для Kubernetes, где Agent работает как sidecar: [Kubernetes с Vault Agent](kubernetes.ru.md).
+
 ## TLS
 
 Адрес задаётся только с `https`. Собственный CA указывается в `CaCertificateFile`: тогда доверие строится только

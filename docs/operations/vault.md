@@ -70,6 +70,8 @@ When the token expires, Agent logs in again and writes a new token. The SDK chec
 `TokenRefreshInterval`, and after a 403 response re-reads it immediately, so an operation that coincides with a token change is not
 lost.
 
+An example for Kubernetes, with Agent as a sidecar: [Kubernetes with Vault Agent](kubernetes.md).
+
 ## TLS
 
 The address is accepted only with `https`. A custom CA is set in `CaCertificateFile`: trust is then built only
