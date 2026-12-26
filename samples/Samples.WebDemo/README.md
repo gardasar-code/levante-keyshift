@@ -50,10 +50,11 @@ How the job works:
 
 - **When a full pass finds nothing to do, the job stops and waits for a change of the configuration.** The log says `Nothing to move`. After a
   rotation of the KMS key with `EnableRewrap`, restart the application: the SDK does not see the rotation.
-- A temporary failure of the KMS is retried a few times, then the page is left for the next pass, so the records of another KMS are not held
-  up. A record with a permanent error stays as it is. While passes move nothing, the pause between them grows up to 15 minutes.
+- A temporary failure of the KMS is retried a few times, then the page is left for the next pass. Records of another KMS are delayed but
+  not blocked: every page with such a failure costs up to two pauses of `RetryDelay`. A record with a permanent error stays as it is. While passes move nothing, the pause between them grows up to 15 minutes.
 - With several instances, only one runs a pass at a time: it holds an advisory lock of PostgreSQL. A pooler such as PgBouncer
-  must work in session mode for this.
+  must work in session mode for this. Each instance still makes a full pass of its own, one after another. With `EnableRewrap` each
+  pass calls the KMS for every record, so enable the job on one instance only if there are many records.
 
 > **Give all instances the same policy first.** The lock does not help here: an instance with the old `Write` would move the records
 > back. When all have the new policy, restart one, so that a final pass finds what the others wrote meanwhile.
