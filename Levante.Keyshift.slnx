@@ -28,6 +28,7 @@
     <Project Path="samples/Samples.ConsoleDemo/Samples.ConsoleDemo.csproj" />
     <Project Path="samples/Samples.CustomAdapter/Samples.CustomAdapter.csproj" />
     <Project Path="samples/Samples.PackageDemo/Samples.PackageDemo.csproj" />
+    <Project Path="samples/Samples.WebDemo/Samples.WebDemo.csproj" />
   </Folder>
   <Folder Name="/- solution items -/">
     <File Path=".editorconfig" />

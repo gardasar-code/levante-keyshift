@@ -50,7 +50,7 @@ public sealed class StandFixture : IAsyncLifetime
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(StartTimeout);
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<TransitServerResource>(
-            [$"--Keyshift:RuntimeDirectory={_runtime.FullName}"], timeout.Token);
+            [$"--Stand:RuntimeDirectory={_runtime.FullName}"], timeout.Token);
 
         // Dev-mode servers print the root token, so their log must not get into CI output.
         builder.Services.AddLogging(static logging => logging.AddFilter(
