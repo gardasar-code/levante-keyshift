@@ -68,6 +68,8 @@
   items:
     - name: Настройка Vault
       href: ../../../docs/operations/vault.ru.md
+    - name: Kubernetes с Vault Agent
+      href: ../../../docs/operations/kubernetes.ru.md
     - name: Выбор контекста
       href: ../../../docs/operations/context.ru.md
     - name: Шифрование существующих данных

@@ -105,7 +105,7 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
 - [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md)
-- [Настройка Vault](docs/operations/vault.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
+- [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
 - [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)
 
 Лицензия: [Apache-2.0](LICENSE).
