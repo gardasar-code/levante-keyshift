@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Levante.Keyshift.Policies;
 using Levante.Keyshift.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -57,13 +58,26 @@ public sealed class CompatibilityTests
         }
     }
 
+    /// <summary>The name of a tenant key is written in the record and exists in the KMS.</summary>
+    [Fact]
+    public void Should_Keep_Name_Of_Tenant_Key() => Assert.Equal(
+        "profile-0123456789abcdef0123456789abcdef",
+        KeyRoute.Substitute("profile-{tenant}", Guid.Parse("01234567-89AB-CDEF-0123-456789ABCDEF")));
+
     private static TestVector GetVector(int algorithmId) =>
         algorithmId == EnvelopeFormat.Aes256Gcm ? TestVector.Current : TestVector.ChaCha20;
+
+    /// <summary>
+    /// SHA-256 of the AAD of the vector. A KMS with a binding stores it with the wrapped key and refuses any other value.
+    /// </summary>
+    private static string GetBinding(int algorithmId) => algorithmId == EnvelopeFormat.Aes256Gcm
+        ? "762c1f48abff6161d237291930a1215bd8011ac1c5f29d2b5870bbf357f398fa"
+        : "740728c5488af48a091cd14cb0e54c54447a35cdf71608c64be470ecd1984d59";
 
     private static ServiceProvider CreateServices(TestVector vector, int algorithmId) => TestKeyshift.CreateServices(
         [
             new InMemoryKeyWrappingProvider("kms-new").AddKey("new-key"),
-            .. vector.Samples.Select(static x => new FixtureProvider(x.ProviderId, x.Kek)),
+            .. vector.Samples.Select(x => new FixtureProvider(x.ProviderId, x.Kek, GetBinding(algorithmId))),
         ],
         services => services.AddKeyshift(options =>
         {
@@ -81,16 +95,17 @@ public sealed class CompatibilityTests
         }));
 
     /// <summary>The KMS of the vectors: <c>iv || ciphertext || tag</c> of AES-256-GCM. Only unwraps.</summary>
-    private sealed class FixtureProvider(string providerId, byte[] kek) : IKeyWrappingProvider
+    private sealed class FixtureProvider(string providerId, byte[] kek, string binding) : IKeyWrappingProvider
     {
         public string ProviderId => providerId;
 
-        public ProviderCapabilities Capabilities => ProviderCapabilities.None;
+        public ProviderCapabilities Capabilities => ProviderCapabilities.ContextBinding;
 
         public Task UnwrapAsync(
             ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken = default)
         {
             Assert.Equal("test-key", context.KeyId);
+            Assert.Equal(binding, Convert.ToHexStringLower(context.Binding.Span));
             var key = new byte[SecretKey.Size];
             using var aes = new AesGcm(kek, 16);
             aes.Decrypt(wrappedKey.Span[..12], wrappedKey.Span[12..44], wrappedKey.Span[44..], key);
