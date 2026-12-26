@@ -49,8 +49,9 @@
    выпуск на `main`.
 4. После публикации создаётся GitHub Release: текст из раздела английского CHANGELOG, вложения — пакеты, символы, SBOM и
    файл происхождения. Версия с суффиксом помечается как pre-release.
-5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` меняется на новую версию отдельным
-   PR вместе с lock-файлом (`dotnet restore samples/Samples.PackageDemo`): CI установит пакеты и запустит пример. Тот же PR
+5. Когда nuget.org проиндексирует пакеты, `KeyshiftVersion` в `samples/Samples.PackageDemo` и `samples/Samples.PackageTrial`
+   меняется на новую версию отдельным PR вместе с lock-файлами (`dotnet restore <проект>`): CI установит пакеты и запустит оба примера,
+   второй — с настоящими серверами. Тот же PR
    задаёт эту версию в `PackageValidationBaselineVersion` в `src/Directory.Build.props` и удаляет файлы
    `CompatibilitySuppressions.xml`. После первой стабильной версии он ещё убирает `--prerelease` с обеих посадочных страниц: сайт
    публикуется сразу после слияния, и раньше эти команды ещё не работали бы.

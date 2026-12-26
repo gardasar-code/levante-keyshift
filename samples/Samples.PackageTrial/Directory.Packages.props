@@ -1,0 +1,6 @@
+<Project>
+  <!-- Package versions are in the project file, not in the central file of the repository. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

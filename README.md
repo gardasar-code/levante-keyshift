@@ -95,6 +95,9 @@ Without Docker and Aspire: a demo on the packages from nuget.org with in-memory 
 dotnet run --project samples/Samples.PackageDemo
 ```
 
+To try a published version with real servers before an update: [an application with Vault, OpenBao and PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.PackageTrial/README.md).
+It rotates a key, revokes a token, freezes Vault and moves the records to OpenBao under load.
+
 Writing an adapter for another KMS: [a sample with tests and steps](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.md).
 
 ## Platforms

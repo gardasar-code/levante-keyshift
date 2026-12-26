@@ -170,6 +170,8 @@ jobs:
         run: tests/Tests.Unit.Vault/tls-groups.sh
       - name: Native AOT
         run: tests/Tests.Aot/native-aot.sh
+      - name: Trial of the published packages
+        run: samples/Samples.PackageTrial/try.sh
 
   secrets:
     name: Secret scan
