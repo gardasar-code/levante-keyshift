@@ -15,6 +15,7 @@ spec:
     spec:
       serviceAccountName: keyshift-demo
       automountServiceAccountToken: false
+      # The addresses of other services of the namespace do not get into the environment: nothing here needs them.
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -26,7 +27,7 @@ spec:
       initContainers:
         # restartPolicy: Always makes it a sidecar: it starts before the application and keeps running next to it.
         - name: vault-agent
-          image: hashicorp/vault:2.2.2
+          image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
           restartPolicy: Always
           command: ["vault", "agent", "-config=/etc/vault-agent/agent.hcl"]
           # The application starts only after the token is written.
@@ -37,7 +38,7 @@ spec:
             failureThreshold: 60
           securityContext:
             runAsUser: 100
-            # The Agent gives the token file to its own main group, not to fsGroup, so the two must be the same.
+            # The group of the token file must be fsGroup, and the Agent gives the file to its own main group.
             runAsGroup: 2000
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -61,8 +62,6 @@ spec:
             - { name: Providers__vault-a__Address, value: "https://vault.vault.svc:8200" }
             - { name: Providers__vault-a__TokenFile, value: /run/keyshift/token }
             - { name: Providers__vault-a__CaCertificateFile, value: /etc/vault-ca/ca.crt }
-            # The test CA publishes neither CRL nor OCSP. Remove this line if your CA does.
-            - { name: Providers__vault-a__CertificateRevocationMode, value: NoCheck }
           securityContext:
             runAsUser: 1654
             runAsGroup: 1654

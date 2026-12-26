@@ -12,7 +12,9 @@ data:
 
     auto_auth {
       method "kubernetes" {
-        mount_path = "auth/kubernetes"
+        mount_path  = "auth/kubernetes"
+        # The longest pause between failed logins. The default is 5 minutes.
+        max_backoff = "30s"
         config = {
           role       = "keyshift-demo"
           token_path = "/var/run/secrets/vault/token"
