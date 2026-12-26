@@ -41,6 +41,21 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
+  # The Vault image of the Kubernetes example. The OpenBao and node images are in try.sh and are updated by hand.
+  - package-ecosystem: docker
+    directories:
+      - /samples/Kubernetes/manifests
+      - /samples/Kubernetes/vault
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, supply-chain]
+    commit-message:
+      prefix: build
+    groups:
+      kubernetes-example:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
