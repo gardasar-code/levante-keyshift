@@ -1,0 +1,134 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Levante.Keyshift.Samples.CustomAdapter;
+
+/// <summary>
+/// The "KMS" of the sample: a text file with a line <c>name:version:key</c> for each version of a key, the key is 64 hexadecimal
+/// digits. Not for production: see <see cref="LocalFileKeyWrappingProvider"/>.
+/// </summary>
+public static class LocalKeyFile
+{
+    internal const int MaxSize = 1024 * 1024;
+
+    /// <summary>
+    /// Adds a new random version of a key: version 1 creates the key, the next ones rotate it. Old versions stay for reading.
+    /// </summary>
+    /// <remarks>
+    /// In a real KMS this is a command of its administrator, and the adapter has no permission for it. The file is replaced as a
+    /// whole, so the adapter never sees half of it. On Windows the replacement can fail while the adapter reads the file: repeat it.
+    /// </remarks>
+    /// <param name="path">Path of the file. A missing file is created, readable only by the current user on Linux and macOS.</param>
+    /// <param name="keyId">Logical key name.</param>
+    /// <exception cref="ArgumentException">The name is invalid.</exception>
+    /// <exception cref="InvalidDataException">The existing file is damaged.</exception>
+    /// <exception cref="IOException">
+    /// The file cannot be written, or another rotation is running. An interrupted one leaves a <c>.new</c> file: delete it.
+    /// </exception>
+    public static void AddKeyVersion(string path, string keyId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        if (!LocalFileKmsServiceCollectionExtensions.IsValidKeyId(keyId))
+        {
+            throw new ArgumentException("The key name does not match [a-z][a-z0-9-]{0,62}.", nameof(keyId));
+        }
+
+        var options = new FileStreamOptions
+        {
+            // CreateNew also keeps out a second rotation: it would lose the version added by the first one.
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            BufferSize = 0,
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        var temporary = path + ".new";
+        var stream = new FileStream(temporary, options);
+        try
+        {
+            using (stream)
+            {
+                WriteWithNewVersion(stream, path, keyId);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporary, path, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(temporary);
+            throw;
+        }
+    }
+
+    /// <summary>Reads the whole file. The caller disposes the result, which zeroes the keys.</summary>
+    /// <exception cref="IOException">The file is missing or cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to the file is denied.</exception>
+    /// <exception cref="InvalidDataException">The file is too large.</exception>
+    internal static async Task<LocalKeyFileContent> ReadAsync(string path, CancellationToken cancellationToken)
+    {
+        // Opening a file takes no token. Without a buffer in the stream there is no copy of the keys that cannot be zeroed.
+        cancellationToken.ThrowIfCancellationRequested();
+        var stream = new FileStream(
+            path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, bufferSize: 0, FileOptions.Asynchronous);
+        await using (stream.ConfigureAwait(false))
+        {
+            return await ReadAsync(stream, AllocateBuffer(stream.Length), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Fills the buffer from the stream. The buffer is zeroed when the read fails halfway or is canceled.</summary>
+    internal static async Task<LocalKeyFileContent> ReadAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await stream.ReadExactlyAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return new LocalKeyFileContent(buffer);
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(buffer);
+            throw;
+        }
+    }
+
+    private static void WriteWithNewVersion(FileStream target, string path, string keyId)
+    {
+        var version = 1;
+        if (File.Exists(path))
+        {
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+            var buffer = AllocateBuffer(source.Length);
+            using var content = new LocalKeyFileContent(buffer);
+            source.ReadExactly(buffer);
+            version = content.GetLatestVersion(keyId) + 1;
+            target.Write(buffer);
+        }
+
+        Span<byte> key = stackalloc byte[LocalKeyFileContent.KeySize];
+        Span<byte> digits = stackalloc byte[LocalKeyFileContent.KeySize * 2];
+        try
+        {
+            RandomNumberGenerator.Fill(key);
+            Convert.TryToHexStringLower(key, digits, out _);
+            target.Write(Encoding.ASCII.GetBytes(FormattableString.Invariant($"{keyId}:{version}:")));
+            target.Write(digits);
+            target.Write("\n"u8);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(digits);
+        }
+    }
+
+    /// <summary>The garbage collector does not move a pinned array, so it leaves no copies of the keys behind.</summary>
+    private static byte[] AllocateBuffer(long size) => size <= MaxSize
+        ? GC.AllocateArray<byte>((int)size, pinned: true)
+        : throw new InvalidDataException("The key file is too large.");
+}
