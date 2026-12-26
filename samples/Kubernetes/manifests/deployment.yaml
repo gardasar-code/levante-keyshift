@@ -63,8 +63,6 @@ spec:
             - { name: Providers__vault-a__CaCertificateFile, value: /etc/vault-ca/ca.crt }
             # The test CA publishes neither CRL nor OCSP. Remove this line if your CA does.
             - { name: Providers__vault-a__CertificateRevocationMode, value: NoCheck }
-            # The .NET diagnostic port needs a writable /tmp.
-            - { name: DOTNET_EnableDiagnostics, value: "0" }
           securityContext:
             runAsUser: 1654
             runAsGroup: 1654
