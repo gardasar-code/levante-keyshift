@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    native-aot.sh publishes with -p:Aot=true. Without it this is an ordinary application, so building the solution needs neither
+    the AOT compiler nor a native toolchain. The lock file cannot hold the compiler: its package depends on the machine.
+  -->
+  <PropertyGroup Condition="'$(Aot)' == 'true'">
+    <PublishAot>true</PublishAot>
+    <NuGetLockFilePath>$(MSBuildThisFileDirectory)obj/packages.aot.lock.json</NuGetLockFilePath>
+    <RestoreLockedMode>false</RestoreLockedMode>
+    <!-- Every trimming and AOT warning with its place instead of one line per assembly. Warnings are errors here too. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- Shows which methods are in the application: native-aot.sh looks for the reflection-based binding. -->
+    <IlcGenerateMapFile>true</IlcGenerateMapFile>
+    <StripSymbols>false</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Vault\Keyshift.Vault.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
