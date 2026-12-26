@@ -176,7 +176,7 @@ public sealed class LocalKeyFileTests
         }
     }
 
-    /// <summary>A service that reads the file through its group must not lose access after a rotation.</summary>
+    /// <summary>A rotation by the same user must not change who can read the file.</summary>
     [Fact]
     public void Should_Keep_Permissions_When_Key_Is_Rotated()
     {

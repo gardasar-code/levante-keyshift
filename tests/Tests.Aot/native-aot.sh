@@ -31,9 +31,9 @@ exec 3>&2
 cleanup() {
   if [[ $? != 0 ]]; then
     if [[ -s "$work/setup.log" ]]; then tail -n 50 "$work/setup.log" >&3 || true; fi
-    # The log of a development server has its root token. The token is random and dies with the container.
+    # The log of a development server has its keys. They are random and die with the container.
     for container in "$vault" "$openbao"; do
-      docker logs --tail 30 "$container" 2>&1 | sed "s/${root_token:-no-token-yet}/***/g" >&3 || true
+      docker logs --tail 30 "$container" 2>&1 | sed -e "s/${root_token:-no-token-yet}/***/g" -e 's/\(Unseal Key: \).*/\1***/' >&3 || true
     done
   fi
   docker rm -f -v "$vault" "$openbao" > /dev/null 2>&1 || true

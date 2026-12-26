@@ -5,8 +5,8 @@
 ## `Keyshift` section
 
 Applied without a restart. An error at startup stops the host; an error on reload keeps the previous policy.
-An unknown name, an empty value or a value in place of a section is also an error (`LKS5217`): a mistake in `Tenants` must not open a
-policy to every tenant. Do not put settings of your own into this section.
+An unknown name, an empty value, `null` or a value in place of a section is also an error (`LKS5217`): a mistake in `Tenants` must not
+open a policy to every tenant. If `Tenants` is present, it must have `Mode`. Do not put settings of your own into this section.
 
 | Setting | Default | Meaning |
 |---|---|---|

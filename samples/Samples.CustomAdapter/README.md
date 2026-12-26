@@ -18,8 +18,8 @@ A complete adapter in a few files. Its "KMS" is a local file of AES-256 keys wit
 dotnet test --project tests/Tests.Samples -c Release
 ```
 
-Create the key. **Run this once as the administrator, not at application startup: every call rotates the key.** Run it as the user
-of the service, which will own the file.
+Create the key. **This is a task of the administrator, not a step of application startup: every call rotates the key.** Run it once,
+under the account of the service: that account will own the file.
 
 ```csharp
 LocalKeyFile.AddKeyVersion("/var/lib/app/keys.txt", "profile-key");

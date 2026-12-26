@@ -161,6 +161,23 @@ public sealed class VaultTransitOptionsValidatorTests
         Assert.DoesNotContain("marker", error.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Address", "https://user:marker@host:99999", "LKS5422: Address ")]
+    [InlineData("Address", "http://[marker", "LKS5422: Address ")]
+    [InlineData("Address", "", "LKS5401")]
+    [InlineData("Mount", null, "LKS5403")]
+    public void Should_Name_Setting_Without_Its_Value_When_Text_Is_Wrong(string name, string? value, string expected)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [name] = value }).Build();
+        using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", configuration).BuildServiceProvider();
+
+        var error = Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
+
+        Assert.Contains(error.Failures, x => x.StartsWith(expected, StringComparison.Ordinal));
+        Assert.DoesNotContain("marker", error.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Should_Describe_Every_Option_When_Schema_Is_Checked()
     {
