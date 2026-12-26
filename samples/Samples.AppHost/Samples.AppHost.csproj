@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Single TFM: the stand runs as an application and also runs the demo on net10.0. -->
+    <!-- Single TFM: the stand runs as an application and also runs the samples on net10.0. -->
     <TargetFrameworks />
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
@@ -8,9 +8,10 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Aspire 17: AppHost on the regular SDK, the demo is added by path via AddDotnetProject. -->
+    <!-- Aspire 17: AppHost on the regular SDK, the samples are added by path via AddDotnetProject. -->
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="$(Company).Keyshift.Tests.Aspire" />
