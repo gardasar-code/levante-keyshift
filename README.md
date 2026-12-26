@@ -37,6 +37,8 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
+In `appsettings.json`. Vault needs a Transit key and a file with a token first: [how to create them](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md).
+
 ```json
 {
   "Keyshift": {
@@ -53,18 +55,30 @@ builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSec
 ```
 
 ```csharp
-var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
-byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+using System.Text;
+using Levante.Keyshift;
 
-using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
-Use(plaintext.Span);
+public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
+{
+    public Task<byte[]> EncryptAsync(Guid tenantId, string profileId, string email, CancellationToken ct) =>
+        encryptor.EncryptAsync(Encoding.UTF8.GetBytes(email), CreateContext(tenantId, profileId), ct);
+
+    public async Task<string> DecryptAsync(Guid tenantId, string profileId, byte[] envelope, CancellationToken ct)
+    {
+        using var email = await encryptor.DecryptAsync(envelope, CreateContext(tenantId, profileId), ct);
+        return Encoding.UTF8.GetString(email.Span);
+    }
+
+    private static EncryptionContext CreateContext(Guid tenantId, string profileId) =>
+        EncryptionContext.Create(tenantId, "profile.email", profileId);
+}
 ```
 
-Take the context from a trusted source, not from the request: the SDK does not perform authorization.
+Register the class in DI and store the envelope instead of the email. Take the context from a trusted source, not from the request: the SDK does not perform authorization.
 
 ## See it running
 
-You need Docker and the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The command starts Vault and OpenBao
+You need the .NET 11 SDK, the .NET 10 runtime, Docker and the [Aspire CLI](https://aspire.dev/get-started/install-cli/). The command starts Vault and OpenBao
 with TLS from a temporary CA, Vault Agent, and a demo that writes data through Vault, switches the route to OpenBao and
 migrates the record:
 
@@ -75,7 +89,7 @@ dotnet run --project samples/Samples.AppHost
 The same command starts a [web application with PostgreSQL](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.WebDemo/README.md) on http://localhost:5280: an encrypted column, a background
 migration and a health check of the KMS.
 
-Without Docker: a demo on the packages from nuget.org with in-memory KMSs instead of real ones.
+Without Docker and Aspire: a demo on the packages from nuget.org with in-memory KMSs instead of real ones.
 
 ```bash
 dotnet run --project samples/Samples.PackageDemo
@@ -104,8 +118,9 @@ Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is 
 ## Documentation
 
 - [Architecture](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md) and [decisions](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/decisions/README.md)
-- [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md)
-- [Vault setup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md), [Kubernetes with Vault Agent](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/kubernetes.md), [migration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/migration.md), [security and limits](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md), [threat model](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/threat-model.md)
+- Before the first write: [choosing the context](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/context.md), [encrypting existing data](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/plaintext.md)
+- [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md), [compatibility](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/compatibility.md)
+- [Vault setup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md), [Kubernetes with Vault Agent](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/kubernetes.md), [health check](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/health.md), [migration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/migration.md), [security and limits](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md), [threat model](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/threat-model.md)
 - [Acceptance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md), [performance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/performance.md), [contributing](https://github.com/gardasar-code/levante-keyshift/blob/main/CONTRIBUTING.md), [code of conduct](https://github.com/gardasar-code/levante-keyshift/blob/main/CODE_OF_CONDUCT.md)
 
 Every document has a Russian version next to it (`*.ru.md`).

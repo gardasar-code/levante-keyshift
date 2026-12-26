@@ -27,12 +27,21 @@
    - для стабильной версии API перенесён из `PublicAPI.Unshipped.txt` в `PublicAPI.Shipped.txt` всех пакетов;
    - `ghcr.io/gitleaks/gitleaks` в [`ci.yml`](../../.github/workflows/ci.yml) обновлён до последнего выпуска, тег вместе с
      digest: образ в команде `run` Dependabot не видит.
+
+   Раздел стабильной версии пишется для тех, кто пропустил кандидатов в выпуск: он повторяет все их записи «Несовместимо» и главные
+   изменения. В GitHub Release попадает только раздел своей версии.
 2. После слияния владелец ставит тег на коммит `main` и отправляет его:
 
    ```bash
-   git tag v0.1.0-preview.1 origin/main
+   git fetch origin
+   git switch --detach origin/main
+   git tag v0.1.0-preview.1
+   build/release-check.sh v0.1.0-preview.1
    git push origin v0.1.0-preview.1
    ```
+
+   До отправки тега проверка должна пройти. Отправленный тег нельзя ни передвинуть, ни удалить, поэтому ошибка стоит номера версии.
+   Локальный удалить можно: `git tag -d v0.1.0-preview.1`.
 
 3. Workflow [`Release`](../../.github/workflows/release.yml) проверяет и собирает пакеты и, если все проверки
    прошли, сразу публикует их. Подтверждения нет, а опубликованную версию нельзя заменить, поэтому до тега сделайте пробный
@@ -63,7 +72,7 @@ API изменился несовместимо. Если изменение н�
 
 | Шаг | Отказ, если |
 |---|---|
-| `build/release-check.sh` | Тег не `vX.Y.Z[-prerelease]`; коммит не из истории `main`; в `CHANGELOG.md` или `CHANGELOG.ru.md` нет раздела версии; у стабильной версии непустой `PublicAPI.Unshipped.txt` |
+| `build/release-check.sh` | Тег не `vX.Y.Z[-prerelease]`; коммит не из истории `main`; в `CHANGELOG.md` или `CHANGELOG.ru.md` нет раздела версии или он пустой; у стабильной версии непустой `PublicAPI.Unshipped.txt` или в README остался `--prerelease` |
 | Сборка, формат, быстрые тесты | Предупреждение, ошибка формата или упавший тест |
 | Интеграция | Упал тест на Vault или OpenBao |
 | `dotnet pack` | Имя пакета не совпадает с тегом; package validation нашла несовместимость |
@@ -101,9 +110,8 @@ nuget.org принимает пакеты по Trusted Publishing: `NuGet/login`
 В GitHub уже настроено: environment `nuget` с деплоем только с тегов `v*` и без обязательного подтверждения,
 переменная `NUGET_USER` с именем профиля nuget.org, правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.ru.md#ветки-и-pr)).
 
-Осталось настроить владельцу:
+На nuget.org уже настроено: политика Trusted Publishing с владельцем репозитория `gardasar-code`, репозиторием `levante-keyshift`, workflow
+`release.yml` и environment `nuget`.
 
-1. На nuget.org: **Trusted Publishing → Add policy**, владелец репозитория `gardasar-code`, репозиторий
-   `levante-keyshift`, workflow `release.yml`, environment `nuget`.
-2. На nuget.org: резерв префикса `Levante.Keyshift` (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
-   нашими.
+Осталось владельцу: резерв префикса `Levante.Keyshift` на nuget.org (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
+нашими.

@@ -125,17 +125,29 @@ builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSec
     "TokenFile": "/vault/secrets/token",
     "Keys": [ { "KeyId": "profile-key", "TransitKeyName": "profile" } ]
   }
-}</code></pre></div><div><pre tabindex="0"><code>var context = EncryptionContext.Create(tenantId, "profile.email", profileId);
-byte[] envelope = await encryptor.EncryptAsync(data, context, ct);
+}</code></pre></div><div><pre tabindex="0"><code>using System.Text;
+using Levante.Keyshift;
 
-using var plaintext = await encryptor.DecryptAsync(envelope, context, ct);
-Use(plaintext.Span);</code></pre></div><button type="button" class="pill copy" data-done="Copied" data-fail="Select the text">Copy</button></div>
-<p class="note soft">The demo needs neither Docker nor Vault: it has an in-memory KMS. In your own code take the context from a trusted source, not from the request: the SDK does not perform authorization.</p>
+public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
+{
+    public Task&lt;byte[]&gt; EncryptAsync(Guid tenantId, string profileId, string email, CancellationToken ct) =&gt;
+        encryptor.EncryptAsync(Encoding.UTF8.GetBytes(email), CreateContext(tenantId, profileId), ct);
+
+    public async Task&lt;string&gt; DecryptAsync(Guid tenantId, string profileId, byte[] envelope, CancellationToken ct)
+    {
+        using var email = await encryptor.DecryptAsync(envelope, CreateContext(tenantId, profileId), ct);
+        return Encoding.UTF8.GetString(email.Span);
+    }
+
+    private static EncryptionContext CreateContext(Guid tenantId, string profileId) =&gt;
+        EncryptionContext.Create(tenantId, "profile.email", profileId);
+}</code></pre></div><button type="button" class="pill copy" data-done="Copied" data-fail="Select the text">Copy</button></div>
+<p class="note soft">The demo needs the .NET 11 SDK and the .NET 10 runtime, but neither Docker nor Vault: it has an in-memory KMS. For your own application first <a href="docs/operations/vault.html">create a key and a token in Vault</a>. In your code take the context from a trusted source, not from the request: the SDK does not perform authorization.</p>
 </section>
 
 <section class="wrap gap pair links">
 <div><h2>Packages</h2><a href="https://www.nuget.org/packages/Levante.Keyshift"><b class="mono" style="font-weight: 400">Levante.Keyshift</b><span>Encryption, migration, policies</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Vault"><b class="mono" style="font-weight: 400">Levante.Keyshift.Vault</b><span>Transit adapter for Vault and OpenBao</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Vault.StrictTls"><b class="mono" style="font-weight: 400">Levante.Keyshift.Vault.StrictTls</b><span>Experimental: no connection to the KMS without the hybrid group</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Abstractions"><b class="mono" style="font-weight: 400">Levante.Keyshift.Abstractions</b><span>Contracts for your own adapters</span></a><a href="https://www.nuget.org/packages/Levante.Keyshift.Testing"><b class="mono" style="font-weight: 400">Levante.Keyshift.Testing</b><span>In-memory KMS and adapter contract checks, tests only</span></a></div>
-<div><h2>Documentation</h2><div class="docs"><a href="docs/architecture/overview.html">Architecture</a><a href="docs/reference/configuration.html">Configuration</a><a href="docs/operations/vault.html">Vault setup</a><a href="docs/operations/migration.html">Migration</a><a href="docs/architecture/threat-model.html">Threat model</a><a href="docs/reference/format.html">Wire format</a><a href="docs/reference/errors.html">Errors</a><a href="docs/reference/telemetry.html">Telemetry</a><a href="api/Levante.Keyshift.html">API reference</a><a href="CHANGELOG.html">Changelog</a></div></div>
+<div><h2>Documentation</h2><div class="docs"><a href="docs/architecture/overview.html">Architecture</a><a href="docs/reference/configuration.html">Configuration</a><a href="docs/operations/vault.html">Vault setup</a><a href="docs/operations/migration.html">Migration</a><a href="docs/architecture/threat-model.html">Threat model</a><a href="docs/reference/format.html">Wire format</a><a href="docs/reference/compatibility.html">Compatibility</a><a href="docs/reference/errors.html">Errors</a><a href="docs/reference/telemetry.html">Telemetry</a><a href="api/Levante.Keyshift.html">API reference</a><a href="CHANGELOG.html">Changelog</a></div></div>
 </section>
 </main>
 <div class="end"><canvas data-ring="end" aria-hidden="true"></canvas></div>

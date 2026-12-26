@@ -27,12 +27,21 @@ key versions do not depend on the package version.
    - for a stable version, the API is moved from `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt` in all packages;
    - `ghcr.io/gitleaks/gitleaks` in [`ci.yml`](../../.github/workflows/ci.yml) is updated to the latest release, the tag together
      with the digest: Dependabot does not see an image in a `run` command.
+
+   The changelog section of a stable version is for those who skipped the release candidates: it repeats all their "Breaking" entries and
+   the main changes. The GitHub Release shows only the section of its own version.
 2. After the merge, the owner tags the `main` commit and pushes the tag:
 
    ```bash
-   git tag v0.1.0-preview.1 origin/main
+   git fetch origin
+   git switch --detach origin/main
+   git tag v0.1.0-preview.1
+   build/release-check.sh v0.1.0-preview.1
    git push origin v0.1.0-preview.1
    ```
+
+   The check must pass before the push. A pushed tag cannot be moved or deleted, so a mistake costs a version number. A local one
+   can be deleted: `git tag -d v0.1.0-preview.1`.
 
 3. The [`Release`](../../.github/workflows/release.yml) workflow verifies and builds the packages and, if every
    check passes, publishes them at once. There is no approval step, and a published version cannot be replaced, so do a dry
@@ -63,7 +72,7 @@ not cover. A project reference to a package whose internals are used is marked w
 
 | Step | Fails if |
 |---|---|
-| `build/release-check.sh` | The tag is not `vX.Y.Z[-prerelease]`; the commit is not in `main` history; `CHANGELOG.md` or `CHANGELOG.ru.md` has no section for the version; a stable version has a non-empty `PublicAPI.Unshipped.txt` |
+| `build/release-check.sh` | The tag is not `vX.Y.Z[-prerelease]`; the commit is not in `main` history; `CHANGELOG.md` or `CHANGELOG.ru.md` has no section for the version or it is empty; a stable version has a non-empty `PublicAPI.Unshipped.txt` or still asks for `--prerelease` in the README |
 | Build, format, fast tests | A warning, a format error or a failed test |
 | Integration | A test on Vault or OpenBao failed |
 | `dotnet pack` | The package name does not match the tag; package validation found an incompatibility |
@@ -101,9 +110,8 @@ for about an hour. There are no long-lived API keys in secrets.
 Already configured in GitHub: the `nuget` environment with deployment only from `v*` tags and without required approval,
 the `NUGET_USER` variable with the nuget.org profile name, rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
 
-Remaining for the owner to configure:
+Already configured on nuget.org: the Trusted Publishing policy with repository owner `gardasar-code`, repository `levante-keyshift`, workflow
+`release.yml`, environment `nuget`.
 
-1. On nuget.org: **Trusted Publishing → Add policy**, repository owner `gardasar-code`, repository
-   `levante-keyshift`, workflow `release.yml`, environment `nuget`.
-2. On nuget.org: reservation of the `Levante.Keyshift` prefix (ID prefix reservation), so that other people's packages
-   cannot pass as ours.
+Remaining for the owner: reservation of the `Levante.Keyshift` prefix on nuget.org (ID prefix reservation), so that other people's
+packages cannot pass as ours.
