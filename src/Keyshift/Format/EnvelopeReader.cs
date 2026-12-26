@@ -55,9 +55,21 @@ internal static class EnvelopeReader
             {
                 case 1:
                     version = ReadVarint(envelope, ref position);
+
+                    // At once: the other fields of a future version may look broken here, and it must not be reported as damage.
+                    if (version is not (0 or EnvelopeFormat.FormatVersion))
+                    {
+                        throw Unsupported("format version is not supported");
+                    }
+
                     break;
                 case 2:
                     algorithm = ReadVarint(envelope, ref position);
+                    if (algorithm != 0 && !EnvelopeFormat.IsKnownAlgorithm(algorithm))
+                    {
+                        throw Unsupported("algorithm is not supported");
+                    }
+
                     break;
                 case 3:
                     provider = ReadId(envelope, ref position);
@@ -82,17 +94,6 @@ internal static class EnvelopeReader
                         envelope, ref position, EnvelopeFormat.CommitmentSize, EnvelopeFormat.CommitmentSize);
                     break;
             }
-        }
-
-        // Version and algorithm are checked before completeness: a future version may have a different set of fields.
-        if (version != 0 && version != EnvelopeFormat.FormatVersion)
-        {
-            throw Unsupported("format version is not supported");
-        }
-
-        if (algorithm != 0 && !EnvelopeFormat.IsKnownAlgorithm(algorithm))
-        {
-            throw Unsupported("algorithm is not supported");
         }
 
         // An explicitly written zero is semantically indistinguishable from an absent field in proto3 and is rejected too.

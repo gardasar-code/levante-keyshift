@@ -83,6 +83,14 @@ public sealed class EnvelopeReaderTests
                 { "format version is not supported", Build(static x => x.FormatVersion = 2) },
                 { "format version is not supported", Build(static x => x.FormatVersion = uint.MaxValue) },
                 { "algorithm is not supported", Build(static x => x.AlgorithmId = 3) },
+
+                // Such an envelope is new, not damaged, although its other fields break the rules of Wire v1.
+                { "format version is not supported", [.. Build(static x => x.FormatVersion = 2), 0x52, 0x01, 0x00] },
+                { "algorithm is not supported", Build(static x =>
+                {
+                    x.AlgorithmId = 3;
+                    x.Nonce = ByteString.CopyFrom(new byte[24]);
+                }) },
                 { "envelope version is not supported", [0x4B, 0x53, 0x02, 0x00, .. valid[4..]] },
                 { "envelope version is not supported", [0x4B, 0x53, 0x01, 0x01, .. valid[4..]] },
                 { "envelope version is not supported", [0x4B, 0x53, 0x02, 0x00] },

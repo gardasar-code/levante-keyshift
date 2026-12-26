@@ -32,7 +32,8 @@ public static class EnvelopeFormat
     /// Checks the Wire v1 signature without parsing and without exceptions. Distinguishes an envelope from legacy plaintext.
     /// </summary>
     /// <param name="data">The beginning of the data or the whole data.</param>
-    /// <returns><see langword="true"/> if the data starts with the signature. Envelope validity is not checked.</returns>
+    /// <returns><see langword="true"/> if the data starts with the signature. Envelope validity is not checked. <see langword="false"/> does not prove
+    /// plaintext: a newer version of the SDK may write another signature.</returns>
     public static bool IsEnvelope(ReadOnlySpan<byte> data) => data.StartsWith(Prefix);
 
     /// <summary>

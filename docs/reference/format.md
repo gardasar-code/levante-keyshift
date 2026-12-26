@@ -27,7 +27,8 @@ Rejected: duplicate and unknown fields, wrong wire type, a varint in non-minimal
 5 bytes, a value greater than `uint32`, truncation and trailing bytes, a missing required field. Field order is not
 checked on read. Writing always goes in ascending field number order; an empty `ciphertext` is omitted.
 
-An unknown version or algorithm yields `UnsupportedFormat`; all other violations yield `InvalidEnvelope`.
+An unknown version or algorithm yields `UnsupportedFormat`; all other violations yield `InvalidEnvelope`. The version and the algorithm
+are written first and are checked as soon as they are read, so a record of a newer format is not taken for a damaged one.
 
 ## AAD
 
