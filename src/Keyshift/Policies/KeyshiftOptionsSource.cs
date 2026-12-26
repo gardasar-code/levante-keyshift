@@ -1,4 +1,6 @@
+using Levante.Keyshift.Settings;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
 namespace Levante.Keyshift.Policies;
@@ -9,14 +11,22 @@ namespace Levante.Keyshift.Policies;
 /// </summary>
 internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<KeyshiftOptions>? configure)
 {
+    internal static SettingsNode Schema { get; } = CreateSchema();
+
+    /// <exception cref="OptionsValidationException">The section has an unknown name or a wrong value.</exception>
     public KeyshiftOptions Load()
     {
         var options = new KeyshiftOptions();
         // No ?. operator: the binding source generator (AOT) does not intercept a conditional call.
         if (section is not null)
         {
-            // A misspelled name must not leave a default in effect: for Tenants it means every tenant.
-            section.Bind(options, static x => x.ErrorOnUnknownConfiguration = true);
+            var errors = Schema.Check(section, "LKS5217");
+            if (errors.Count > 0)
+            {
+                throw new OptionsValidationException(nameof(KeyshiftOptions), typeof(KeyshiftOptions), errors);
+            }
+
+            section.Bind(options);
         }
 
         configure?.Invoke(options);
@@ -25,4 +35,33 @@ internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<Keys
 
     public IDisposable? OnChange(Action reload) =>
         section is null ? null : ChangeToken.OnChange(section.GetReloadToken, reload);
+
+    private static SettingsNode CreateSchema()
+    {
+        var route = SettingsNode.Section(new()
+        {
+            [nameof(RouteOptions.ProviderId)] = SettingsNode.Text,
+            [nameof(RouteOptions.KeyId)] = SettingsNode.Text,
+            [nameof(RouteOptions.AlgorithmId)] = SettingsNode.Integer,
+        });
+        return SettingsNode.Section(new()
+        {
+            [nameof(KeyshiftOptions.Providers)] = SettingsNode.Many(SettingsNode.Section(new()
+            {
+                [nameof(ProviderModeOptions.Mode)] = SettingsNode.Choice<ProviderMode>(),
+            })),
+            [nameof(KeyshiftOptions.Policies)] = SettingsNode.Many(SettingsNode.Section(new()
+            {
+                [nameof(PolicyOptions.Purpose)] = SettingsNode.Text,
+                [nameof(PolicyOptions.MaxPlaintextSize)] = SettingsNode.Integer,
+                [nameof(PolicyOptions.Write)] = route,
+                [nameof(PolicyOptions.Read)] = SettingsNode.Many(route),
+                [nameof(PolicyOptions.Tenants)] = SettingsNode.Section(new()
+                {
+                    [nameof(TenantOptions.Mode)] = SettingsNode.Choice<TenantMode>(),
+                    [nameof(TenantOptions.Allowed)] = SettingsNode.Many(SettingsNode.Identifier),
+                }),
+            })),
+        });
+    }
 }

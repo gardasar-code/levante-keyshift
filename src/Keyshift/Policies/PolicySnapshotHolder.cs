@@ -75,12 +75,16 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
                     return;
                 }
             }
+            catch (OptionsValidationException exception)
+            {
+                errors = [.. exception.Failures];
+            }
 #pragma warning disable CA1031 // An exception on the configuration reload thread would terminate the application process.
             catch (Exception exception)
 #pragma warning restore CA1031
             {
                 // The binder's message contains the option value, so only the type goes to the log.
-                errors = [$"LKS5217: a setting has an unknown name or an unreadable value ({exception.GetType().Name})."];
+                errors = [$"LKS5217: the settings could not be read ({exception.GetType().Name})."];
             }
 
             _telemetry.RecordPolicyReload(isApplied: false);
