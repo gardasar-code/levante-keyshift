@@ -45,6 +45,12 @@
 Маршрут и `wrapped_dek` в AAD не входят, поэтому смена KMS не меняет данные. `EnvelopeFormat.ReadUnverifiedRoute` возвращает маршрут без
 обращения к KMS; он не аутентифицирован.
 
+## Привязка в KMS
+
+Если ключ в KMS привязан к контексту (`ContextBinding`), KMS тоже проверяет SHA-256 от AAD: адаптер Vault передаёт его как
+`associated_data` ([ADR-013](../architecture/decisions/adr-013-wrap-context-binding.ru.md)). В режиме `KeyTemplate` вместо `{tenant}` в
+`KeyId` подставляются 32 шестнадцатеричные цифры TenantId в нижнем регистре. Оба правила так же неизменны, как Wire v1.
+
 ## Key commitment
 
 `HMAC-SHA256(key: DEK, data: "LKS1-commit" || AAD)`. Сравнивается за постоянное время до расшифровки.

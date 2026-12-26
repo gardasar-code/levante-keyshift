@@ -14,7 +14,7 @@ fixed by the first stable version.
 
 1. Wire v1 stays readable in every later version. The full text of the promise is in
    [compatibility](../../reference/compatibility.md). The format has not changed since `0.1.0-preview.1`, so records of previews are
-   covered too.
+   covered too. The same holds for the binding passed to the KMS (ADR-013) and for the substitution of `{tenant}`.
 2. Stored envelopes are part of the tests. The tests hold hashes of the envelopes, so generating the vectors again cannot hide a change.
 3. Before 1.0 a minor version may break the API, settings and telemetry, a patch may not.
 4. The interfaces for calling (`IEnvelopeEncryptor`, `IEnvelopeMigrator`) may get new members. The interface for adapters does not:

@@ -53,7 +53,7 @@ GitHub Release, в том числе на теге. Если выпуск по �
 `dotnet pack` сравнивает каждый пакет с версией на nuget.org из `PackageValidationBaselineVersion` и отказывает, если публичный
 API изменился несовместимо. Если изменение намеренное, выполните
 `dotnet pack src/<проект> -c Release -p:ApiCompatGenerateSuppressionFile=true`, закоммитьте созданный
-`CompatibilitySuppressions.xml` и начните запись в CHANGELOG со слова «Ломающее:».
+`CompatibilitySuppressions.xml` и начните запись в CHANGELOG со слова «Несовместимо».
 
 `Levante.Keyshift` и `Levante.Keyshift.Testing` зависят от точной версии `Levante.Keyshift.Abstractions`, а
 `Levante.Keyshift.Vault.StrictTls` — от точной версии `Levante.Keyshift.Vault`: они используют внутренние члены, а их эта проверка
