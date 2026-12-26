@@ -141,6 +141,21 @@ public sealed class VaultTransitOptionsValidatorTests
         Assert.Equal(("vault", ProviderCapabilities.Rewrap | ProviderCapabilities.Batch), (provider.ProviderId, provider.Capabilities));
     }
 
+    [Theory]
+    [InlineData("CaCertificate")]
+    [InlineData("Keys:0:Binding")]
+    public void Should_Throw_On_Resolution_When_Setting_Is_Unknown(string name)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Keys:0:KeyId"] = "key", [name] = "marker" }).Build();
+        using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", configuration).BuildServiceProvider();
+
+        var error = Assert.Throws<InvalidOperationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
+
+        Assert.Contains(name.Split(':')[^1], error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("marker", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Should_Throw_On_Resolution_When_Options_Are_Invalid()
     {

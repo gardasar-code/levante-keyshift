@@ -80,7 +80,7 @@ internal sealed partial class PolicySnapshotHolder : IDisposable
 #pragma warning restore CA1031
             {
                 // The binder's message contains the option value, so only the type goes to the log.
-                errors = [$"LKS5217: the option value could not be read ({exception.GetType().Name})."];
+                errors = [$"LKS5217: a setting has an unknown name or an unreadable value ({exception.GetType().Name})."];
             }
 
             _telemetry.RecordPolicyReload(isApplied: false);
