@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
+using Levante.Keyshift.Settings;
 
 namespace Levante.Keyshift.Vault;
 
@@ -10,6 +11,33 @@ internal static partial class VaultTransitOptionsValidator
     public const string TenantMarker = "{tenant}";
 
     private const string SampleTenant = "00000000000000000000000000000000";
+
+    /// <summary>Expected shape of the configuration section.</summary>
+    public static SettingsNode Schema { get; } = SettingsNode.Section(new()
+    {
+        [nameof(VaultTransitOptions.Address)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.Mount)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.Namespace)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.TokenFile)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.TokenRefreshInterval)] = SettingsNode.Duration,
+        [nameof(VaultTransitOptions.CaCertificateFile)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.CertificateRevocationMode)] = SettingsNode.Choice<X509RevocationMode>(),
+        [nameof(VaultTransitOptions.ClientCertificateFile)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.ClientCertificateKeyFile)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.AllowInsecureHttp)] = SettingsNode.Boolean,
+        [nameof(VaultTransitOptions.EnableRewrap)] = SettingsNode.Boolean,
+        [nameof(VaultTransitOptions.OperationTimeout)] = SettingsNode.Duration,
+        [nameof(VaultTransitOptions.MaxRetries)] = SettingsNode.Integer,
+        [nameof(VaultTransitOptions.RetryBaseDelay)] = SettingsNode.Duration,
+        [nameof(VaultTransitOptions.MaxConcurrency)] = SettingsNode.Integer,
+        [nameof(VaultTransitOptions.MaxQueueLength)] = SettingsNode.Integer,
+        [nameof(VaultTransitOptions.Keys)] = SettingsNode.Many(SettingsNode.Section(new()
+        {
+            [nameof(VaultTransitKeyOptions.KeyId)] = SettingsNode.Text,
+            [nameof(VaultTransitKeyOptions.TransitKeyName)] = SettingsNode.Text,
+            [nameof(VaultTransitKeyOptions.ContextBinding)] = SettingsNode.Boolean,
+        })),
+    });
 
     public static List<string> Validate(VaultTransitOptions options)
     {

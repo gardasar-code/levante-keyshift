@@ -25,8 +25,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Changed
 
-- **Breaking: settings.** An unknown name in the `Keyshift` section or in the section of the Vault adapter is an error: at startup the
-  host does not start, on reload the previous policy stays (`LKS5217`). A misspelled `Tenants` used to open the policy to every tenant.
+- **Breaking: settings.** An unknown name, an empty value or a value in place of a section is an error in `Keyshift` and in the section of
+  the Vault adapter: at startup the host does not start, on reload the previous policy stays (`LKS5217`, `LKS5422`). A mistake in
+  `Tenants` used to open the policy to every tenant. The error has the path of the setting but not its value.
   Check these sections for names of your own before the update (#158).
 - **Breaking: batches.** `DecryptBatchItem` is now `DecryptItemResult`, `MigrateBatchItem` is `MigrateItemResult` (#140).
 - **Breaking: adapters.** `IBatchKeyWrappingProvider.UnwrapBatchAsync` returns `UnwrapBatchResult` for each item instead of

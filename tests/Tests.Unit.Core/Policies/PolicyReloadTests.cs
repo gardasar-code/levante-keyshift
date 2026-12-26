@@ -234,12 +234,29 @@ public sealed class PolicyReloadTests
     [InlineData("Policies:0:Write:Algorithm")]
     [InlineData("Providers:kms-a:Modes")]
     [InlineData("Policy:0:Purpose")]
-    public async Task Should_Reject_Unknown_Setting_At_Startup_And_On_Reload(string name)
+    [InlineData("Providers")]
+    [InlineData("Providers:kms-b")]
+    [InlineData("Policies")]
+    [InlineData("Policies:0")]
+    [InlineData("Policies:0:Tenants")]
+    [InlineData("Policies:0:Tenants", "")]
+    [InlineData("Policies:0:Tenants:Mode")]
+    [InlineData("Policies:0:Tenants:Mode", "")]
+    [InlineData("Policies:0:Tenants:Mode", null)]
+    [InlineData("Policies:0:Tenants:Mode:0", "Any")]
+    [InlineData("Policies:0:Tenants:Allowed")]
+    [InlineData("Policies:0:Tenants:Allowed:0")]
+    [InlineData("Policies:0:MaxPlaintextSize", "")]
+    [InlineData("Policies:0:Write")]
+    [InlineData("Policies:0:Write:AlgorithmId", "")]
+    [InlineData("Policies:0:Read")]
+    [InlineData("Policies:0:Read:2")]
+    public async Task Should_Reject_Unclear_Setting_At_Startup_And_On_Reload(string name, string? value = "marker")
     {
         using var host = CreateHost(out var configuration, out var logs);
         await host.StartAsync(Ct);
         var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
-        configuration[name] = "marker";
+        configuration[name] = value;
 
         Switch(configuration, ("kms-b", "key-b"));
 
@@ -248,9 +265,39 @@ public sealed class PolicyReloadTests
         var log = Assert.Single(logs.GetSnapshot(), static x => x.Level == LogLevel.Error);
         Assert.Contains("LKS5217", log.Message, StringComparison.Ordinal);
 
-        var error = Assert.Throws<InvalidOperationException>(new KeyshiftOptionsSource(configuration, configure: null).Load);
-        Assert.Contains(name.Split(':').Last(static x => x is not ("0" or "Mode" or "Purpose")), error.Message, StringComparison.Ordinal);
+        var error = Assert.Throws<OptionsValidationException>(new KeyshiftOptionsSource(configuration, configure: null).Load);
+        Assert.Equal(error.Message, log.Message[log.Message.IndexOf("LKS5217", StringComparison.Ordinal)..]);
+        Assert.Contains(error.Failures, x => name.StartsWith(x.Split(' ')[1], StringComparison.Ordinal));
         Assert.DoesNotContain("marker", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Such sections are how JSON says "nothing here".</summary>
+    [Theory]
+    [InlineData("Policies:0:Read", "")]
+    [InlineData("Policies:0:Tenants:Allowed", "")]
+    [InlineData("POLICIES:0:TENANTS:MODE", "any")]
+    public void Should_Accept_Empty_List_And_Any_Case_Of_Names(string name, string value)
+    {
+        using var host = CreateHost(out var configuration, out _);
+        configuration[name] = value;
+
+        Assert.Equal(TenantMode.Any, new KeyshiftOptionsSource(configuration, configure: null).Load().Policies[0].Tenants.Mode);
+    }
+
+    [Fact]
+    public void Should_Describe_Every_Option_When_Schema_Is_Checked()
+    {
+        var policy = KeyshiftOptionsSource.Schema.Members!["Policies"].Item!;
+
+        AssertDescribed<KeyshiftOptions>(KeyshiftOptionsSource.Schema);
+        AssertDescribed<ProviderModeOptions>(KeyshiftOptionsSource.Schema.Members!["Providers"].Item!);
+        AssertDescribed<PolicyOptions>(policy);
+        AssertDescribed<TenantOptions>(policy.Members!["Tenants"]);
+        AssertDescribed<RouteOptions>(policy.Members["Write"]);
+        AssertDescribed<RouteOptions>(policy.Members["Read"].Item!);
+
+        static void AssertDescribed<TOptions>(Settings.SettingsNode node) =>
+            Assert.Equal(typeof(TOptions).GetProperties().Select(static x => x.Name).Order(), node.Members!.Keys.Order());
     }
 
     [Fact]

@@ -5,8 +5,8 @@
 ## `Keyshift` section
 
 Applied without a restart. An error at startup stops the host; an error on reload keeps the previous policy.
-An unknown name is also an error, here and in the section of the Transit adapter: a misspelled `Tenants` must not open a policy to every
-tenant. Do not put settings of your own into these sections.
+An unknown name, an empty value or a value in place of a section is also an error (`LKS5217`): a mistake in `Tenants` must not open a
+policy to every tenant. Do not put settings of your own into this section.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -30,6 +30,9 @@ For a template it is enough that at least one tenant has a key. The KMS is not c
 key exists on the server or that the token has access to it.
 
 ## Transit adapter
+
+The same mistakes are an error at startup (`LKS5422`) if the section is passed to `AddKeyshiftVaultTransit` as `IConfiguration`. If you
+fill `VaultTransitOptions` in code, your code checks the names.
 
 Read once at startup. Only the contents of the token and client certificate files can change at runtime. If new
 files cannot be loaded, the previous ones stay in use and [`keyshift.vault.reloads`](telemetry.md) grows.

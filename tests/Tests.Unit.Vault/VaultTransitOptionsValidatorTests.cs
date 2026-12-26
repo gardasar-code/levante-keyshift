@@ -144,16 +144,31 @@ public sealed class VaultTransitOptionsValidatorTests
     [Theory]
     [InlineData("CaCertificate")]
     [InlineData("Keys:0:Binding")]
-    public void Should_Throw_On_Resolution_When_Setting_Is_Unknown(string name)
+    [InlineData("Keys")]
+    [InlineData("Keys:1")]
+    [InlineData("Keys:0:ContextBinding")]
+    [InlineData("OperationTimeout")]
+    [InlineData("CertificateRevocationMode")]
+    public void Should_Throw_On_Resolution_When_Setting_Is_Unclear(string name)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Keys:0:KeyId"] = "key", [name] = "marker" }).Build();
         using var services = new ServiceCollection().AddKeyshiftVaultTransit("vault", configuration).BuildServiceProvider();
 
-        var error = Assert.Throws<InvalidOperationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
+        var error = Assert.Throws<OptionsValidationException>(() => services.GetRequiredService<IKeyWrappingProvider>());
 
-        Assert.Contains(name.Split(':')[^1], error.Message, StringComparison.Ordinal);
+        Assert.StartsWith($"LKS5422: {name} ", Assert.Single(error.Failures), StringComparison.Ordinal);
         Assert.DoesNotContain("marker", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_Describe_Every_Option_When_Schema_Is_Checked()
+    {
+        var schema = VaultTransitOptionsValidator.Schema.Members!;
+
+        Assert.Equal(typeof(VaultTransitOptions).GetProperties().Select(static x => x.Name).Order(), schema.Keys.Order());
+        Assert.Equal(
+            typeof(VaultTransitKeyOptions).GetProperties().Select(static x => x.Name).Order(), schema["Keys"].Item!.Members!.Keys.Order());
     }
 
     [Fact]

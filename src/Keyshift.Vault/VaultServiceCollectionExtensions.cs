@@ -2,6 +2,7 @@ using System.Diagnostics.Metrics;
 using Levante.Keyshift;
 using Levante.Keyshift.Vault;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -35,8 +36,15 @@ public static class KeyshiftVaultServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
         return services.AddKeyshiftVaultTransit(providerId, options =>
-            // A misspelled name must not leave a default in effect.
-            configuration.Bind(options, static x => x.ErrorOnUnknownConfiguration = true));
+        {
+            var errors = VaultTransitOptionsValidator.Schema.Check(configuration, "LKS5422");
+            if (errors.Count > 0)
+            {
+                throw new OptionsValidationException(providerId, typeof(VaultTransitOptions), errors);
+            }
+
+            configuration.Bind(options);
+        });
     }
 
     /// <param name="services">Service collection.</param>

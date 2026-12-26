@@ -6,6 +6,9 @@
     <NoWarn>$(NoWarn);RS0026</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\SettingsNode.cs" Link="Settings\SettingsNode.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The package uses internals of Keyshift.Abstractions. -->
     <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" ExactVersion="true" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
