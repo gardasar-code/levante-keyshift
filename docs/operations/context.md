@@ -43,11 +43,15 @@ If there is no such table, calculate the `Guid` from the string:
 // Part of every record. Never change the constant or the rule.
 private const string Namespace = "a random string of the application";
 
+// Rejects a damaged string instead of replacing its characters.
+private static readonly UTF8Encoding Strict = new(false, throwOnInvalidBytes: true);
+
 public static Guid CreateTenantId(string tenant) =>
-    new(SHA256.HashData(Encoding.UTF8.GetBytes($"{Namespace}:{tenant}")).AsSpan(0, 16), bigEndian: true);
+    new(SHA256.HashData(Strict.GetBytes($"{Namespace}:{tenant}")).AsSpan(0, 16), bigEndian: true);
 ```
 
-- The string itself must be permanent. Bring it to one form first, for example to lower case, and never change that rule.
+- The string itself must be permanent. Bring it to one form first, for example with `ToLowerInvariant()` and `Normalize()`,
+  and never change that rule. `ToLower()` depends on the language of the server.
 - The rule is part of your data: without it, records cannot be read. Write a test with a fixed expected value.
 - Do not use `string.GetHashCode()`: it differs from process to process.
 

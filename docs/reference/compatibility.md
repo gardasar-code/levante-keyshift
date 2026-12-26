@@ -11,7 +11,8 @@ What stays the same between versions of the packages and what may change. The re
 records written by any `0.1.0-preview`. If one of the ciphers is broken one day, a new version may refuse it by default, but a
 setting to read and migrate old records will remain.
 
-- Wire v1 and its AAD do not change. A change means a new format version with its own number.
+- Wire v1, its AAD, the [binding](format.md#binding-in-the-kms) that the KMS checks and the names made from `{tenant}` do not change. A
+  change means a new format version with its own number.
 - A new format version or algorithm appears for reading first. Writing it is a separate step that you turn on after all
   instances are updated.
 - The other direction does not work: an older version rejects a format or an algorithm that it does not know with
@@ -23,7 +24,8 @@ This promise covers what the SDK controls. To read a record you also need:
 
 - **the key in the KMS:** without it the record is lost, whatever the version of the SDK is;
 - **a route to it in the policy** and the same `KeyId` and `ProviderId`: they are written in the record;
-- **the same context:** see [choosing the context](../operations/context.md).
+- **the same context:** see [choosing the context](../operations/context.md);
+- **a platform with the cipher of the record:** .NET takes AES-GCM and ChaCha20-Poly1305 from the operating system.
 
 ## Packages
 
@@ -37,10 +39,12 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0:
 | `KeyshiftErrorCode` and `LKS` codes | A code keeps its meaning, new ones may appear | The same |
 | Message texts | May change | May change |
 
+- A patch may fix behavior that contradicts the documentation.
 - A breaking change is marked "Breaking:" in the [changelog](../../CHANGELOG.md) together with what to do. A fix of a vulnerability
   may be an exception to this table.
 - `IEnvelopeEncryptor` and `IEnvelopeMigrator` are made to be called, not implemented: a minor version may add members to them.
-- `IKeyWrappingProvider` is made to be implemented. A new ability of a provider comes as a separate optional interface.
+- `IKeyWrappingProvider`, `IBatchKeyWrappingProvider` and `IKeyRouteValidator` are made to be implemented. A new ability of a provider
+  comes as a separate optional interface, also before 1.0.
 - `Levante.Keyshift.Testing` may get stricter checks in a minor version, so an adapter that passed may stop passing.
 - `Levante.Keyshift.Vault.StrictTls` is experimental (`LKS9001`): it may change or disappear in any version.
 - Update all `Levante.Keyshift*` packages together.

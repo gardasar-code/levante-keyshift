@@ -42,8 +42,14 @@ Each string takes 1–256 bytes of UTF-8. `Guid.Empty` is forbidden. UTF-8 is st
 is rejected. Unicode is **not normalized**: the composed and decomposed forms of `é` are different contexts; the application
 must pass the same form.
 
-The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data. `EnvelopeFormat.ReadUnverifiedRoute` returns the
-route without the KMS; it is not authenticated.
+The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data.
+`EnvelopeFormat.ReadUnverifiedRoute` returns the route without the KMS; it is not authenticated.
+
+## Binding in the KMS
+
+If the key in the KMS is bound to the context (`ContextBinding`), the KMS also checks SHA-256 of the AAD: the Vault adapter passes it as
+`associated_data` ([ADR-013](../architecture/decisions/adr-013-wrap-context-binding.md)). In `KeyTemplate` mode `{tenant}` in `KeyId` is
+replaced with the 32 lowercase hexadecimal digits of the TenantId. Both rules are as permanent as Wire v1.
 
 ## Key commitment
 
