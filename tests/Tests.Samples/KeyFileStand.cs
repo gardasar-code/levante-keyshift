@@ -25,6 +25,8 @@ internal sealed class KeyFileStand : IDisposable
         Provider = _services.GetRequiredService<IKeyWrappingProvider>();
     }
 
+    private static EncryptionContext Record { get; } = EncryptionContext.Create(Guid.NewGuid(), "sample", "1");
+
     public string KeysFile { get; }
 
     public IKeyWrappingProvider Provider { get; }
@@ -45,14 +47,22 @@ internal sealed class KeyFileStand : IDisposable
     /// </summary>
     public async Task<byte[]> WrapAsync(WrapContext context, CancellationToken cancellationToken)
     {
-        var recorder = new WrapRecorder(Provider, context);
-        await using var services = new ServiceCollection()
-            .AddSingleton<IKeyWrappingProvider>(recorder)
-            .AddKeyshift(static x => x.Policies.Add(CreatePolicy()))
-            .BuildServiceProvider();
-        await services.GetRequiredService<IEnvelopeEncryptor>().EncryptAsync(
-            new byte[1], EncryptionContext.Create(Guid.NewGuid(), "sample", "1"), cancellationToken);
-        return recorder.Wrapped;
+        var probe = new ProbeProvider(Provider, context);
+        await using var services = CreateCore(probe);
+        await services.GetRequiredService<IEnvelopeEncryptor>().EncryptAsync(new byte[1], Record, cancellationToken);
+        return probe.Wrapped!;
+    }
+
+    /// <summary>
+    /// Unwraps a key through the core, for failures only: the envelope is written with another data key, so an accepted wrapped key
+    /// ends with <see cref="EnvelopeAuthenticationException"/>.
+    /// </summary>
+    public async Task UnwrapAsync(byte[] wrapped, WrapContext context, CancellationToken cancellationToken)
+    {
+        await using var services = CreateCore(new ProbeProvider(Provider, context) { Wrapped = wrapped });
+        var encryptor = services.GetRequiredService<IEnvelopeEncryptor>();
+        var envelope = await encryptor.EncryptAsync(new byte[1], Record, cancellationToken);
+        using var plaintext = await encryptor.DecryptAsync(envelope, Record, cancellationToken);
     }
 
     public static PolicyOptions CreatePolicy(string keyId = Key) => new()
@@ -67,20 +77,26 @@ internal sealed class KeyFileStand : IDisposable
         _directory.Delete(recursive: true);
     }
 
-    /// <summary>Wraps with the context of the test instead of the one chosen by the core, and keeps the result.</summary>
-    private sealed class WrapRecorder(IKeyWrappingProvider inner, WrapContext context) : IKeyWrappingProvider
+    private static ServiceProvider CreateCore(IKeyWrappingProvider provider) => new ServiceCollection()
+        .AddSingleton(provider)
+        .AddKeyshift(static x => x.Policies.Add(CreatePolicy()))
+        .BuildServiceProvider();
+
+    /// <summary>Calls the adapter with the context of the test instead of the one chosen by the core.</summary>
+    private sealed class ProbeProvider(IKeyWrappingProvider inner, WrapContext context) : IKeyWrappingProvider
     {
         public string ProviderId => inner.ProviderId;
 
         public ProviderCapabilities Capabilities => inner.Capabilities;
 
-        public byte[] Wrapped { get; private set; } = [];
+        /// <summary>The wrapped key. When the test sets it, a wrap returns it without calling the adapter.</summary>
+        public byte[]? Wrapped { get; set; }
 
         public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext _, CancellationToken cancellationToken) =>
-            Wrapped = await inner.WrapAsync(dataKey, context, cancellationToken);
+            Wrapped ??= await inner.WrapAsync(dataKey, context, cancellationToken);
 
         public Task UnwrapAsync(
             ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext _, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            inner.UnwrapAsync(wrappedKey, destination, context, cancellationToken);
     }
 }

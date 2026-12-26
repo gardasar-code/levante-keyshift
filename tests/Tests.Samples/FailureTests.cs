@@ -94,10 +94,7 @@ public sealed class FailureTests
         using var stand = new KeyFileStand();
         File.Delete(stand.KeysFile);
 
-        var exception = await Assert.ThrowsAsync<KeyProviderException>(() => stand.Provider.RewrapAsync(
-            new byte[length], KeyFileStand.Context, TestContext.Current.CancellationToken));
-
-        Assert.Equal(KeyshiftErrorCode.ProviderRejected, exception.Code);
+        await AssertFailsAsync(stand, new byte[length], KeyshiftErrorCode.ProviderRejected, isWrapChecked: false);
     }
 
     /// <summary>Format, version, nonce, encrypted key and tag: no byte can be changed unnoticed.</summary>
@@ -134,6 +131,21 @@ public sealed class FailureTests
             isWrapChecked: false);
     }
 
+    /// <summary>The version is authenticated by itself, not only through its key: here both versions have the same key.</summary>
+    [Fact]
+    public async Task Should_Reject_Wrapped_Key_When_Version_Is_Replaced()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var stand = new KeyFileStand();
+        var wrapped = await stand.WrapAsync(KeyFileStand.Context, ct);
+        var content = await File.ReadAllTextAsync(stand.KeysFile, ct);
+        await File.AppendAllTextAsync(stand.KeysFile, content.Replace(":1:", ":2:", StringComparison.Ordinal), ct);
+        Assert.True((await stand.Provider.RewrapAsync(wrapped, KeyFileStand.Context, ct)).IsChanged);
+        wrapped[4] = 2;
+
+        await AssertFailsAsync(stand, wrapped, KeyshiftErrorCode.ProviderRejected, isWrapChecked: false);
+    }
+
     /// <summary>A repeated nonce breaks AES-GCM, and nothing else shows it: the records stay readable.</summary>
     [Fact]
     public async Task Should_Use_New_Nonce_When_Key_Is_Wrapped()
@@ -158,7 +170,7 @@ public sealed class FailureTests
             wrapped, KeyFileStand.Context with { Binding = new byte[length] }, TestContext.Current.CancellationToken));
     }
 
-    /// <summary>Checks a write and a rewrap. An unwrap goes through the same steps as a rewrap, and the contract checks it.</summary>
+    /// <summary>Checks a rewrap, an unwrap and, unless only the wrapped key is wrong, a wrap.</summary>
     private static async Task AssertFailsAsync(
         KeyFileStand stand,
         byte[] wrapped,
@@ -169,7 +181,7 @@ public sealed class FailureTests
     {
         var ct = TestContext.Current.CancellationToken;
         var used = context ?? KeyFileStand.Context;
-        List<Func<Task>> calls = [() => stand.Provider.RewrapAsync(wrapped, used, ct)];
+        List<Func<Task>> calls = [() => stand.Provider.RewrapAsync(wrapped, used, ct), () => stand.UnwrapAsync(wrapped, used, ct)];
         if (isWrapChecked)
         {
             calls.Add(() => stand.WrapAsync(used, ct));

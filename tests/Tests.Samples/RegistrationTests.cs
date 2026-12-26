@@ -69,11 +69,26 @@ public sealed class RegistrationTests
         Assert.All(failures, x => Assert.Equal([error], Assert.IsType<OptionsValidationException>(x).Failures));
     }
 
-    [Fact]
-    public async Task Should_Not_Start_When_Policy_Uses_Unknown_Key()
+    /// <summary>The other keys are a name without a tenant and a name that only looks like the one of a tenant.</summary>
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("profile-{tenant}")]
+    [InlineData("data-{tenant}")]
+    [InlineData("data-{tenant}-old")]
+    [InlineData("info-{tenant}-new")]
+    public async Task Should_Not_Start_When_Policy_Uses_Unknown_Key(string keyId)
     {
         using var stand = new KeyFileStand();
-        using var host = CreateHost(stand.Configure, KeyFileStand.CreatePolicy("missing"));
+        var policy = KeyFileStand.CreatePolicy(keyId);
+        policy.Tenants.Mode = keyId.Contains("{tenant}", StringComparison.Ordinal) ? TenantMode.KeyTemplate : TenantMode.Any;
+        using var host = CreateHost(
+            x =>
+            {
+                stand.Configure(x);
+                x.KeyIds.Add("data-" + new string('x', 32));
+                x.KeyIds.Add("data-" + new string('0', 32) + "-new");
+            },
+            policy);
 
         var exception = await Assert.ThrowsAsync<OptionsValidationException>(
             () => host.StartAsync(TestContext.Current.CancellationToken));
@@ -81,7 +96,7 @@ public sealed class RegistrationTests
         Assert.StartsWith("LKS5219", Assert.Single(exception.Failures), StringComparison.Ordinal);
     }
 
-    /// <summary>The adapter cannot tell which tenants will come, so it does not reject a template.</summary>
+    /// <summary>One tenant with a key is enough for a template. The key of another tenant is found missing on the call.</summary>
     [Fact]
     public async Task Should_Use_Key_Of_Tenant_When_Policy_Has_Template()
     {
