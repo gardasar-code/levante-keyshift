@@ -80,6 +80,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Documentation
 
+- **Your own adapter:** a sample of a KMS adapter with contract and failure tests, and the steps to write one:
+  [Samples.CustomAdapter](samples/Samples.CustomAdapter/README.md). Not for production (#146).
 - **Sample and landing page:** the sample installs `0.1.0-preview.5`, and the landing page shows the strict TLS package (#58).
 - **Settings:** the reference lists the allowed values of the Vault adapter settings and explains that `OperationTimeout` limits one
   request to Transit: rotation of a key with `ContextBinding` takes two (#136).
