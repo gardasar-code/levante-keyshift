@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
@@ -13,12 +12,12 @@ using Npgsql;
 namespace Levante.Keyshift.Tests.Aspire;
 
 /// <summary>
-/// One stand per assembly: Vault, OpenBao, their Agents and the demo from the sample, plus PostgreSQL and two more servers for
+/// One stand per assembly: Vault, OpenBao, their Agents, PostgreSQL and both demos from the samples, plus two more servers for
 /// the migration tests, and two with an audit log. Each test creates its own keys, tokens and records.
 /// </summary>
 public sealed class StandFixture : IAsyncLifetime
 {
-    private const string DatabaseName = "database";
+    private const string DatabaseServerName = "postgres";
     private const string AuditLogName = "audit.log";
     private const string AuditMount = "/audit";
 
@@ -34,11 +33,12 @@ public sealed class StandFixture : IAsyncLifetime
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
 
     private readonly DirectoryInfo _runtime = Directory.CreateTempSubdirectory("keyshift-stand-");
-    private readonly string _databasePassword = Guid.NewGuid().ToString("N");
     private DistributedApplication? _app;
     private NpgsqlDataSource? _database;
 
-    /// <summary>PostgreSQL with the table from <see cref="RecordStore"/>.</summary>
+    /// <summary>
+    /// The default database of the stand server, with the table from <see cref="RecordStore"/>. The web demo has its own one.
+    /// </summary>
     internal NpgsqlDataSource Database => _database!;
 
     internal DistributedApplication App => _app!;
@@ -66,7 +66,7 @@ public sealed class StandFixture : IAsyncLifetime
             _app.ResourceNotifications.WaitForResourceHealthyAsync(GetSourceName("openbao"), timeout.Token),
             _app.ResourceNotifications.WaitForResourceHealthyAsync(GetAuditedName("vault"), timeout.Token),
             _app.ResourceNotifications.WaitForResourceHealthyAsync(GetAuditedName("openbao"), timeout.Token),
-            CreateDatabaseAsync(timeout.Token));
+            ConnectDatabaseAsync(timeout.Token));
         using var admin = await CreateAdminAsync(GetAuditedName("vault"), timeout.Token);
         await admin.EnableFileAuditAsync($"{AuditMount}/{AuditLogName}", timeout.Token);
     }
@@ -124,6 +124,17 @@ public sealed class StandFixture : IAsyncLifetime
     /// <summary>CA of the given server, to issue certificates in a test.</summary>
     internal StandTls GetTls(string server) => GetServer(server).Tls;
 
+    /// <summary>Creates an empty database on the stand server.</summary>
+    /// <returns>Connection string.</returns>
+    internal async Task<string> CreateDatabaseAsync(CancellationToken ct)
+    {
+        var name = $"test_{Guid.NewGuid():N}";
+        await using var command = Database.CreateCommand($"CREATE DATABASE {name}");
+        await command.ExecuteNonQueryAsync(ct);
+        var server = await App.GetConnectionStringAsync(DatabaseServerName, ct);
+        return new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+    }
+
     private TransitServerResource GetServer(string server) =>
         App.Services.GetRequiredService<DistributedApplicationModel>().Resources
             .OfType<TransitServerResource>().Single(x => x.Name == server);
@@ -143,10 +154,6 @@ public sealed class StandFixture : IAsyncLifetime
                 GetAuditedName("openbao"), "openbao/openbao", "2.7.4", "BAO", SourceDirectory, tls))
             .WithContainerFiles("/audit-config", [new ContainerFile { Name = "audit.hcl", Contents = AuditConfig }])
             .WithArgs("-config=/audit-config/audit.hcl");
-        builder.AddContainer(DatabaseName, "postgres", "18.6")
-            .WithImageRegistry("docker.io")
-            .WithEnvironment("POSTGRES_PASSWORD", _databasePassword)
-            .WithEndpoint(targetPort: 5432, name: "tcp", scheme: "tcp");
     }
 
     private string GetAuditDirectory(string server) => Path.Combine(RuntimeDirectory, $"{server}-log");
@@ -164,32 +171,10 @@ public sealed class StandFixture : IAsyncLifetime
         return server.WithBindMount(directory, AuditMount);
     }
 
-    private async Task CreateDatabaseAsync(CancellationToken ct)
+    private async Task ConnectDatabaseAsync(CancellationToken ct)
     {
-        await App.ResourceNotifications.WaitForResourceAsync(DatabaseName, KnownResourceStates.Running, ct);
-        var endpoint = App.GetEndpoint(DatabaseName, "tcp");
-        _database = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder
-        {
-            Host = endpoint.Host,
-            Port = endpoint.Port,
-            Username = "postgres",
-            Password = _databasePassword,
-        }.ConnectionString);
-
-        // The container runs before the server accepts connections. Until then the proxy closes them, and depending on the
-        // moment the driver reports it either as its own exception or as a socket one.
-        while (true)
-        {
-            try
-            {
-                await RecordStore.CreateTableAsync(_database, ct);
-                return;
-            }
-            catch (Exception error) when (error is SocketException or IOException
-                or NpgsqlException and not PostgresException { SqlState: not PostgresErrorCodes.CannotConnectNow })
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(200), ct);
-            }
-        }
+        await App.ResourceNotifications.WaitForResourceHealthyAsync(DatabaseServerName, ct);
+        _database = NpgsqlDataSource.Create((await App.GetConnectionStringAsync(DatabaseServerName, ct))!);
+        await RecordStore.CreateTableAsync(_database, ct);
     }
 }
