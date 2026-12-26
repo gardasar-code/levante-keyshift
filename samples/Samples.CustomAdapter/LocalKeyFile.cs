@@ -18,7 +18,8 @@ public static class LocalKeyFile
     /// <remarks>
     /// <para>In a real KMS this is a command of its administrator, and the adapter has no permission for it. Here run it as the user
     /// of the service: the new file belongs to whoever runs it. The permissions of the existing file are kept on Linux and macOS,
-    /// its owner and group are not.</para>
+    /// its owner and group are not: if the group may read the file, a rotation by another user gives the keys to the group of that
+    /// user and takes them from the service.</para>
     /// <para>The file is replaced as a whole, so the adapter never sees half of it. On Windows the replacement can fail while the
     /// adapter reads the file: repeat it. A read at that moment can fail too, also with denied access.</para>
     /// <para>The directory is not flushed: after a power failure right after the call the old file may come back, and records

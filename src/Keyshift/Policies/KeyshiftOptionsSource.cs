@@ -20,13 +20,13 @@ internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<Keys
         // No ?. operator: the binding source generator (AOT) does not intercept a conditional call.
         if (section is not null)
         {
-            var errors = Schema.Check(section, "LKS5217");
+            var settings = Schema.Read(section, "LKS5217", out var errors);
             if (errors.Count > 0)
             {
                 throw new OptionsValidationException(nameof(KeyshiftOptions), typeof(KeyshiftOptions), errors);
             }
 
-            section.Bind(options);
+            settings.Bind(options);
         }
 
         configure?.Invoke(options);
@@ -60,7 +60,7 @@ internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<Keys
                 {
                     [nameof(TenantOptions.Mode)] = SettingsNode.Choice<TenantMode>(),
                     [nameof(TenantOptions.Allowed)] = SettingsNode.Many(SettingsNode.Identifier),
-                }),
+                }, required: nameof(TenantOptions.Mode)),
             })),
         });
     }

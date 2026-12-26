@@ -15,7 +15,7 @@ internal static partial class VaultTransitOptionsValidator
     /// <summary>Expected shape of the configuration section.</summary>
     public static SettingsNode Schema { get; } = SettingsNode.Section(new()
     {
-        [nameof(VaultTransitOptions.Address)] = SettingsNode.Text,
+        [nameof(VaultTransitOptions.Address)] = SettingsNode.Address,
         [nameof(VaultTransitOptions.Mount)] = SettingsNode.Text,
         [nameof(VaultTransitOptions.Namespace)] = SettingsNode.Text,
         [nameof(VaultTransitOptions.TokenFile)] = SettingsNode.Text,
@@ -58,7 +58,7 @@ internal static partial class VaultTransitOptionsValidator
             || address.Scheme == Uri.UriSchemeHttps
             || (address.Scheme == Uri.UriSchemeHttp && options.AllowInsecureHttp),
             "LKS5402: HTTPS is required. HTTP is allowed only with AllowInsecureHttp.");
-        Check(MountPattern().IsMatch(options.Mount), "LKS5403: Mount contains invalid characters.");
+        Check(MountPattern().IsMatch(options.Mount ?? ""), "LKS5403: Mount contains invalid characters.");
         Check(
             options.Namespace is null || MountPattern().IsMatch(options.Namespace.TrimEnd('/')),
             "LKS5404: Namespace contains invalid characters.");

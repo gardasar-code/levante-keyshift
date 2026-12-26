@@ -37,13 +37,13 @@ public static class KeyshiftVaultServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         return services.AddKeyshiftVaultTransit(providerId, options =>
         {
-            var errors = VaultTransitOptionsValidator.Schema.Check(configuration, "LKS5422");
+            var settings = VaultTransitOptionsValidator.Schema.Read(configuration, "LKS5422", out var errors);
             if (errors.Count > 0)
             {
                 throw new OptionsValidationException(providerId, typeof(VaultTransitOptions), errors);
             }
 
-            configuration.Bind(options);
+            settings.Bind(options);
         });
     }
 

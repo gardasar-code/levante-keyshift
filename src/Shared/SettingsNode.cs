@@ -13,12 +13,23 @@ internal sealed class SettingsNode
     private readonly Func<string, bool>? _canRead;
     private readonly Dictionary<string, SettingsNode>? _members;
     private readonly SettingsNode? _item;
+    private readonly bool _mayBeEmpty;
+    private readonly string? _required;
 
-    private SettingsNode(Func<string, bool>? canRead, Dictionary<string, SettingsNode>? members, SettingsNode? item) =>
-        (_canRead, _members, _item) = (canRead, members, item);
+    private SettingsNode(
+        Func<string, bool>? canRead = null,
+        Dictionary<string, SettingsNode>? members = null,
+        SettingsNode? item = null,
+        bool mayBeEmpty = false,
+        string? required = null) =>
+        (_canRead, _members, _item, _mayBeEmpty, _required) = (canRead, members, item, mayBeEmpty, required);
 
-    /// <summary>Text. The only value that may be empty: the options validation decides whether it may.</summary>
-    public static SettingsNode Text { get; } = Value(static _ => true);
+    /// <summary>Text. It may be empty: the options validation decides whether that is an error.</summary>
+    public static SettingsNode Text { get; } = new(static _ => true, mayBeEmpty: true);
+
+    /// <summary>Address. The binder would put an unreadable one, with any credentials in it, into its exception.</summary>
+    public static SettingsNode Address { get; } =
+        new(static x => Uri.TryCreate(x, UriKind.RelativeOrAbsolute, out _), mayBeEmpty: true);
 
     public static SettingsNode Integer { get; } =
         Value(static x => int.TryParse(x, NumberStyles.Integer, CultureInfo.InvariantCulture, out _));
@@ -37,22 +48,38 @@ internal sealed class SettingsNode
     public static SettingsNode Choice<TEnum>()
         where TEnum : struct, Enum => Value(static x => Enum.TryParse<TEnum>(x, ignoreCase: true, out _));
 
-    public static SettingsNode Section(Dictionary<string, SettingsNode> members) =>
-        new(null, new Dictionary<string, SettingsNode>(members, StringComparer.OrdinalIgnoreCase), null);
+    /// <param name="members">Allowed names.</param>
+    /// <param name="required">Name that must be present: without it the section would mean a permissive default.</param>
+    public static SettingsNode Section(Dictionary<string, SettingsNode> members, string? required = null) =>
+        new(members: new Dictionary<string, SettingsNode>(members, StringComparer.OrdinalIgnoreCase), required: required);
 
     /// <summary>List, or a dictionary with any names.</summary>
-    public static SettingsNode Many(SettingsNode item) => new(null, null, item);
+    public static SettingsNode Many(SettingsNode item) => new(item: item);
 
-    /// <summary>Checks a section.</summary>
-    /// <returns>Errors, one for each wrong setting.</returns>
-    public List<string> Check(IConfiguration configuration, string code)
+    /// <summary>Copies a section and checks the copy.</summary>
+    /// <param name="configuration">Section.</param>
+    /// <param name="code">Code of the errors.</param>
+    /// <param name="errors">Errors, one for each wrong setting.</param>
+    /// <returns>The copy to bind. A reload between the check and the binding does not change it.</returns>
+    public IConfiguration Read(IConfiguration configuration, string code, out List<string> errors)
+    {
+        const string root = "root";
+        var values = configuration.AsEnumerable(makePathsRelative: true)
+            .Select(static x => KeyValuePair.Create(ConfigurationPath.Combine(root, x.Key), x.Value))
+            .Append(KeyValuePair.Create(root, (configuration as IConfigurationSection)?.Value));
+        var copy = new ConfigurationBuilder().AddInMemoryCollection(values).Build().GetSection(root);
+        errors = Check(copy, code);
+        return copy;
+    }
+
+    private static SettingsNode Value(Func<string, bool> canRead) => new(canRead);
+
+    private List<string> Check(IConfiguration configuration, string code)
     {
         var errors = new List<string>();
         Check(configuration, path: "", (path, reason) => errors.Add($"{code}: {(path.Length == 0 ? "the section" : path)} {reason}."));
         return errors;
     }
-
-    private static SettingsNode Value(Func<string, bool> canRead) => new(canRead, null, null);
 
     private void Check(IConfiguration configuration, string path, Action<string, string> fail)
     {
@@ -63,7 +90,7 @@ internal sealed class SettingsNode
             {
                 fail(path, "must be a single value");
             }
-            else if (this != Text && (string.IsNullOrEmpty(value) || !_canRead(value)))
+            else if (string.IsNullOrEmpty(value) ? !_mayBeEmpty : !_canRead(value))
             {
                 fail(path, "is empty or has an unreadable value");
             }
@@ -78,7 +105,19 @@ internal sealed class SettingsNode
             return;
         }
 
-        foreach (var child in configuration.GetChildren())
+        IConfigurationSection[] children = [.. configuration.GetChildren()];
+        if (_members is not null && path.Length > 0 && children.Length == 0)
+        {
+            fail(path, "is empty");
+            return;
+        }
+
+        if (_required is not null && !children.Any(x => string.Equals(x.Key, _required, StringComparison.OrdinalIgnoreCase)))
+        {
+            fail(path, $"has no {_required}");
+        }
+
+        foreach (var child in children)
         {
             var childPath = path.Length == 0 ? child.Key : ConfigurationPath.Combine(path, child.Key);
             if ((_item ?? _members!.GetValueOrDefault(child.Key)) is { } node)

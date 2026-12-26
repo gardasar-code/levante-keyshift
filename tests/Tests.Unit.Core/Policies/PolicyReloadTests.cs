@@ -284,6 +284,52 @@ public sealed class PolicyReloadTests
         Assert.Equal(TenantMode.Any, new KeyshiftOptionsSource(configuration, configure: null).Load().Policies[0].Tenants.Mode);
     }
 
+    [Theory]
+    [InlineData("null", "is empty")]
+    [InlineData("{}", "is empty")]
+    [InlineData("[]", "must be a section")]
+    [InlineData("""{ "Allowed": [] }""", "has no Mode")]
+    [InlineData("""{ "Allowed": null }""", "has no Mode")]
+    [InlineData("""{ "Mode": null }""", "Mode is empty")]
+    public void Should_Reject_Tenants_When_Json_Does_Not_Say_Who_Is_Allowed(string tenants, string reason)
+    {
+        var configuration = FromJson($$"""{ "Policies": [ { "Purpose": "p", "Tenants": {{tenants}} } ] }""");
+
+        var error = Assert.Throws<OptionsValidationException>(new KeyshiftOptionsSource(configuration, configure: null).Load);
+
+        Assert.Contains($"Policies:0:Tenants", Assert.Single(error.Failures), StringComparison.Ordinal);
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void Should_Reject_Provider_When_Json_Does_Not_Say_Its_Mode(string provider)
+    {
+        var configuration = FromJson($$"""{ "Providers": { "kms-a": {{provider}} } }""");
+
+        var error = Assert.Throws<OptionsValidationException>(new KeyshiftOptionsSource(configuration, configure: null).Load);
+
+        Assert.Equal("LKS5217: Providers:kms-a is empty.", Assert.Single(error.Failures));
+    }
+
+    /// <summary>Otherwise a mistake that appears between the two steps would be bound as the default: every tenant.</summary>
+    [Fact]
+    public void Should_Bind_Checked_Settings_When_Configuration_Changes_After_Check()
+    {
+        var values = new Dictionary<string, string?> { ["Tenants:Mode"] = "List" };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+        var copy = Settings.SettingsNode.Section(new()
+        {
+            ["Tenants"] = Settings.SettingsNode.Section(new() { ["Mode"] = Settings.SettingsNode.Choice<TenantMode>() }),
+        }).Read(configuration, "code", out var errors);
+
+        configuration["Tenants:Mode"] = "Any";
+
+        Assert.Empty(errors);
+        Assert.Equal("List", copy["Tenants:Mode"]);
+    }
+
     [Fact]
     public void Should_Describe_Every_Option_When_Schema_Is_Checked()
     {
@@ -307,6 +353,9 @@ public sealed class PolicyReloadTests
 
         Assert.Throws<InvalidOperationException>(() => services.AddKeyshift(TestKeyshift.WriteToA));
     }
+
+    private static IConfiguration FromJson(string json) =>
+        new ConfigurationBuilder().AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))).Build();
 
     private static IHost CreateHost(
         out IConfigurationRoot configuration, out FakeLogCollector logs, IKeyWrappingProvider? a = null, IKeyWrappingProvider? b = null)
