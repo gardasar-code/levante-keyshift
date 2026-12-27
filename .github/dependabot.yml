@@ -15,6 +15,10 @@ updates:
       # comes with a new TFM and is added by hand.
       - dependency-name: Microsoft.Extensions.*
         update-types: ["version-update:semver-major"]
+      # docs/operations/from-another-library.md names these versions, so they are changed by hand together with it.
+      - dependency-name: F23.*
+      - dependency-name: GoDaddy.*
+      - dependency-name: Vellum.*
     groups:
       microsoft-extensions:
         patterns: [Microsoft.Extensions.*]
