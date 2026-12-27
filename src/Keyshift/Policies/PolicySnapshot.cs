@@ -275,7 +275,7 @@ internal sealed class PolicySnapshot
         && provider is IIndexKeyProvider indexProvider
         && provider.Capabilities.HasFlag(ProviderCapabilities.SearchIndex)
         && EnvelopeFormat.IsValidId(KeyRoute.Substitute(usage.KeyId, Guid.Empty))
-            ? indexProvider.GetKeyAddresses(usage.KeyId)
+            ? indexProvider.GetKeyAddresses(usage.KeyId) ?? []
             : [];
 
     private static bool CanMeet(IReadOnlyList<string> addresses, IReadOnlyList<string> otherAddresses) =>

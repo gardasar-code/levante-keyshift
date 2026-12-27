@@ -39,9 +39,7 @@ internal sealed class VaultTransitProvider
             | (options.Keys.Any(static x => x.ContextBinding) ? ProviderCapabilities.ContextBinding : ProviderCapabilities.None);
         _keys = new TransitKeyMap(options.Keys);
 
-        // The server treats a namespace as the beginning of the path, so it may also be a part of the mount.
-        var path = options.Namespace is { } value ? $"{value.TrimEnd('/')}/{options.Mount}" : options.Mount;
-        _keysAddress = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/{path}/keys/";
+        _keysAddress = GetKeysAddress(options);
         _telemetry = new VaultTelemetry(
             providerId, meterFactory, connector?.Mode ?? VaultTelemetry.GetPlatformTlsMode(options.Address!));
         _client = new TransitClient(options, _telemetry, timeProvider, connector);
@@ -218,6 +216,16 @@ internal sealed class VaultTransitProvider
     {
         _client.Dispose();
         _telemetry.Dispose();
+    }
+
+    /// <summary>One spelling for settings that surely lead to the same keys.</summary>
+    private static string GetKeysAddress(VaultTransitOptions options)
+    {
+        var address = options.Address!;
+
+        // The server treats a namespace as the beginning of the path, so it may also be a part of the mount. "root" is the same as none.
+        var path = options.Namespace?.TrimEnd('/') is { } value and not "root" ? $"{value}/{options.Mount}" : options.Mount;
+        return $"{address.Scheme}://{address.IdnHost.TrimEnd('.')}:{address.Port}/{path}/keys/";
     }
 
     private static ReadOnlyMemory<byte> GetBinding(TransitKey key, ReadOnlyMemory<byte> binding) =>

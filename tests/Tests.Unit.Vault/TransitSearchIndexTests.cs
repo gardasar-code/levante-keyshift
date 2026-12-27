@@ -159,7 +159,7 @@ public sealed class TransitSearchIndexTests
 
         Assert.Equal(
             names.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(),
-            addresses.Select(x => x.Replace($"{fixture.Server.Address.GetLeftPart(UriPartial.Authority)}/transit/keys/", "", StringComparison.Ordinal)).Order());
+            addresses.Select(x => x.Replace($"http://{fixture.Server.Address.IdnHost}:{fixture.Server.Address.Port}/transit/keys/", "", StringComparison.Ordinal)).Order());
         Assert.Empty(fixture.Server.Requests);
     }
 
@@ -167,6 +167,9 @@ public sealed class TransitSearchIndexTests
     [Theory]
     [InlineData("https://kms.example", null, "transit", "common_key", true)]
     [InlineData("https://KMS.example:443/", null, "transit", "common_key", true)]
+    [InlineData("https://kms.example.", null, "transit", "common_key", true)]
+    [InlineData("https://kms.example", "root", "transit", "common_key", true)]
+    [InlineData("https://kms.example", "root/", "transit", "common_key", true)]
     [InlineData("https://kms.example", null, "transit", "other", false)]
     [InlineData("https://kms.example:8200", null, "transit", "common_key", false)]
     [InlineData("https://other.example", null, "transit", "common_key", false)]
@@ -184,6 +187,10 @@ public sealed class TransitSearchIndexTests
     public void Should_Compare_Whole_Path_When_Provider_Has_Namespace(string? serverNamespace, string mount, bool isRefused) =>
         AssertRefusal(
             isRefused, ("https://kms.example", "team", "transit"), ("https://kms.example", serverNamespace, mount), "common_key");
+
+    [Fact]
+    public void Should_Refuse_Index_When_Host_Is_Written_In_Unicode_And_Punycode() => AssertRefusal(
+        isRefused: true, ("https://b\u00FCcher.example", null, "transit"), ("https://xn--bcher-kva.example", null, "transit"), "common_key");
 
     private static void AssertRefusal(
         bool isRefused,

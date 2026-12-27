@@ -106,6 +106,13 @@ public sealed class SearchIndexPolicyTests
     [InlineData("kms/other", "kms/key", "kms/key", "LKS5224: Policies[0].Indexes[0]", "LKS5224: Policies[0].Indexes[1]")]
     [InlineData("kms/key-{tenant}", "kms/key-" + TenantName, "kms/other", "LKS5224: Policies[0].Indexes[0]")]
     [InlineData("kms/other kms/key", "kms/more kms/key", "", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/key-{tenant}ab", "kms/key-ab{tenant}", "kms/other", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/key-{tenant}xy", "kms/key-ab{tenant}", "kms/other")]
+    [InlineData("kms/key-{tenant}ab", "kms/key-xy{tenant}", "kms/other")]
+    [InlineData("kms/{tenant}-" + TenantName, "kms/" + TenantName + "-{tenant}", "kms/other", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/{tenant}-" + TenantName, "kms/" + TenantName + "_{tenant}", "kms/other")]
+    [InlineData("kms/{tenant}/x/" + TenantName, "kms/" + TenantName + "/y/{tenant}", "kms/other")]
+    [InlineData("kms/key-{tenant}", "kms/key-zz112233445566778899aabbccddeeff", "kms/other")]
     [InlineData("kms/key", "kms/key-" + TenantName, "kms/KEY")]
     [InlineData("", "", "")]
     public void Should_Refuse_Index_When_Its_Key_Has_Another_Name(string route, string index, string secondIndex, params string[] expected)
@@ -125,6 +132,18 @@ public sealed class SearchIndexPolicyTests
 
         Assert.Equal(expected, errors.Select(static x => x[..x.IndexOf(".KeyId", StringComparison.Ordinal)]));
         Assert.DoesNotContain(errors, static x => x.Contains("kms/", StringComparison.Ordinal));
+    }
+
+    /// <summary>An adapter written without nullable annotations may do this. Then only the logical names are compared.</summary>
+    [Fact]
+    public void Should_Compare_Only_Names_When_Provider_Returns_No_Addresses()
+    {
+        var provider = new RecordingProvider(new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key).AddKey("index"))
+        {
+            ChangeAddresses = static _ => null!,
+        };
+
+        Assert.NotNull(PolicySnapshot.TryCreate(CreateOptions(), [provider], out _));
     }
 
     /// <summary>Without an index there is nothing to compare, and two names of one data key are allowed.</summary>

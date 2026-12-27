@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Levante.Keyshift;
 
 /// <summary>SDK options. The configuration section is usually named <c>Keyshift</c>.</summary>
@@ -48,13 +46,17 @@ public sealed class PolicyOptions
     /// <summary>Additional read routes.</summary>
     public IList<RouteOptions> Read { get; } = [];
 
-    /// <summary>Indexes for exact search. There are none by default. Two are needed only while an index key is being replaced.</summary>
-    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    /// <summary>
+    /// Indexes for exact search, experimental. There are none by default. Two are needed only while an index key is being replaced.
+    /// </summary>
+    /// <remarks>
+    /// Without <c>[Experimental]</c>: the configuration binding generator reads every property, so an application that binds these
+    /// options itself would no longer compile, even without indexes. The API that uses an index is marked.
+    /// </remarks>
     public IList<SearchIndexOptions> Indexes { get; } = [];
 }
 
-/// <summary>Index for exact search on the data of a policy.</summary>
-[Experimental(SearchIndexDiagnostics.ExperimentalId)]
+/// <summary>Index for exact search on the data of a policy. Experimental, like the API that uses it.</summary>
 public sealed class SearchIndexOptions
 {
     /// <summary>Name of the index, <c>[a-z][a-z0-9-]{0,62}</c>, unique in the policy. For example <c>v1</c>.</summary>
