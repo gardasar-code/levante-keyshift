@@ -239,13 +239,63 @@ public sealed class LargeObjectTests : IDisposable
     [Fact]
     public async Task Should_Delete_Only_Old_Unused_Versions_When_Cleaning()
     {
-        await WriteAsync(new byte[100]);
+        var old = await WriteAsync(new byte[100]);
         var data = RandomNumberGenerator.GetBytes(100);
         await WriteAsync(data);
+        await Assert.ThrowsAsync<IOException>(() => _store.WriteAsync(Tenant, Document, new BrokenStream(), Ct));
+        var past = DateTime.UtcNow.AddYears(-1);
 
+        // Written a year ago but replaced only now: somebody may be reading it.
+        Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(GetPartPath(old, 0))!, past);
         Assert.Equal(0, await _store.CleanAsync(Tenant, Document, TimeSpan.FromHours(1), Ct));
-        Assert.Equal(1, await _store.CleanAsync(Tenant, Document, TimeSpan.FromHours(-1), Ct));
+
+        // The unfinished version is still young.
+        File.SetLastWriteTimeUtc(_storage.GetManifestPath(Tenant, Document), past);
+        Assert.Equal(1, await _store.CleanAsync(Tenant, Document, TimeSpan.FromHours(1), Ct));
+        Assert.DoesNotContain(_storage.GetVersions(Tenant, Document), x => x.Version == old.Version);
         Assert.Equal(data, await ReadAsync());
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(EnvelopeFormat.MaxPlaintextSize + 1)]
+    public void Should_Refuse_Part_Size_When_It_Cannot_Be_Read_Back(int partSize) => Assert.Throws<ArgumentOutOfRangeException>(
+        () => new LargeObjectStore(_services.GetRequiredService<IEnvelopeEncryptor>(), _storage, partSize));
+
+    [Fact]
+    public async Task Should_Read_Object_When_It_Was_Written_With_Another_Part_Size()
+    {
+        var data = RandomNumberGenerator.GetBytes(1000);
+        var other = new LargeObjectStore(_services.GetRequiredService<IEnvelopeEncryptor>(), _storage, 7);
+        await other.WriteAsync(Tenant, Document, new MemoryStream(data), Ct);
+
+        Assert.Equal(data, await ReadAsync());
+    }
+
+    /// <summary>Only somebody with the right to encrypt can make such a manifest. The read must still end.</summary>
+    [Fact(Timeout = 10_000)]
+    public async Task Should_Refuse_When_Length_Is_Largest_Possible()
+    {
+        var manifest = new ObjectManifest(Guid.NewGuid(), long.MaxValue, 1);
+        var envelope = await _services.GetRequiredService<IEnvelopeEncryptor>().EncryptAsync(
+            manifest.ToBytes(), LargeObjectStore.CreateManifestContext(Tenant, Document), TestContext.Current.CancellationToken);
+        await _storage.WriteManifestAsync(Tenant, Document, envelope, Ct);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(long.MaxValue - 1));
+    }
+
+    [Fact]
+    public async Task Should_Keep_Previous_File_When_Its_Replacement_Fails()
+    {
+        byte[] data = [1, 2, 3];
+        await WriteAsync(data);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _storage.WriteManifestAsync(Tenant, Document, new byte[100], new CancellationToken(canceled: true)));
+
+        Assert.Equal(data, await ReadAsync());
+        Assert.Equal(2, _folder.GetFiles("*", SearchOption.AllDirectories).Length);
     }
 
     [Fact]

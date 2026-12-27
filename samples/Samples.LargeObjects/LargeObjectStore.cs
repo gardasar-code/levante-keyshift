@@ -16,9 +16,14 @@ internal sealed class LargeObjectStore(
     /// <summary>Data of one batch: 8 parts of 1 MiB go in one request to the KMS.</summary>
     private const int BatchSize = 8 * 1024 * 1024;
 
+    // A manifest with another size would be saved and then refused by every read.
+    private readonly int _partSize = partSize is > 0 and <= EnvelopeFormat.MaxPlaintextSize
+        ? partSize
+        : throw new ArgumentOutOfRangeException(nameof(partSize));
+
     /// <summary>
     /// Writes a new version. Until the manifest is stored, readers get the previous one. After an error the parts already written stay
-    /// in the storage unused: <see cref="CleanAsync"/> deletes them.
+    /// in the storage unused: <see cref="CleanAsync"/> deletes them once the object has a manifest.
     /// </summary>
     /// <exception cref="KeyshiftException">A part or the manifest cannot be encrypted.</exception>
     public async Task<ObjectManifest> WriteAsync(Guid tenantId, Guid objectId, Stream source, CancellationToken cancellationToken)
@@ -27,14 +32,14 @@ internal sealed class LargeObjectStore(
         var length = 0L;
 
         // Pinned: the garbage collector does not leave copies of the plaintext behind.
-        var buffer = GC.AllocateUninitializedArray<byte>(GetPartsPerBatch(partSize) * partSize, pinned: true);
+        var buffer = GC.AllocateUninitializedArray<byte>(GetPartsPerBatch(_partSize) * _partSize, pinned: true);
         try
         {
             int read;
             do
             {
                 read = await source.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
-                await WritePartsAsync(tenantId, objectId, version, length / partSize, buffer.AsMemory(0, read), cancellationToken);
+                await WritePartsAsync(tenantId, objectId, version, length / _partSize, buffer.AsMemory(0, read), cancellationToken);
                 length += read;
             }
             while (read == buffer.Length);
@@ -44,7 +49,7 @@ internal sealed class LargeObjectStore(
             CryptographicOperations.ZeroMemory(buffer);
         }
 
-        var manifest = new ObjectManifest(version, length, partSize);
+        var manifest = new ObjectManifest(version, length, _partSize);
         var envelope = await encryptor.EncryptAsync(manifest.ToBytes(), CreateManifestContext(tenantId, objectId), cancellationToken);
         await storage.WriteManifestAsync(tenantId, objectId, envelope, cancellationToken);
         return manifest;
@@ -76,7 +81,7 @@ internal sealed class LargeObjectStore(
         while (offset < end)
         {
             var first = offset / manifest.PartSize;
-            var last = Math.Min((end - 1) / manifest.PartSize, first + partsPerBatch - 1);
+            var last = first + Math.Min(((end - 1) / manifest.PartSize) - first, partsPerBatch - 1);
             using var parts = await ReadPartsAsync(tenantId, objectId, manifest, first, last, cancellationToken);
             for (var i = 0; i < parts.Count; i++)
             {
@@ -98,20 +103,26 @@ internal sealed class LargeObjectStore(
     }
 
     /// <summary>
-    /// Deletes versions that the manifest does not name: old ones and those whose write has failed. Run it from a background job.
+    /// Deletes versions that the manifest does not name: old ones and those whose write has failed. Run it from a background job. Nothing
+    /// is deleted until the manifest itself is older than <paramref name="minAge"/>: a version may be old, but replaced only now.
     /// </summary>
     /// <param name="tenantId">Tenant.</param>
     /// <param name="objectId">Object.</param>
-    /// <param name="minAge">Longer than any write or read of an object takes: a younger version may still be in use.</param>
+    /// <param name="minAge">Longer than any write or read of an object takes, and than the backups of the manifests are kept.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Number of deleted versions.</returns>
     /// <exception cref="FileNotFoundException">There is no manifest. Nothing is deleted: it may be restored from a backup.</exception>
     public async Task<int> CleanAsync(Guid tenantId, Guid objectId, TimeSpan minAge, CancellationToken cancellationToken)
     {
-        // The list is older than the manifest: a version that becomes current in between is not deleted.
+        // In this order a version that becomes current, or is replaced, in between is not deleted.
         var versions = storage.GetVersions(tenantId, objectId);
         var manifest = await ReadManifestAsync(tenantId, objectId, cancellationToken);
         var limit = DateTimeOffset.UtcNow - minAge;
+        if (storage.GetManifestTime(tenantId, objectId) > limit)
+        {
+            return 0;
+        }
+
         var count = 0;
         foreach (var (version, _) in versions.Where(x => x.Version != manifest.Version && x.LastWrite <= limit))
         {
@@ -122,7 +133,9 @@ internal sealed class LargeObjectStore(
         return count;
     }
 
-    /// <summary>Deletes the object with all its versions.</summary>
+    /// <summary>
+    /// Deletes the object with all its versions. A write that is running at the same time could bring it back: stop writes first.
+    /// </summary>
     public void Delete(Guid tenantId, Guid objectId) => storage.DeleteObject(tenantId, objectId);
 
     public static EncryptionContext CreateManifestContext(Guid tenantId, Guid objectId) =>
@@ -137,9 +150,9 @@ internal sealed class LargeObjectStore(
         Guid tenantId, Guid objectId, Guid version, long first, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
     {
         var items = new List<EncryptBatchItem>();
-        for (var start = 0; start < content.Length; start += partSize)
+        for (var start = 0; start < content.Length; start += _partSize)
         {
-            var part = content.Slice(start, Math.Min(partSize, content.Length - start));
+            var part = content.Slice(start, Math.Min(_partSize, content.Length - start));
             items.Add(new EncryptBatchItem(part, CreatePartContext(tenantId, objectId, version, first + items.Count)));
         }
 
