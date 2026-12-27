@@ -30,6 +30,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   string or data that is not UTF-8 with `LKS5106` instead of replacing characters. The records are the same as from the byte methods.
   A string itself cannot be cleared, so keep keys and passwords in bytes (#195).
 
+- **EF Core, experimental:** the new package `Levante.Keyshift.EntityFrameworkCore` encrypts and decrypts properties of entities in batches:
+  a page of 100 rows is one KMS call. Every envelope is bound to the tenant and the primary key, plaintext stays out of the change
+  tracker, the log and the database, and a query without a tenant filter gives an error and not the data of others:
+  [guide](docs/operations/ef-core.md) (#148).
+
 ### Changed
 
 - **Adapter contract:** `VerifyRewrapAsync` with a rotation now also fails for an adapter that keeps wrapping new keys with the old

@@ -9,6 +9,7 @@ Vault 2.2.3 and OpenBao 2.7.4 in containers.
 |---|---|---|---|
 | Fast | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | No | No test failed on `net10.0` and `net11.0`. A skipped test names the reason: for example, macOS does not read CRLs |
 | Integration | `dotnet test --project tests/Tests.Aspire -c Release` | Yes | No test failed |
+| EF Core | `dotnet tool restore`, then `dotnet test --project tests/Tests.EntityFrameworkCore -c Release` | Yes | No test failed on `net10.0` and `net11.0` |
 | Packages | `dotnet test --project tests/Tests.Package -c Release` | No | No test failed |
 | Mutations | `dotnet stryker` in `tests/Tests.Unit.Core` | No | At least 90% for the format, cryptography and policies |
 
@@ -45,6 +46,7 @@ On real servers all checks run over TLS with a CA created for the duration of th
 | Client certificate (mTLS): connection, rejection without it and with a certificate from a foreign CA; replacing the files without a restart | `TlsTests` on real servers; `ClientCertificateTests` on an in-process server |
 | TLS key exchange group: `X25519MLKEM768` with a server that offers only it or offers it with others, `X25519` with a server without it; `net10.0` and `net11.0` with OpenSSL 3.5 | `TlsGroupTests` in containers, `tests/Tests.Unit.Vault/tls-groups.sh`; skipped in the fast suite where OpenSSL is older or absent |
 | Strict TLS (ADR-017): only `X25519MLKEM768` and TLS 1.3 are offered and confirmed; a server without the group, a wrong certificate or a broken handshake gets neither a request nor a second attempt; proxy, redirect, cancellation at every stage, isolation from other connections | `Tests.Unit.StrictTls` with a Bouncy Castle server in the process on every OS of CI; all of it without skips and with an OpenSSL server in `tests/Tests.Unit.Vault/tls-groups.sh`; `TlsTests` on real servers |
+| EF Core (ADR-026): one KMS call per page, no plaintext in the database, the tracker and the log, a foreign or moved envelope is not read, refusals before the KMS call, a retry and a conflict without a new call; the same with a compiled model | `Tests.Unit.EntityFrameworkCore` without a database; `Tests.EntityFrameworkCore` on PostgreSQL with EF Core 10 and 11; `DemoTests` with Vault and OpenBao |
 | Vault Agent logs in with AppRole, replaces the expired token, the SDK keeps reading | `AgentTests` |
 | The `request_id` from the SDK span finds the entry in the KMS audit log | `AuditTests` on real servers |
 | Memory per operation of the core stays within the limit, on both frameworks | `CoreAllocationTests` |
@@ -64,6 +66,7 @@ Not checked: Windows, musl (Alpine) and Linux arm64 in CI, Vault Agent, a server
 16 MiB limit, performance. The application uses the projects of the repository, not the packages. Only the code that
 this application uses is compiled. The other public members are checked by the analyzers during the build of the packages.
 `Levante.Keyshift.Vault.StrictTls` does not declare AOT compatibility, because Bouncy Castle does not, and is not checked.
+Neither does `Levante.Keyshift.EntityFrameworkCore`, because of EF Core itself.
 `Levante.Keyshift.Testing` is not checked either.
 
 ## Limits of verification

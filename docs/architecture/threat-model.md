@@ -57,7 +57,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 |---|---|---|---|
 | S1 | Fake KMS on the network (B5) | HTTPS only, name and chain check, revocation check, own CA. The token is sent only after the handshake. `TlsTests` | Closed |
 | S2 | A record made by someone else passes as ours (B3) | A valid record needs `encrypt` permission on the KMS key. **Whoever has it can create a record for any context**: encryption is symmetric, there is no author signature | Accepted, R1 |
-| S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is | Accepted |
+| S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is. The EF Core package also compares the tenant with the row, `EntityEncryptorTests` | Accepted |
 | S4 | A record names a foreign provider or key (B3) | The pair is compared with the policy before any KMS call, the address comes only from options. `EnvelopeEncryptorTests` | Closed |
 | S5 | Someone else's package under a similar name (B6) | Provenance attestation and SBOM. The reservation of the `Levante.Keyshift` prefix is requested from nuget.org; until it is granted, the packages have no mark of a verified owner | Partial, R8 |
 | S6 | A replaced key of the partner, or a file from somebody else that passes as ours (B7) | The sample accepts only the key with the confirmed fingerprint. `age` does not name the sender: a signature or an authenticated channel is needed. `PartnerExportTests` | Partial |
@@ -99,6 +99,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
 | I9 | Exported data is read later or by others (B7) | None after the export: there is no expiry, revocation or link to the tenant and object. The plaintext passes through the memory of `age`, which is not cleared | Accepted |
 | I10 | Data of a tenant is readable after its key was deleted (B3, B5) | The SDK keeps no copy of the key or of the data key outside the record, and the role without `create` does not create the key again. `TenantDeletionTests`. A copy of the KMS, a record under a shared key and decrypted data stay readable: [what remains](../operations/tenant-deletion.md#what-remains) | Partial |
+| I11 | The application stores plaintext in the envelope column of EF Core (B1) | The model refuses it in `SaveChanges` and in query parameters. Raw SQL and values computed in the database are stopped only by a `CHECK` constraint, which the application adds itself. `EntityTests` | Partial |
 
 ### D. Denial of service
 

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- LKS9002: the API under test is experimental. -->
+    <NoWarn>$(NoWarn);LKS9002</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift.EntityFrameworkCore\Keyshift.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- The provider may bring an older one than the package under test. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit.v3" />
+    <Compile Include="..\Shared\EntityFrameworkCore\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>
