@@ -16,6 +16,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   an error for each. With 8 callers and groups of 128 it is 11–15 times faster than single calls, for one record there is no gain. Your own
   implementations of the interface keep compiling, there the method throws `NotSupportedException` (`LKS5105`) (#149).
 
+- **EF Core, experimental:** the new package `Levante.Keyshift.EntityFrameworkCore` encrypts and decrypts properties of entities in batches:
+  a page of 100 rows is one KMS call. Every envelope is bound to the tenant and the primary key, plaintext stays out of the change
+  tracker, the log and the database, and a query without a tenant filter gives an error and not the data of others:
+  [guide](docs/operations/ef-core.md) (#148).
+
 ### Changed
 
 - **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,

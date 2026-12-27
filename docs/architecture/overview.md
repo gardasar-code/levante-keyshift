@@ -22,6 +22,8 @@ flowchart TB
 
 The core and the adapters depend only on `Levante.Keyshift.Abstractions` and do not know about each other.
 The optional `Levante.Keyshift.Vault.StrictTls` replaces the TLS of the Transit adapter and depends on it ([ADR-017](decisions/adr-017-strict-hybrid-tls.md)).
+The optional `Levante.Keyshift.EntityFrameworkCore` stands above the core: it builds the context from the model of EF Core and calls the core
+in batches ([ADR-026](decisions/adr-026-ef-core.md)).
 
 ## Write
 

@@ -105,6 +105,12 @@ API изменился несовместимо. Если изменение н�
 4. Запустите тесты пакета и `tests/Tests.Unit.Vault/tls-groups.sh`. Они проверяют, что предлагает клиент, отказы и соединение с
    OpenSSL.
 
+## EF Core
+
+`Levante.Keyshift.EntityFrameworkCore` следует за версией EF Core для каждой платформы, как `Microsoft.Extensions.*`. `Npgsql` в
+`Directory.Packages.props` должен подходить своему провайдеру для EF Core, `dotnet-ef` в `dotnet-tools.json` — самой новой версии EF Core. После первого
+выпуска пакета удалите из его проекта пустой `PackageValidationBaselineVersion`.
+
 ## Публикация без ключей
 
 nuget.org принимает пакеты по Trusted Publishing: `NuGet/login` меняет OIDC-токен прогона на ключ, который живёт

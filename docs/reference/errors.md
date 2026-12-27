@@ -43,3 +43,10 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5420 | `OptionsValidationException` | Transit adapter, overlapping templates in `Keys` |
 | 5421 | `OptionsValidationException` | Transit adapter, strict TLS together with `AllowInsecureHttp` |
 | 5422 | `OptionsValidationException` | Transit adapter, a setting with an unknown name or a wrong value |
+| 5501 | `ArgumentException` | EF Core: the property is not mapped with `HasEnvelope` |
+| 5502 | `InvalidOperationException` | EF Core: unsupported primary key |
+| 5503 | `ArgumentException` | EF Core: the purpose in `HasEnvelope` is invalid or already used |
+| 5504 | `InvalidOperationException` | EF Core: a call inside a transaction |
+| 5505 | `InvalidOperationException` | EF Core: the key of the entity is not known yet |
+| 5506 | `InvalidOperationException` | EF Core: the entity belongs to another tenant |
+| 5507 | `InvalidOperationException` | EF Core: plaintext in place of an envelope |

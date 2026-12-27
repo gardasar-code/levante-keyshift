@@ -104,6 +104,12 @@ How to update the library:
 4. Run the tests of the package and `tests/Tests.Unit.Vault/tls-groups.sh`. They check what the client offers, the refusals and
    the connection to OpenSSL.
 
+## EF Core
+
+`Levante.Keyshift.EntityFrameworkCore` follows the version of EF Core for each platform, like `Microsoft.Extensions.*`. `Npgsql` in
+`Directory.Packages.props` must match its provider for EF Core, `dotnet-ef` in `dotnet-tools.json` the newest EF Core. After the first release of
+the package, delete the empty `PackageValidationBaselineVersion` from its project.
+
 ## Publishing without keys
 
 nuget.org accepts packages via Trusted Publishing: `NuGet/login` exchanges the run's OIDC token for a key that lives

@@ -43,3 +43,10 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | 5420 | `OptionsValidationException` | Адаптер Transit, пересекающиеся шаблоны в `Keys` |
 | 5421 | `OptionsValidationException` | Адаптер Transit, строгий TLS вместе с `AllowInsecureHttp` |
 | 5422 | `OptionsValidationException` | Адаптер Transit, настройка с неизвестным именем или неверным значением |
+| 5501 | `ArgumentException` | EF Core: свойство не описано через `HasEnvelope` |
+| 5502 | `InvalidOperationException` | EF Core: неподдерживаемый первичный ключ |
+| 5503 | `ArgumentException` | EF Core: назначение в `HasEnvelope` неверное или уже занято |
+| 5504 | `InvalidOperationException` | EF Core: вызов внутри транзакции |
+| 5505 | `InvalidOperationException` | EF Core: ключ сущности ещё не известен |
+| 5506 | `InvalidOperationException` | EF Core: сущность принадлежит другому тенанту |
+| 5507 | `InvalidOperationException` | EF Core: открытые данные вместо контейнера |

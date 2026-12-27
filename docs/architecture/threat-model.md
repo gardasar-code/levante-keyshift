@@ -56,7 +56,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 |---|---|---|---|
 | S1 | Fake KMS on the network (B5) | HTTPS only, name and chain check, revocation check, own CA. The token is sent only after the handshake. `TlsTests` | Closed |
 | S2 | A record made by someone else passes as ours (B3) | A valid record needs `encrypt` permission on the KMS key. **Whoever has it can create a record for any context**: encryption is symmetric, there is no author signature | Accepted, R1 |
-| S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is | Accepted |
+| S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is. The EF Core package also compares the tenant with the row, `EntityEncryptorTests` | Accepted |
 | S4 | A record names a foreign provider or key (B3) | The pair is compared with the policy before any KMS call, the address comes only from options. `EnvelopeEncryptorTests` | Closed |
 | S5 | Someone else's package under a similar name (B6) | Provenance attestation and SBOM. The reservation of the `Levante.Keyshift` prefix is requested from nuget.org; until it is granted, the packages have no mark of a verified owner | Partial, R8 |
 
@@ -93,6 +93,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I6 | A proxy reads the traffic (B5) | The system proxy is used, including from `HTTPS_PROXY`. With HTTPS it sees only the KMS name. **With `AllowInsecureHttp` it sees the token and the DEK** | Partial, R7 |
 | I7 | Learning the reason of a refusal from the error (B1) | All authentication failures look the same. The codes for format, policy and KMS differ: do not return them to an external user | Partial |
 | I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
+| I11 | The application stores plaintext in the envelope column of EF Core (B1) | The model refuses it in `SaveChanges` and in query parameters. Raw SQL and values computed in the database are stopped only by a `CHECK` constraint, which the application adds itself. `EntityTests` | Partial |
 
 ### D. Denial of service
 

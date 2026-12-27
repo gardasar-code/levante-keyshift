@@ -168,6 +168,18 @@ one repeats the checks with a compiled model. One run goes through Vault and Ope
    Applications with another rule stay on the core.
 4. **Release a package that does not promise Native AOT?** Recommended: yes, as with `StrictTls`, and say so in the documentation.
 
+## Implementation
+
+`Levante.Keyshift.EntityFrameworkCore`, [guide](../../operations/ef-core.md). What was settled on the way:
+
+- All packages have one version, so "a preview" means the experimental mark `LKS9002`, as in `StrictTls`.
+- The key has to be known before `HasEnvelope`. EF Core gives no way to check the finished model without a registration, so a key
+  that is changed later is refused on the first call.
+- Every envelope property of a model needs its own purpose. Otherwise the envelopes of two columns, or of two tables with equal ids,
+  could be swapped unnoticed.
+- `dotnet ef dbcontext optimize` runs in a test. Migrations are generated in a test by the same generator, but without the command: it
+  writes a file into the sources.
+
 ## Consequences and revisit condition
 
 The application still writes one line to encrypt and one to decrypt. This is deliberate: a KMS call and plaintext stay visible in

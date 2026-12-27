@@ -46,7 +46,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0:
 - `IKeyWrappingProvider`, `IBatchKeyWrappingProvider` and `IKeyRouteValidator` are made to be implemented. A new ability of a provider
   comes as a separate optional interface, also before 1.0.
 - `Levante.Keyshift.Testing` may get stricter checks in a minor version, so an adapter that passed may stop passing.
-- `Levante.Keyshift.Vault.StrictTls` is experimental (`LKS9001`): it may change or disappear in any version.
+- `Levante.Keyshift.Vault.StrictTls` (`LKS9001`) and `Levante.Keyshift.EntityFrameworkCore` (`LKS9002`) are experimental: they may change
+  or disappear in any version. Records written through the EF Core package are ordinary Wire v1, and the core can always read them.
 - Update all `Levante.Keyshift*` packages together.
 
 Only the latest version gets fixes, see the [security policy](../../SECURITY.md).
