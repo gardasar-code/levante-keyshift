@@ -2,7 +2,7 @@
 
 # ADR-026. Entity properties in EF Core
 
-Status: proposed, [#148](https://github.com/gardasar-code/levante-keyshift/issues/148).
+Status: accepted, [#148](https://github.com/gardasar-code/levante-keyshift/issues/148).
 
 ## Context
 
@@ -159,6 +159,8 @@ one repeats the checks with a compiled model. One run goes through Vault and Ope
 `CHECK` constraint.
 
 ## Questions for the owner
+
+On 27 December 2026 the owner accepted all recommendations below.
 
 1. **Is the explicit variant enough for a package?** Recommended: yes, as a preview. If only transparent encryption is wanted, the
    answer is no-go.
