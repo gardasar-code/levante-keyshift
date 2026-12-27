@@ -41,6 +41,7 @@ public sealed class CleanInstallTests : IDisposable
                 <PackageReference Include="Levante.Keyshift" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Vault" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Vault.StrictTls" Version="{PackageFeed.Version}" />
+                <PackageReference Include="Levante.Keyshift.EntityFrameworkCore" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Levante.Keyshift.Testing" Version="{PackageFeed.Version}" />
                 <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="{extensionsVersion}" />
               </ItemGroup>
@@ -67,6 +68,9 @@ public sealed class CleanInstallTests : IDisposable
             #pragma warning disable LKS9001
                 services.AddKeyshiftVaultTransit("strict", static _ => { }, VaultTlsMode.RequireX25519MLKEM768);
             #pragma warning restore LKS9001
+            #pragma warning disable LKS9002
+                services.AddKeyshiftEntityFrameworkCore();
+            #pragma warning restore LKS9002
             }
 
             using var provider = services.BuildServiceProvider();

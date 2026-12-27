@@ -22,6 +22,8 @@ flowchart TB
 
 Ядро и адаптеры зависят только от `Levante.Keyshift.Abstractions` и друг о друге не знают.
 Необязательный `Levante.Keyshift.Vault.StrictTls` заменяет TLS адаптера Transit и зависит от него ([ADR-017](decisions/adr-017-strict-hybrid-tls.ru.md)).
+Необязательный `Levante.Keyshift.EntityFrameworkCore` стоит над ядром: строит контекст по модели EF Core и вызывает ядро пакетами
+([ADR-026](decisions/adr-026-ef-core.ru.md)).
 
 ## Запись
 

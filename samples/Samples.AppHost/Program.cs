@@ -24,7 +24,15 @@ builder.AddDotnetProject("demo", "../Samples.ConsoleDemo/Samples.ConsoleDemo.csp
     .WithTransit("openbao-b", openBao, tls);
 
 // No volume: the servers above keep their keys in memory, so old records would be unreadable after a restart anyway.
-var profiles = builder.AddPostgres("postgres").WithImageTag("18.6").AddDatabase("profiles");
+var postgres = builder.AddPostgres("postgres").WithImageTag("18.6");
+var entities = postgres.AddDatabase("entities");
+builder.AddDotnetProject("entity-demo", "../Samples.EntityFrameworkCore/Samples.EntityFrameworkCore.csproj")
+    .WithTransit("vault-a", vault, tls)
+    .WithTransit("openbao-b", openBao, tls)
+    .WithReference(entities)
+    .WaitFor(entities);
+
+var profiles = postgres.AddDatabase("profiles");
 builder.AddDotnetProject("web", "../Samples.WebDemo/Samples.WebDemo.csproj")
     .WithHttpEndpoint(port: 5280)
     .WithHttpHealthCheck("/health/ready")

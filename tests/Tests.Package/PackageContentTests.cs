@@ -41,6 +41,14 @@ public sealed partial class PackageContentTests
         "Microsoft.Extensions.Configuration.Binder",
         "Microsoft.Extensions.DependencyInjection.Abstractions",
         "Microsoft.Extensions.Options")]
+    [InlineData(
+        "Levante.Keyshift.EntityFrameworkCore",
+        "Levante.Keyshift",
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.Extensions.Configuration.Binder",
+        "Microsoft.Extensions.DependencyInjection.Abstractions",
+        "Microsoft.Extensions.Logging.Abstractions",
+        "Microsoft.Extensions.Options")]
     [InlineData("Levante.Keyshift.Testing", "Levante.Keyshift.Abstractions")]
     public void Should_Contain_Only_Expected_Content_When_Package_Is_Built(string packageId, params string[] dependencies)
     {
@@ -88,6 +96,7 @@ public sealed partial class PackageContentTests
     [InlineData("Levante.Keyshift")]
     [InlineData("Levante.Keyshift.Vault")]
     [InlineData("Levante.Keyshift.Vault.StrictTls")]
+    [InlineData("Levante.Keyshift.EntityFrameworkCore")]
     [InlineData("Levante.Keyshift.Testing")]
     public void Should_Have_Only_Absolute_Links_When_Readme_Is_Packed(string packageId)
     {

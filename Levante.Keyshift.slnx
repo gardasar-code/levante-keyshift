@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Keyshift.Abstractions/Keyshift.Abstractions.csproj" />
     <Project Path="src/Keyshift/Keyshift.csproj" />
+    <Project Path="src/Keyshift.EntityFrameworkCore/Keyshift.EntityFrameworkCore.csproj" />
     <Project Path="src/Keyshift.Testing/Keyshift.Testing.csproj" />
     <Project Path="src/Keyshift.Vault/Keyshift.Vault.csproj" />
     <Project Path="src/Keyshift.Vault.StrictTls/Keyshift.Vault.StrictTls.csproj" />
@@ -13,12 +14,14 @@
     <Project Path="tests/Tests.Aspire/Tests.Aspire.csproj" />
     <Project Path="tests/Tests.Benchmarks/Tests.Benchmarks.csproj" />
     <Project Path="tests/Tests.Contract/Tests.Contract.csproj" />
+    <Project Path="tests/Tests.EntityFrameworkCore/Tests.EntityFrameworkCore.csproj" />
     <Project Path="tests/Tests.Fuzzing/Tests.Fuzzing.csproj" />
     <Project Path="tests/Tests.OtherLibraries/Tests.OtherLibraries.csproj" />
     <Project Path="tests/Tests.Package/Tests.Package.csproj" />
     <Project Path="tests/Tests.Samples/Tests.Samples.csproj" />
     <Project Path="tests/Tests.Unit.Abstractions/Tests.Unit.Abstractions.csproj" />
     <Project Path="tests/Tests.Unit.Core/Tests.Unit.Core.csproj" />
+    <Project Path="tests/Tests.Unit.EntityFrameworkCore/Tests.Unit.EntityFrameworkCore.csproj" />
     <Project Path="tests/Tests.Unit.StrictTls/Tests.Unit.StrictTls.csproj" />
     <Project Path="tests/Tests.Unit.Testing/Tests.Unit.Testing.csproj" />
     <Project Path="tests/Tests.Unit.Vault/Tests.Unit.Vault.csproj" />
@@ -28,6 +31,7 @@
     <Project Path="samples/Samples.AppHost/Samples.AppHost.csproj" />
     <Project Path="samples/Samples.ConsoleDemo/Samples.ConsoleDemo.csproj" />
     <Project Path="samples/Samples.CustomAdapter/Samples.CustomAdapter.csproj" />
+    <Project Path="samples/Samples.EntityFrameworkCore/Samples.EntityFrameworkCore.csproj" />
     <Project Path="samples/Kubernetes/app/Samples.KubernetesDemo.csproj" />
     <Project Path="samples/Samples.PackageDemo/Samples.PackageDemo.csproj" />
     <Project Path="samples/Samples.PackageTrial/Samples.PackageTrial.csproj" />

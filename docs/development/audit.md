@@ -15,6 +15,7 @@ Where to look, what must always hold, and what we doubt ourselves. Threats and r
 | Operations | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Order of checks |
 | Vault adapter | `src/Keyshift.Vault` | TLS, token, parsing of KMS responses |
 | Strict TLS, experimental | `src/Keyshift.Vault.StrictTls`, [ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.md) | Its own TLS 1.3 client on Bouncy Castle: key exchange group, server and client certificates |
+| EF Core, experimental | `src/Keyshift.EntityFrameworkCore`, [ADR-026](../architecture/decisions/adr-026-ef-core.md) | Builds the context from the entity, compares the tenant |
 | Release | `.github/workflows/release.yml`, `build/` | Origin of the packages |
 
 Out of scope: `samples/`, `docs/design/original/`, the server side of Vault and OpenBao. `Levante.Keyshift.Testing` is not for

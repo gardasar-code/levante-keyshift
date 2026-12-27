@@ -19,9 +19,16 @@ updates:
       - dependency-name: F23.*
       - dependency-name: GoDaddy.*
       - dependency-name: Vellum.*
+      # The same for EF Core and its provider for PostgreSQL. Npgsql must match the provider.
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Npgsql*
+        update-types: ["version-update:semver-major"]
     groups:
       microsoft-extensions:
         patterns: [Microsoft.Extensions.*]
+      ef-core:
+        patterns: [Microsoft.EntityFrameworkCore*, Npgsql*, dotnet-ef]
       aspire:
         patterns: [Aspire.*]
       # Alone: an update is checked by the steps in docs/development/release.md.
