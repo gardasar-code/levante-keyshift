@@ -47,28 +47,19 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Vault adapter:** with the default `OperationTimeout`, a TLS handshake that the server never answered failed all operations started in
   the next 5 seconds. The connection is now replaced after 5 seconds, not 10 (#192).
+
 ### Documentation
 
 - **Security:** [how to forbid memory dumps](docs/operations/security.md#forbid-memory-dumps) of a process with keys: which setting closes which
   way, the cost and the limits. The Kubernetes sample sets `DOTNET_EnableDiagnostics=0` (#194).
-### Documentation
-
 - **Telemetry:** a Prometheus query that tells "nobody reads from the old route" from
   ["there is no data"](docs/reference/telemetry.md#zero-or-no-data) (#185).
-### Documentation
-
 - **New guide:** [deleting the data of a tenant](docs/operations/tenant-deletion.md) by deleting its key: the order of steps, a reversible
   rehearsal, what stays readable (#188).
-### Documentation
-
 - **New guide:** [moving from F23, Asherah or Vellum](docs/operations/from-another-library.md) without stopping the application: the
   order, a background job that does not lose updates, and what each library needs until the end. Checked with the real packages (#196).
-### Documentation
-
 - **Comparison:** [a page](docs/comparison.md) compares Keyshift with Vault Transit, Data Protection, AWS Encryption SDK, Asherah,
   F23.EnvelopeEncryption and Vellum, and says when Keyshift does not fit (#201).
-### Documentation
-
 - **KMS backup and restore:** a new [guide](docs/operations/kms-backup.md) with steps checked on Vault and OpenBao: what to keep, when to
   take a snapshot, how to restore on a new server and which records a stale snapshot loses (#197).
 
