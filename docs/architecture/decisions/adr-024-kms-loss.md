@@ -2,7 +2,7 @@
 
 # ADR-024. Reading data when the KMS is lost
 
-Status: proposed, [#197](https://github.com/gardasar-code/levante-keyshift/issues/197).
+Status: accepted, [#197](https://github.com/gardasar-code/levante-keyshift/issues/197).
 
 ## Context
 

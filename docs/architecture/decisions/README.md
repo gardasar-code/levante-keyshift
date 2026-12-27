@@ -28,5 +28,6 @@
 | [022](adr-022-data-for-outside-recipient.md) | Data for a recipient outside the KMS | Accepted |
 | [023](adr-023-key-version-in-record.md) | Key version of a record without the KMS | Accepted |
 | [024](adr-024-kms-loss.md) | Reading data when the KMS is lost | Proposed |
+| [024](adr-024-kms-loss.md) | Reading data when the KMS is lost | Accepted |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.
