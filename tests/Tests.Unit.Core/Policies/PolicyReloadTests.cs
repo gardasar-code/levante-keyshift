@@ -97,6 +97,25 @@ public sealed class PolicyReloadTests
     }
 
     [Fact]
+    public async Task Should_Encrypt_Batch_By_One_Snapshot_When_Policy_Changes_During_Operation()
+    {
+        var a = new RouteObserver(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));
+        using var host = CreateHost(out var configuration, out _, a);
+        await host.StartAsync(Ct);
+        var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
+        var item = new EncryptBatchItem("data"u8.ToArray(), TestKeyshift.Context);
+        a.OnNextRoute = () => Switch(configuration, ("kms-b", "key-b"));
+
+        var results = await encryptor.EncryptBatchAsync([item, item], Ct);
+
+        Assert.Null(a.OnNextRoute);
+        Assert.All(results, static x => Assert.Equal("kms-a", ReadProvider(x.Envelope!.Value.Span)));
+        Assert.Equal("kms-b", ReadProvider(await encryptor.EncryptAsync(item.Plaintext, item.Context, Ct)));
+
+        static string ReadProvider(ReadOnlySpan<byte> envelope) => Text(envelope[EnvelopeReader.Read(envelope).ProviderId]);
+    }
+
+    [Fact]
     public async Task Should_Read_Batch_By_One_Snapshot_When_Policy_Changes_During_Operation()
     {
         var a = new RouteObserver(new InMemoryKeyWrappingProvider("kms-a").AddKey("key-a"));

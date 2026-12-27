@@ -71,6 +71,27 @@ public sealed class TelemetryTests
     }
 
     [Fact]
+    public async Task Should_Record_Canceled_Batches_Without_Records_When_Caller_Cancels()
+    {
+        var factory = CreateFactory();
+        using var keyshift = new TestKeyshift(
+            static x => x.Policies.Add(TestKeyshift.CreatePolicy("kms-a")), x => x.AddSingleton(factory));
+        using var durations = new MetricCollector<double>(factory, KeyshiftDiagnostics.MeterName, "keyshift.operation.duration");
+        using var records = new MetricCollector<long>(factory, KeyshiftDiagnostics.MeterName, "keyshift.batch.records");
+        var canceled = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => keyshift.Encryptor.EncryptBatchAsync(
+            [new EncryptBatchItem(new byte[1], TestKeyshift.Context)], canceled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => keyshift.Encryptor.DecryptBatchAsync(
+            [new EnvelopeBatchItem(new byte[1], TestKeyshift.Context)], canceled));
+
+        Assert.Equal(
+            ["operation=encrypt_batch outcome=canceled", "operation=decrypt_batch outcome=canceled"],
+            durations.GetMeasurementSnapshot().Select(static x => Format(x.Tags)));
+        Assert.Empty(records.GetMeasurementSnapshot());
+    }
+
+    [Fact]
     public async Task Should_Record_Migrations_And_Failures_When_Kms_Works_And_When_It_Does_Not()
     {
         var factory = CreateFactory();
