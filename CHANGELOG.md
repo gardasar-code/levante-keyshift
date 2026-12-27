@@ -25,6 +25,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
 
+### Documentation
+
+- **Security:** [how to forbid memory dumps](docs/operations/security.md#forbid-memory-dumps) of a process with keys: which setting closes which
+  way, the cost and the limits. The Kubernetes sample sets `DOTNET_EnableDiagnostics=0` (#194).
+
 ## [0.1.0] - 2026-12-26
 
 The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.
