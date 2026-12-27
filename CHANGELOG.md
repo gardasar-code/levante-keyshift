@@ -67,6 +67,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Comparison:** [a page](docs/comparison.md) compares Keyshift with Vault Transit, Data Protection, AWS Encryption SDK, Asherah,
   F23.EnvelopeEncryption and Vellum, and says when Keyshift does not fit (#201).
+### Documentation
+
+- **KMS backup and restore:** a new [guide](docs/operations/kms-backup.md) with steps checked on Vault and OpenBao: what to keep, when to
+  take a snapshot, how to restore on a new server and which records a stale snapshot loses (#197).
 
 ## [0.1.0] - 2026-12-26
 
