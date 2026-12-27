@@ -2,7 +2,8 @@
 
 # ADR-020. Archives for a recipient without access to the KMS
 
-Status: accepted, [#63](https://github.com/gardasar-code/levante-keyshift/issues/63).
+Status: accepted, [#63](https://github.com/gardasar-code/levante-keyshift/issues/63). Refined in
+[ADR-022](adr-022-data-for-outside-recipient.md).
 
 ## Context
 
@@ -32,7 +33,7 @@ ML-KEM agrees on a new secret, it does not wrap an existing key. A complete prot
 |---|---|
 | A provider that wraps the data key with a public key | It cannot unwrap, so migration cannot verify the result (ADR-013, ADR-018). A lost record would be noticed only by the recipient |
 | Our own combination of ML-KEM and AES | Our own cryptographic protocol |
-| CMS with ML-KEM | The standard is new and not hybrid; support in .NET is not confirmed |
+| CMS with ML-KEM | The standard is new and not hybrid. .NET 11 supports it, but not on Windows and macOS, see [ADR-022](adr-022-data-for-outside-recipient.md) |
 
 ## Consequences and revisit condition
 
@@ -41,3 +42,5 @@ recipient relies on the archive as a whole. Keyshift gets no new dependencies an
 
 Revisit when both are true: somebody describes an archive for which exporting is not enough, for example the records must stay encrypted
 separately, and .NET or a maintained library has a standard hybrid scheme.
+
+Both conditions were checked on 27 December 2026 and are not met, see [ADR-022](adr-022-data-for-outside-recipient.md).

@@ -50,6 +50,8 @@
           name: "ADR-020. Archives for a recipient without access to the KMS"
         - href: ../../docs/architecture/decisions/adr-021-compatibility.md
           name: "ADR-021. Compatibility from the first stable version"
+        - href: ../../docs/architecture/decisions/adr-022-data-for-outside-recipient.md
+          name: "ADR-022. Data for a recipient outside the KMS"
 - name: Reference
   expanded: true
   items:
