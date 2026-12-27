@@ -27,6 +27,17 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
   with one KMS request per step instead of one per record. From 0.2.0 they can be encrypted in a batch too.
 - A write with an unresolved route is rejected before any network call.
 
+## What it covers
+
+| | Records in your storage | The connection to the KMS | Data for a partner |
+|---|---|---|---|
+| **What to install** | `Levante.Keyshift` and `Levante.Keyshift.Vault` | Also `Levante.Keyshift.Vault.StrictTls` | No package: [a guide](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/exchange.md) and a sample with the original `age` |
+| **What you get** | Each record has its own key and opens only in its own context. The KMS and the key change without re-encrypting the data | TLS 1.3 with the hybrid group `X25519MLKEM768`, or no connection | A file for a hybrid key of the partner, ML-KEM-768 with X25519. An incomplete export does not get its final name |
+| **Where it ends** | In the memory of the application, and for whoever has access to the key in the KMS | Only Vault and OpenBao. Your database, other services and incoming connections keep their own TLS | At the partner: no expiry, no revocation. `age` does not confirm the sender |
+| **Status** | Stable since 0.1.0 | Experimental | A guide and a sample, not a part of the packages |
+
+There are no post-quantum signatures. What a quantum computer changes for each layer: [post-quantum status](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md#post-quantum-status).
+
 ## Quick start
 
 ```bash
