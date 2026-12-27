@@ -12,6 +12,7 @@ public sealed class FakeProviderContractTests
 
         var contract = new KeyWrappingProviderContract(provider, "key", "missing");
         await contract.VerifyAllAsync(TestContext.Current.CancellationToken);
+        await contract.VerifyWrapIsRandomizedAsync(TestContext.Current.CancellationToken);
         await contract.VerifyRewrapAsync(
             _ =>
             {
