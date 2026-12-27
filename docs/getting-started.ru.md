@@ -16,21 +16,25 @@ SDK .NET 10 или 11 и Docker. Команды написаны для bash, в
 docker run -d --name keyshift-vault -p 127.0.0.1:8210:8200 -e VAULT_DEV_ROOT_TOKEN_ID=dev-root hashicorp/vault:2.2.3
 ```
 
-Через несколько секунд создайте ключ `profile`, который никогда не покидает Vault:
+Если порт занят, замените `8210` здесь и дальше. Дождитесь ответа Vault и создайте ключ `profile`, который никогда не покидает Vault:
 
 ```bash
-curl -sf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
-curl -sf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
+curl -sSf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8210/v1/sys/health
+curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
+curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
 ```
 
 Приложение получает собственный токен. С ним можно только оборачивать и разворачивать ключи данных этим ключом:
 
 ```bash
-curl -sf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/sys/policies/acl/profile \
+curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/sys/policies/acl/profile \
   -d '{"policy":"path \"transit/encrypt/profile\" { capabilities = [\"update\"] } path \"transit/decrypt/profile\" { capabilities = [\"update\"] }"}'
-curl -sf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/create \
-  -d '{"id":"dev-app","policies":["profile"],"ttl":"24h"}'
+curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/create \
+  -d '{"id":"dev-app","policies":["profile"],"no_default_policy":true,"ttl":"24h"}'
 ```
+
+Последняя команда выводит JSON с токеном, остальные не выводят ничего. Если команда вывела ошибку, посмотрите
+`docker logs keyshift-vault`.
 
 ## 2. Проект
 
@@ -40,10 +44,11 @@ cd KeyshiftStart
 dotnet add package Levante.Keyshift
 dotnet add package Levante.Keyshift.Vault
 dotnet add package Microsoft.Extensions.Hosting
-printf dev-app > vault-token
+(umask 077; printf dev-app > vault-token)
 ```
 
-SDK берёт токен из файла. В рабочей среде его записывает [Vault Agent](operations/vault.ru.md#токен).
+SDK берёт токен из файла. Читать его должен только пользователь приложения, а в Git он попадать не должен. В рабочей среде этот файл
+записывает [Vault Agent](operations/vault.ru.md#токен).
 
 ## 3. Настройки
 
@@ -88,7 +93,7 @@ using var host = builder.Build();
 await host.StartAsync();
 var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
 
-// Арендатор, вид данных и запись, к которой они относятся.
+// Тенант, вид данных и запись, к которой они относятся. Случайный тенант — только для примера.
 var tenant = Guid.NewGuid();
 var context = EncryptionContext.Create(tenant, "profile.email", "profile-1");
 
@@ -113,6 +118,8 @@ catch (KeyshiftException exception)
 await host.StopAsync();
 ```
 
+Запустите из папки проекта, где лежат `appsettings.json` и `vault-token`:
+
 ```bash
 dotnet run
 ```
@@ -128,6 +135,9 @@ For another profile: ProviderRejected
 Адрес почты зашифрован новым ключом, созданным для этой записи. Vault обернул этот ключ, и обёрнутый ключ хранится внутри контейнера.
 Сам адрес Vault не видел. Прочитать контейнер как запись другого профиля нельзя: Vault откажется развернуть ключ, потому что ключ привязан
 к контексту.
+
+Для чтения нужны те же три значения, а в контейнере их нет. В настоящем приложении тенант — постоянный идентификатор клиента из
+доверенного источника, а не из запроса. С новым случайным значением после перезапуска запись было бы не прочитать.
 
 ## 5. Уборка
 
