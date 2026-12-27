@@ -21,7 +21,7 @@ leaves Vault:
 ```bash
 curl -sSf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8210/v1/sys/health
 curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
-curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
+curl -sSf -H "X-Vault-Token: dev-root" -o /dev/null -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
 ```
 
 The application gets its own token, which can only wrap and unwrap data keys with this key:
@@ -33,7 +33,8 @@ curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/creat
   -d '{"id":"dev-app","policies":["profile"],"no_default_policy":true,"ttl":"24h"}'
 ```
 
-The last command prints JSON with the token, the others print nothing. If a command prints an error, look at `docker logs keyshift-vault`.
+While Vault is starting, the first command may print warnings. The last one prints JSON with the token, the others print nothing. If a
+command prints an error, look at `docker logs keyshift-vault`.
 
 ## 2. The project
 

@@ -52,8 +52,9 @@ key versions do not depend on the package version.
 5. When nuget.org has indexed the packages, `KeyshiftVersion` in `samples/Samples.PackageDemo` and
    `samples/Samples.PackageTrial` is set to the new version in a separate PR together with their lock files (`dotnet restore <project>`):
    CI installs the packages and runs both samples, the second one with real servers. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
-   `CompatibilitySuppressions.xml` files. After the first stable version it also removes `--prerelease` from both landing pages: the website is
-   published right after a merge, so earlier the commands would not work yet.
+   `CompatibilitySuppressions.xml` files. After the first release of a new package it also
+   deletes the empty `PackageValidationBaselineVersion` from the project of that package (0.2.0: `Levante.Keyshift.EntityFrameworkCore`).
+   `docs/comparison.md` gets the new version and date.
 
 A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,
 publication or GitHub Release, on a tag too. If the release of a tag failed for an outside reason, rerun the failed jobs of that run:
@@ -107,8 +108,7 @@ How to update the library:
 ## EF Core
 
 `Levante.Keyshift.EntityFrameworkCore` follows the version of EF Core for each platform, like `Microsoft.Extensions.*`. `Npgsql` in
-`Directory.Packages.props` must match its provider for EF Core, `dotnet-ef` in `dotnet-tools.json` the newest EF Core. After the first release of
-the package, delete the empty `PackageValidationBaselineVersion` from its project.
+`Directory.Packages.props` must match its provider for EF Core, `dotnet-ef` in `dotnet-tools.json` the newest EF Core.
 
 ## Publishing without keys
 

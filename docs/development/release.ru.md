@@ -53,8 +53,9 @@
    меняется на новую версию отдельным PR вместе с lock-файлами (`dotnet restore <проект>`): CI установит пакеты и запустит оба примера,
    второй — с настоящими серверами. Тот же PR
    задаёт эту версию в `PackageValidationBaselineVersion` в `src/Directory.Build.props` и удаляет файлы
-   `CompatibilitySuppressions.xml`. После первой стабильной версии он ещё убирает `--prerelease` с обеих посадочных страниц: сайт
-   публикуется сразу после слияния, и раньше эти команды ещё не работали бы.
+   `CompatibilitySuppressions.xml`. После первого выпуска нового пакета он ещё удаляет пустой
+   `PackageValidationBaselineVersion` из проекта этого пакета (0.2.0: `Levante.Keyshift.EntityFrameworkCore`). В
+   `docs/comparison.ru.md` указываются новая версия и дата.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
 GitHub Release, в том числе на теге. Если выпуск по тегу упал по внешней причине, перезапустите упавшие jobs того же прогона:
@@ -108,8 +109,7 @@ API изменился несовместимо. Если изменение н�
 ## EF Core
 
 `Levante.Keyshift.EntityFrameworkCore` следует за версией EF Core для каждой платформы, как `Microsoft.Extensions.*`. `Npgsql` в
-`Directory.Packages.props` должен подходить своему провайдеру для EF Core, `dotnet-ef` в `dotnet-tools.json` — самой новой версии EF Core. После первого
-выпуска пакета удалите из его проекта пустой `PackageValidationBaselineVersion`.
+`Directory.Packages.props` должен подходить своему провайдеру для EF Core, `dotnet-ef` в `dotnet-tools.json` — самой новой версии EF Core.
 
 ## Публикация без ключей
 

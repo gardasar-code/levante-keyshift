@@ -48,7 +48,8 @@ The name of the key below is `profile-0a1b…`: the 32 hexadecimal digits are th
    receive.
 2. **Check the route of every record of the tenant** with `EnvelopeFormat.ReadUnverifiedRoute`. It needs neither the KMS nor the
    context. Every `KeyId` must contain this `TenantId`. A record with another key would stay readable: move it first. If there are several
-   purposes or providers, write down all keys of the tenant.
+   purposes or providers, write down all keys of the tenant. Add the keys of its [search indexes](search.md): the records do not show them.
+   Repeat steps 3 and 4 for them; the path is `transit/hmac/…`.
 3. **Rehearse: forbid the key without deleting it.** Add rules for this tenant to the policy of the application. An exact path takes
    precedence over `profile-*`:
 
@@ -90,7 +91,7 @@ The SDK does not cache data keys: a running application loses access without a r
 - **Copies of the KMS.** Whoever restores a copy made before the deletion gets the key back, and with it every record. The data is
   gone for good only when all such copies have expired. The same applies to a key exported with `transit/backup`, if this was
   allowed.
-- **Data that has already been decrypted:** caches, search indexes, logs, reports, exports, files given to partners, the memory of the
+- **Data that has already been decrypted:** caches, full-text search indexes, logs, reports, exports, files given to partners, the memory of the
   application, plaintext columns and their backups. Deleting the key does not affect them.
 - **[Search indexes](search.md).** They have their own key: delete `email-index-{tenant}` of this tenant in the same way, otherwise guesses
   about its data can still be checked. The stored indexes still show which records were equal.

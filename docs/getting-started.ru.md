@@ -21,7 +21,7 @@ docker run -d --name keyshift-vault -p 127.0.0.1:8210:8200 -e VAULT_DEV_ROOT_TOK
 ```bash
 curl -sSf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8210/v1/sys/health
 curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
-curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
+curl -sSf -H "X-Vault-Token: dev-root" -o /dev/null -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
 ```
 
 Приложение получает собственный токен. С ним можно только оборачивать и разворачивать ключи данных этим ключом:
@@ -33,8 +33,8 @@ curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/creat
   -d '{"id":"dev-app","policies":["profile"],"no_default_policy":true,"ttl":"24h"}'
 ```
 
-Последняя команда выводит JSON с токеном, остальные не выводят ничего. Если команда вывела ошибку, посмотрите
-`docker logs keyshift-vault`.
+Пока Vault запускается, первая команда может вывести предупреждения. Последняя выводит JSON с токеном, остальные не выводят ничего. Если
+команда вывела ошибку, посмотрите `docker logs keyshift-vault`.
 
 ## 2. Проект
 

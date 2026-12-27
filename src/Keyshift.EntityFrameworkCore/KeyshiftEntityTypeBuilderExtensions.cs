@@ -25,7 +25,8 @@ public static class KeyshiftEntityTypeBuilderExtensions
     /// </param>
     /// <param name="tenant">
     /// Property with the tenant. It can no longer be changed in a saved entity and becomes a concurrency token: <c>SaveChanges</c>
-    /// updates and deletes a row only if its tenant is the one of the entity.
+    /// updates and deletes a row only if its tenant is the one of the entity. This works only if the tenant and the envelope are in
+    /// one table.
     /// </param>
     /// <returns>Builder of the envelope property, for the column name, the maximum length and so on.</returns>
     /// <exception cref="ArgumentException">The purpose is invalid or is already used by another property.</exception>

@@ -3,9 +3,16 @@
 # Entity Framework Core
 
 The experimental package `Levante.Keyshift.EntityFrameworkCore` encrypts properties of entities in batches. The entity holds an
-envelope, and a call of your code turns it into data. The reasons are in [ADR-026](../architecture/decisions/adr-026-ef-core.md).
+envelope, and a call of your code turns it into data. Available since 0.2.0. The reasons are in [ADR-026](../architecture/decisions/adr-026-ef-core.md).
 
 ## Setup
+
+```bash
+dotnet add package Levante.Keyshift.EntityFrameworkCore
+```
+
+The provider of your database must have the version of EF Core for your platform: on .NET 10 add
+`dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version "10.0.*"`.
 
 1. Add a `byte[]?` property for the envelope and describe it in the model:
 
@@ -27,7 +34,14 @@ envelope, and a call of your code turns it into data. The reasons are in [ADR-02
    services.AddKeyshiftEntityFrameworkCore();
    ```
 
-3. Suppress `LKS9002` in the project: the package is experimental.
+3. The package is experimental, and the build fails until you accept this in the project file:
+
+   ```xml
+   <NoWarn>$(NoWarn);LKS9002</NoWarn>
+   ```
+
+The examples below need `using Levante.Keyshift.EntityFrameworkCore;`. An application without tenants passes
+[one constant value](context.md#without-tenants), but the entity still needs the property.
 
 ## Write and read
 
@@ -39,7 +53,7 @@ await entityEncryptor.EncryptAsync(
 await db.SaveChangesAsync(ct);
 
 // One query and one KMS call.
-var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).Take(100).ToListAsync(ct);
+var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).OrderBy(x => x.Id).Take(100).ToListAsync(ct);
 using var emails = await entityEncryptor.DecryptAsync(db, page, x => x.EmailEnvelope, tenantId, ct);
 foreach (var item in emails)
 {
@@ -67,6 +81,8 @@ a string as it is. **If any of them changes, the record cannot be read.** In par
 
 - `dotnet ef` does not notice a changed `purpose`: there is no migration for it.
 - A string key must come back from the database exactly as it was written. A column of a fixed length, `char(10)`, adds spaces.
+  If the database ignores case, `ABC` finds the row `abc`, but an envelope written for `ABC` cannot be read as `abc`: read the row
+  first and use its key.
 - The [other rules for the context](context.md) apply too. Every envelope property of the model needs its own purpose, `HasEnvelope`
   checks this.
 
@@ -82,11 +98,12 @@ without the package can be read with it, and the other way round.
 | The context has a transaction, or there is a `TransactionScope` | An error before the KMS call: a slow KMS would hold locks. To read, decrypt and write, use a concurrency token. A transaction on another connection is not noticed |
 | Plaintext in the envelope property or in a query parameter | An error in `SaveChanges`, `ExecuteUpdate` or the query. A value computed in the database and raw SQL are stopped only by the constraint |
 | The tenant of a saved entity is changed | An error in `SaveChanges`, but not in `ExecuteUpdate`. [How to move a record](context.md#if-the-context-has-to-change) |
-| A detached entity with your tenant and the id of another tenant is saved with `Update` or `Remove` | `DbUpdateConcurrencyException`: `HasEnvelope` makes the tenant a concurrency token, and the row stays as it was. `ExecuteUpdate`, `ExecuteDelete` and raw SQL need the tenant in their condition |
+| A detached entity with your tenant and the id of another tenant is saved with `Update` or `Remove` | `DbUpdateConcurrencyException`: `HasEnvelope` makes the tenant a concurrency token, and the row stays as it was. **On this error do not take the values from the database and repeat** if its tenant is another one: a repeated `Remove` would delete that row. `ExecuteUpdate`, `ExecuteDelete` and raw SQL need the tenant in their condition |
+| The tenant and the envelope are in different tables: inheritance with a table per type, `SplitToTable` | **Not protected:** a detached entity with the id of another tenant can overwrite its envelope, and that record is lost. Keep both in one table, or read the row with the tenant filter before you change it |
 | The key is `0`, or `Guid.Empty` | An error before the KMS call: EF Core takes this value for a key that is not set. Use the core for such a row |
 | The KMS fails while a long list is read | The remaining parts get the same error without a call, so you wait for one timeout and not for each part |
 | A projection, `Select(x => x.EmailEnvelope)` | Returns the envelope. Decrypt it with `IEnvelopeEncryptor` |
-| Filtering or sorting by the data | Impossible: equal values have different envelopes |
+| Filtering or sorting by the data | Impossible: equal values have different envelopes. For an exact value there is a separate [search index](search.md) |
 | Owned and complex types, JSON columns, a context rule of your own | Not supported. Use the core |
 
 The error codes are in the [reference](../reference/errors.md#usage-and-configuration-errors).
@@ -114,4 +131,4 @@ dotnet run --project samples/Samples.AppHost
 ## What was checked
 
 EF Core 10 on .NET 10 and EF Core 11 on .NET 11 with PostgreSQL 18, also with a model compiled by `dotnet ef dbcontext optimize`; the
-sample with Vault and OpenBao. **Not checked:** other databases, entity inheritance, load. Native AOT is not supported.
+sample with Vault and OpenBao. **Not checked:** other databases, load. Entity inheritance and SQLite were tried only once, outside the test suite. Native AOT is not supported.

@@ -50,12 +50,14 @@ path "transit/hmac/profile-email-index" { capabilities = ["update"] }
 }
 ```
 
+**Add `Indexes` only when every instance runs 0.2.0 or later,** and remove it before going back: 0.1.0 does not accept such a policy.
+
 Add the pair `email-index` and `profile-email-index` to `Keys` of the adapter. In `KeyTemplate` mode the index key must contain
 `{tenant}` too: `email-index-{tenant}`. Otherwise deleting the keys of one tenant would leave a way to check guesses about its data.
 
 At startup the SDK refuses an index whose key is also used by a route or by another index (`LKS5223`). The same key
 under another name is refused too (`LKS5224`): with an equal `TransitKeyName`, or in another provider with the same `Address`, `Namespace` and
-`Mount`. **One server under two host names is not detected:** give the index key its own `TransitKeyName` in every provider.
+`Mount`. **One server under two host names is not detected,** nor is a `Namespace` that the server ignores, as Vault without Enterprise does: give the index key its own `TransitKeyName` in every provider.
 
 Do not change `KeyId` under the same `Name`, or `TransitKeyName` under the same `KeyId`: stored indexes would no longer be found, without an
 error. [Replace the key](#replacing-the-key) instead.
