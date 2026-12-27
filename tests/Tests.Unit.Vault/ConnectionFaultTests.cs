@@ -119,6 +119,41 @@ public sealed class ConnectionFaultTests : IDisposable
         Assert.Equal(TimeSpan.FromMinutes(5), connections.Handler.PooledConnectionLifetime);
     }
 
+    /// <summary>.NET prolongs an unfinished connection of an ended request, unless its limit is below 5 seconds.</summary>
+    [Theory]
+    [InlineData(1000, 1000)]
+    [InlineData(4999, 4999)]
+    [InlineData(5000, 4900)]
+    [InlineData(60_000, 59_900)]
+    public void Should_Give_Up_Connection_Before_Operation_When_Platform_Could_Prolong_It(int operation, int connection)
+    {
+        var options = new VaultTransitOptions
+        {
+            Address = new Uri("https://127.0.0.1:1"),
+            OperationTimeout = TimeSpan.FromMilliseconds(operation),
+        };
+        using var telemetry = new VaultTelemetry("vault-a", null);
+        using var transport = new TransitTransport(options, telemetry, TimeProvider.System, connector: null);
+
+        using var connections = transport.Acquire();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(connection), connections.Handler.ConnectTimeout);
+    }
+
+    [Fact]
+    public async Task Should_Replace_Silent_Handshake_In_Time_When_Timeout_Is_Default()
+    {
+        await using var stand = await StartAsync(new VaultTransitOptions().OperationTimeout, ConnectionFault.Silent);
+
+        var first = Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
+        await Task.Delay(TimeSpan.FromSeconds(3.5), Ct);
+
+        // Its deadline is 8.5 seconds after the start. A prolonged handshake would hold it for 10.
+        await WrapAsync(stand.Fixture);
+
+        Assert.Equal(KeyshiftErrorCode.ProviderTimeout, Assert.IsType<KeyProviderException>(await first).Code);
+    }
+
     [Fact]
     public async Task Should_Finish_Operation_When_Provider_Is_Disposed_During_It()
     {
