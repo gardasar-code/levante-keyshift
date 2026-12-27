@@ -39,7 +39,7 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
-In `appsettings.json`. Vault needs a Transit key and a file with a token first: [how to create them](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md).
+In `appsettings.json`. Vault needs a Transit key and a file with a token first: [step by step with a local Vault](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/getting-started.md), [for production](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md).
 
 ```json
 {

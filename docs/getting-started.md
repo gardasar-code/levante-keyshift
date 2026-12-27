@@ -15,21 +15,25 @@ Start Vault in development mode. It keeps everything in memory and has a known a
 docker run -d --name keyshift-vault -p 127.0.0.1:8210:8200 -e VAULT_DEV_ROOT_TOKEN_ID=dev-root hashicorp/vault:2.2.3
 ```
 
-A few seconds later create the key `profile` that never leaves Vault:
+If it says that the port is in use, replace `8210` here and below. Wait until Vault answers and create the key `profile`, which never
+leaves Vault:
 
 ```bash
-curl -sf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
-curl -sf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
+curl -sSf --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8210/v1/sys/health
+curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"transit"}' http://127.0.0.1:8210/v1/sys/mounts/transit
+curl -sSf -H "X-Vault-Token: dev-root" -d '{"type":"aes256-gcm96"}' http://127.0.0.1:8210/v1/transit/keys/profile
 ```
 
 The application gets its own token, which can only wrap and unwrap data keys with this key:
 
 ```bash
-curl -sf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/sys/policies/acl/profile \
+curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/sys/policies/acl/profile \
   -d '{"policy":"path \"transit/encrypt/profile\" { capabilities = [\"update\"] } path \"transit/decrypt/profile\" { capabilities = [\"update\"] }"}'
-curl -sf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/create \
-  -d '{"id":"dev-app","policies":["profile"],"ttl":"24h"}'
+curl -sSf -H "X-Vault-Token: dev-root" http://127.0.0.1:8210/v1/auth/token/create \
+  -d '{"id":"dev-app","policies":["profile"],"no_default_policy":true,"ttl":"24h"}'
 ```
+
+The last command prints JSON with the token, the others print nothing. If a command prints an error, look at `docker logs keyshift-vault`.
 
 ## 2. The project
 
@@ -39,10 +43,11 @@ cd KeyshiftStart
 dotnet add package Levante.Keyshift
 dotnet add package Levante.Keyshift.Vault
 dotnet add package Microsoft.Extensions.Hosting
-printf dev-app > vault-token
+(umask 077; printf dev-app > vault-token)
 ```
 
-The SDK takes the token from a file. In production [Vault Agent](operations/vault.md#token) writes it.
+The SDK takes the token from a file. Only the user of the application may read it, and it must never get into Git. In production
+[Vault Agent](operations/vault.md#token) writes this file.
 
 ## 3. Settings
 
@@ -87,7 +92,7 @@ using var host = builder.Build();
 await host.StartAsync();
 var encryptor = host.Services.GetRequiredService<IEnvelopeEncryptor>();
 
-// The tenant, the kind of data and the record it belongs to.
+// The tenant, the kind of data and the record it belongs to. The tenant is random only in this example.
 var tenant = Guid.NewGuid();
 var context = EncryptionContext.Create(tenant, "profile.email", "profile-1");
 
@@ -112,6 +117,8 @@ catch (KeyshiftException exception)
 await host.StopAsync();
 ```
 
+Run it from the project folder, where `appsettings.json` and `vault-token` are:
+
 ```bash
 dotnet run
 ```
@@ -127,6 +134,9 @@ For another profile: ProviderRejected
 The email was encrypted with a new key made for this record. Vault wrapped that key, and the wrapped key is stored inside the envelope.
 Vault never saw the email. The envelope cannot be read as a record of another profile: Vault itself
 refuses to unwrap its key, because the key is bound to the context.
+
+Reading needs the same three values, and the envelope does not contain them. In a real application the tenant is a permanent identifier of
+the customer, taken from a trusted source and not from the request. With a new random one after a restart the record could not be read.
 
 ## 5. Clean up
 

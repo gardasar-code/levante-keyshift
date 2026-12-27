@@ -31,6 +31,7 @@ public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
         }
         catch (KeyProviderException exception) when (exception.IsTransient)
         {
+            // Log the exception here: a missing token file or a wrong CA gets here too and does not go away by itself.
             return null;
         }
     }
@@ -40,12 +41,15 @@ public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
 }
 ```
 
+`null` means "unavailable", not "empty": do not save the form with it, or the stored email will be lost.
+
 ## The in-memory KMS
 
-`InMemoryKeyWrappingProvider` replaces only the KMS: encryption, policies and checks of the context are real. Add the package to the
-test project, never to the application:
+`InMemoryKeyWrappingProvider` replaces only the KMS: encryption, policies and checks of the context are real. The test project needs
+xUnit v3, a reference to the project of the application and two packages. Never add `Levante.Keyshift.Testing` to the application itself:
 
 ```bash
+dotnet add package Microsoft.Extensions.DependencyInjection
 dotnet add package Levante.Keyshift.Testing
 ```
 
@@ -97,8 +101,8 @@ public sealed class EmailProtectorTests : IDisposable
 - To check the settings of the application, pass its section of `appsettings.json` to `AddKeyshift` instead of the policy in code.
 - The keys live in the memory of the provider. To read a stored record in another test run, pass 32 fixed bytes to `AddKey`.
 - `RotateKey` creates a new version of a key, for a test of your migration.
-- Test the context separately: write a record, change the tenant, the purpose or the record id, and check that reading fails. An
-  envelope that is swapped between records is the mistake such a test finds.
+- Test the context separately: write a record, change the tenant, the purpose or the record id, and check that reading fails. For the
+  purpose add a second policy, otherwise the read is refused because there is no policy, not because of the context. An envelope that is swapped between records is the mistake such a test finds.
 
 ## A test double
 
@@ -174,7 +178,7 @@ The in-memory KMS has no permissions, network or token, so run these checks agai
 - after a rotation of the key old records are read, and the migration updates them;
 - records restored from a backup are read with the keys of the KMS you will really have after a failure.
 
-The same can be tried on a ready stand:
+A part of this, namely a replaced token, an outage, a rotation and a migration, can be tried on a ready stand:
 [Samples.PackageTrial](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.PackageTrial/README.md).
 
 If you write an adapter for another KMS, also run the [adapter contract](architecture/overview.md#your-own-adapter).
