@@ -45,6 +45,9 @@ for (var i = 0; i < 4; i++)
 Require(records.TrueForAll(static x => IsRoutedTo(x, first)), "The records were not written through the first provider.");
 Require(records.TrueForAll(static x => IsFirstVersion(x)), "The key version was not read from a record.");
 await CheckAsync(records);
+const string text = "Привет, 👩‍🚀";
+var fromText = await encryptor.EncryptStringAsync(text, records[0].Context);
+Require(await encryptor.DecryptStringAsync(fromText, records[0].Context) == text, "The string read does not match the string written.");
 Console.WriteLine($"2. {records.Count} records written through {first}, read one by one and as a batch.");
 
 var written = await encryptor.EncryptBatchAsync([.. records.Select((x, i) => new EncryptBatchItem(CreateData(i), x.Context))]);

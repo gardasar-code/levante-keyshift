@@ -26,6 +26,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   version of a record without the KMS: [count the records left on an old version and migrate only
   them](docs/operations/migration.md#count-the-records-by-key-version). The value is not authenticated, so a full pass still decides
   whether `min_decryption_version` may be raised (#185).
+- **Strings:** `EncryptStringAsync` and `DecryptStringAsync` for `IEnvelopeEncryptor`. They clear their temporary UTF-8 copy and reject a damaged
+  string or data that is not UTF-8 with `LKS5106` instead of replacing characters. The records are the same as from the byte methods.
+  A string itself cannot be cleared, so keep keys and passwords in bytes (#195).
 
 ### Changed
 
