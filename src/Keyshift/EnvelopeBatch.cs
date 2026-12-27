@@ -23,8 +23,12 @@ public static class EnvelopeBatch
         static x => x.NewData.Length,
         "data");
 
-    private static BatchEntry[] CreateEntries<T>(
-        IReadOnlyList<T> items, Func<T, BatchEntry> create, Func<BatchEntry, long> getSize, string content)
+    /// <summary>The same for values of a search index.</summary>
+    internal static SearchIndexEntry[] CreateEntries(IReadOnlyList<SearchIndexItem> items) =>
+        CreateEntries(items, static x => new SearchIndexEntry(x), static x => x.Size, "values");
+
+    private static TEntry[] CreateEntries<T, TEntry>(
+        IReadOnlyList<T> items, Func<T, TEntry> create, Func<TEntry, long> getSize, string content)
     {
         ArgumentNullException.ThrowIfNull(items);
         if (items.Count > MaxCount)
@@ -32,7 +36,7 @@ public static class EnvelopeBatch
             throw new ArgumentException("LKS5005: a batch must have at most 128 records.", nameof(items));
         }
 
-        BatchEntry[] entries = [.. items.Select(create)];
+        TEntry[] entries = [.. items.Select(create)];
         return entries.Sum(getSize) <= MaxTotalSize
             ? entries
             : throw new ArgumentException($"LKS5006: the {content} of a batch must take at most 32 MiB in total.", nameof(items));

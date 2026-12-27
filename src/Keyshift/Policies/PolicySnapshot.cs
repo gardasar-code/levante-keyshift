@@ -54,6 +54,7 @@ internal sealed class PolicySnapshot
         }
 
         var policies = new Dictionary<string, Policy>(StringComparer.Ordinal);
+        var usages = new List<KeyUsage>();
         for (var index = 0; index < options.Policies.Count; index++)
         {
             var source = options.Policies[index];
@@ -77,6 +78,9 @@ internal sealed class PolicySnapshot
                 }
             }
 
+            var indexes = CreateIndexes(source, path, registry, usages, failures);
+            usages.AddRange(source.Read.Append(source.Write).OfType<RouteOptions>()
+                .Select(static x => new KeyUsage(x.ProviderId ?? "", x.KeyId ?? "", IndexPath: null)));
             if (failures.Count != before || write is null)
             {
                 continue;
@@ -85,6 +89,7 @@ internal sealed class PolicySnapshot
             var policy = new Policy(
                 write,
                 [.. read],
+                indexes,
                 source.MaxPlaintextSize,
                 source.Tenants.Mode == TenantMode.List ? source.Tenants.Allowed.ToFrozenSet() : null);
             if (!policies.TryAdd(source.Purpose, policy))
@@ -93,6 +98,7 @@ internal sealed class PolicySnapshot
             }
         }
 
+        CheckIndexKeys(usages, failures);
         return failures.Count == 0 ? new PolicySnapshot(policies.ToFrozenDictionary(StringComparer.Ordinal)) : null;
     }
 
@@ -103,12 +109,30 @@ internal sealed class PolicySnapshot
         var policy = GetPolicy(context);
         return plaintextSize <= policy.MaxPlaintextSize
             ? policy.Write.Resolve(context.TenantId)
-            : throw new KeyshiftPolicyException("data size exceeds the policy limit.");
+            : throw TooLarge();
     }
 
     /// <summary>Returns the current write route without checking the size.</summary>
     /// <exception cref="KeyshiftPolicyException">The context is not allowed.</exception>
     public ResolvedRoute ResolveWrite(in EncryptionContext context) => GetPolicy(context).Write.Resolve(context.TenantId);
+
+    /// <summary>Returns the route to the index key and checks the size of the value.</summary>
+    /// <exception cref="KeyshiftPolicyException">The context, index or size is not allowed.</exception>
+    public ResolvedRoute ResolveIndex(in SearchIndexContext context, int valueSize)
+    {
+        if (!context.IsValid)
+        {
+            throw new ArgumentException("LKS5008: the context was not created via SearchIndexContext.Create.", nameof(context));
+        }
+
+        var policy = GetPolicy(context.TenantId, context.Purpose);
+        if (!policy.Indexes.TryGetValue(context.IndexName, out var route))
+        {
+            throw NotAllowed();
+        }
+
+        return valueSize <= policy.MaxPlaintextSize ? route.Resolve(context.TenantId) : throw TooLarge();
+    }
 
     /// <summary>Finds an allowed route that fully matches the envelope.</summary>
     /// <exception cref="KeyshiftPolicyException">The context or route is not allowed.</exception>
@@ -166,6 +190,68 @@ internal sealed class PolicySnapshot
         }
     }
 
+    private static FrozenDictionary<string, KeyRoute> CreateIndexes(
+        PolicyOptions policy,
+        string policyPath,
+        Dictionary<string, IKeyWrappingProvider> registry,
+        List<KeyUsage> usages,
+        List<string> failures)
+    {
+        var indexes = new Dictionary<string, KeyRoute>(StringComparer.Ordinal);
+        for (var i = 0; i < policy.Indexes.Count; i++)
+        {
+            var path = $"{policyPath}.Indexes[{i}]";
+            var source = policy.Indexes[i];
+            var route = CreateRoute(
+                source is null ? null : new RouteOptions { ProviderId = source.ProviderId, KeyId = source.KeyId }, path, registry, failures);
+            if (source is null)
+            {
+                continue;
+            }
+
+            if (!EnvelopeFormat.IsValidId(source.Name ?? "") || indexes.ContainsKey(source.Name!))
+            {
+                failures.Add($"LKS5220: {path}.Name must match [a-z][a-z0-9-]{{0,62}} and be unique in the policy.");
+            }
+
+            if (registry.TryGetValue(source.ProviderId ?? "", out var provider)
+                && !(provider is IIndexKeyProvider && provider.Capabilities.HasFlag(ProviderCapabilities.SearchIndex)))
+            {
+                failures.Add($"LKS5221: {path}.ProviderId does not support search indexes.");
+            }
+
+            // Otherwise deleting the keys of one tenant would leave a way to check guesses against its indexes.
+            if (policy.Tenants.Mode == TenantMode.KeyTemplate && !KeyRoute.IsTemplate(source.KeyId))
+            {
+                failures.Add($"LKS5222: {path}.KeyId must contain {{tenant}} in KeyTemplate mode.");
+            }
+
+            usages.Add(new KeyUsage(source.ProviderId ?? "", source.KeyId ?? "", path));
+            if (route is not null)
+            {
+                indexes.TryAdd(source.Name ?? "", route);
+            }
+        }
+
+        return indexes.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// An index key is used for one index only. Access to a shared key would mean both reading data and guessing values, and a replacement
+    /// index with the same key would replace nothing.
+    /// </summary>
+    private static void CheckIndexKeys(List<KeyUsage> usages, List<string> failures)
+    {
+        for (var i = 0; i < usages.Count; i++)
+        {
+            var usage = usages[i];
+            if (usage.IndexPath is not null && usages.Where((_, other) => other != i).Any(usage.CanMeet))
+            {
+                failures.Add($"LKS5223: {usage.IndexPath}.KeyId is also used by a route or by another index.");
+            }
+        }
+    }
+
     private static KeyRoute? CreateRoute(
         RouteOptions? route, string path, Dictionary<string, IKeyWrappingProvider> registry, List<string> failures)
     {
@@ -208,13 +294,30 @@ internal sealed class PolicySnapshot
             throw new ArgumentException("LKS5004: the context was not created via EncryptionContext.Create.", nameof(context));
         }
 
-        // The reason is not specified: an unknown purpose and a foreign tenant are indistinguishable from the outside.
-        return _policies.TryGetValue(context.Purpose, out var policy)
-            && policy.AllowedTenants?.Contains(context.TenantId) != false
-                ? policy
-                : throw new KeyshiftPolicyException("the context is not allowed by the policy.");
+        return GetPolicy(context.TenantId, context.Purpose);
     }
 
+    private Policy GetPolicy(Guid tenantId, string purpose) =>
+        _policies.TryGetValue(purpose, out var policy) && policy.AllowedTenants?.Contains(tenantId) != false
+            ? policy
+            : throw NotAllowed();
+
+    /// <summary>The reason is not specified: an unknown purpose and a foreign tenant are indistinguishable from the outside.</summary>
+    private static KeyshiftPolicyException NotAllowed() => new("the context is not allowed by the policy.");
+
+    private static KeyshiftPolicyException TooLarge() => new("data size exceeds the policy limit.");
+
     private sealed record Policy(
-        KeyRoute Write, KeyRoute[] Read, int MaxPlaintextSize, FrozenSet<Guid>? AllowedTenants);
+        KeyRoute Write,
+        KeyRoute[] Read,
+        FrozenDictionary<string, KeyRoute> Indexes,
+        int MaxPlaintextSize,
+        FrozenSet<Guid>? AllowedTenants);
+
+    /// <summary>Key named in the options. <see cref="IndexPath"/> is set only for an index key.</summary>
+    private sealed record KeyUsage(string ProviderId, string KeyId, string? IndexPath)
+    {
+        public bool CanMeet(KeyUsage other) =>
+            string.Equals(ProviderId, other.ProviderId, StringComparison.Ordinal) && TenantTemplate.CanMeet(KeyId, other.KeyId);
+    }
 }

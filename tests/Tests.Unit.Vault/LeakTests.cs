@@ -88,6 +88,18 @@ public sealed class LeakTests
             Capture($"exception {Assert.Single(errors).Error}");
         }
 
+        var digest = System.Security.Cryptography.SHA256.HashData("marker-value"u8);
+        var indexer = (IIndexKeyProvider)fixture.Provider;
+        var index = Assert.Single(await indexer.ComputeIndexBatchAsync(TransitFixture.KeyId, [digest], Ct)).Index;
+        fixture.Server.Override = static async context =>
+        {
+            context.Response.StatusCode = 400;
+            await context.Response.Body.WriteAsync("marker-server-error"u8.ToArray());
+            return true;
+        };
+        Capture($"exception {await Assert.ThrowsAsync<KeyProviderException>(
+            () => indexer.ComputeIndexBatchAsync(TransitFixture.KeyId, [digest], Ct))}");
+
         span.Stop();
 
         // Listeners are process-wide: parallel tests keep writing to the list, so a snapshot is checked.
@@ -105,7 +117,16 @@ public sealed class LeakTests
             && x.Contains(FakeTransitServer.RequestId, StringComparison.Ordinal));
         Assert.DoesNotContain(snapshot, static x => !x.StartsWith("activity", StringComparison.Ordinal)
             && x.Contains(FakeTransitServer.RequestId, StringComparison.Ordinal));
-        string[] forbidden = ["marker", dataKey, TransitFixture.KeyName, System.Text.Encoding.ASCII.GetString(wrapped)];
+        Assert.Contains(snapshot, static x => x.StartsWith("metric", StringComparison.Ordinal) && x.Contains("hmac", StringComparison.Ordinal));
+        string[] forbidden =
+        [
+            "marker",
+            dataKey,
+            TransitFixture.KeyName,
+            System.Text.Encoding.ASCII.GetString(wrapped),
+            Convert.ToBase64String(digest),
+            Convert.ToBase64String(index.Span),
+        ];
         Assert.All(snapshot, text => Assert.All(forbidden, x => Assert.DoesNotContain(x, text, StringComparison.Ordinal)));
     }
 

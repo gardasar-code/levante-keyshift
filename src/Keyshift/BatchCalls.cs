@@ -31,7 +31,7 @@ internal sealed class BatchCalls
                     entry.Key = SecretKey.CreateEmpty(),
                     ProviderCalls.CreateContext(route, entry.AssociatedData).Binding));
                 var results = await provider.UnwrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
-                CheckCount(results, batch);
+                ProviderCalls.CheckCount(results, batch.Length);
                 return [.. batch.Select((entry, i) => results[i].Error ?? (entry.Key.HasValue ? null : ProviderCalls.MissingKey()))];
             },
             cancellationToken);
@@ -48,7 +48,7 @@ internal sealed class BatchCalls
                 var items = Array.ConvertAll(batch, entry => new WrapBatchItem(
                     entry.Key, ProviderCalls.CreateContext(route, entry.AssociatedData).Binding));
                 var results = await provider.WrapBatchAsync(route.KeyId, items, cancellationToken).ConfigureAwait(false);
-                CheckCount(results, batch);
+                ProviderCalls.CheckCount(results, batch.Length);
                 return [.. batch.Select((entry, i) =>
                 {
                     var result = results[i];
@@ -141,15 +141,6 @@ internal sealed class BatchCalls
         if (exception.IsTransient)
         {
             _outages[provider] = exception;
-        }
-    }
-
-    private static void CheckCount<T>(IReadOnlyList<T> results, BatchEntry[] batch)
-    {
-        if (results.Count != batch.Length)
-        {
-            throw new KeyProviderException(
-                KeyshiftErrorCode.ProviderRejected, "the provider returned a different number of results.");
         }
     }
 }

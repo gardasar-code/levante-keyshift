@@ -43,4 +43,10 @@ builder.AddDotnetProject("web", "../Samples.WebDemo/Samples.WebDemo.csproj")
     .WithReference(profiles)
     .WaitFor(profiles);
 
+var search = postgres.AddDatabase("search");
+builder.AddDotnetProject("search-demo", "../Samples.SearchDemo/Samples.SearchDemo.csproj")
+    .WithTransit("vault-a", vault, tls)
+    .WithReference(search)
+    .WaitFor(search);
+
 await builder.Build().RunAsync();

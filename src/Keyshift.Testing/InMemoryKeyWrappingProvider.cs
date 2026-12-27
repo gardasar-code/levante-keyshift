@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -11,7 +12,8 @@ namespace Levante.Keyshift.Testing;
 /// Not for production.
 /// </summary>
 /// <param name="providerId">Provider name.</param>
-public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappingProvider, IBatchKeyWrappingProvider, IKeyRouteValidator
+public sealed class InMemoryKeyWrappingProvider(string providerId)
+    : IKeyWrappingProvider, IBatchKeyWrappingProvider, IIndexKeyProvider, IKeyRouteValidator
 {
     private const string TenantMarker = "{tenant}";
     private const int TenantLength = 32;
@@ -30,7 +32,8 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
 
     /// <inheritdoc/>
     public ProviderCapabilities Capabilities =>
-        ProviderCapabilities.Rewrap | ProviderCapabilities.ContextBinding | ProviderCapabilities.Batch;
+        ProviderCapabilities.Rewrap | ProviderCapabilities.ContextBinding | ProviderCapabilities.Batch
+        | ProviderCapabilities.SearchIndex;
 
     /// <summary>Adds a key with a random value.</summary>
     /// <param name="keyId">Logical key name.</param>
@@ -136,6 +139,18 @@ public sealed class InMemoryKeyWrappingProvider(string providerId) : IKeyWrappin
                 return new UnwrapBatchResult(exception);
             }
         })]);
+    }
+
+    /// <inheritdoc/>
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    public Task<IReadOnlyList<IndexKeyResult>> ComputeIndexBatchAsync(
+        string keyId, IReadOnlyList<ReadOnlyMemory<byte>> digests, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(digests);
+        cancellationToken.ThrowIfCancellationRequested();
+        var key = GetVersions(keyId)[0];
+        return Task.FromResult<IReadOnlyList<IndexKeyResult>>(
+            [.. digests.Select(x => new IndexKeyResult(HMACSHA256.HashData(key, x.Span)))]);
     }
 
     private static byte[] GetAssociatedData(WrapContext context) =>

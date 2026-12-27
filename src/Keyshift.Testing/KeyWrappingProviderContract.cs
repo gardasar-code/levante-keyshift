@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
 namespace Levante.Keyshift.Testing;
@@ -282,6 +283,64 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
     }
 
     /// <summary>
+    /// When the capability is declared, an index depends only on the key and the whole digest: it is the same in any call and any batch and
+    /// survives a rotation of the key.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="VerifyAllAsync"/> does not know an index key and does not include this check. Without it, an adapter whose indexes change
+    /// passes the contract, and stored records silently stop being found. The check cannot see that the KMS keeps the key inside and that
+    /// the index is exactly HMAC-SHA-256.
+    /// </remarks>
+    /// <param name="indexKeyId">An existing logical key for indexes, not used for data keys.</param>
+    /// <param name="otherIndexKeyId">Another existing key for indexes.</param>
+    /// <param name="rotate">
+    /// Creates a new version of <paramref name="indexKeyId"/> in the KMS, or does nothing if the KMS has no versions. The function must return
+    /// only when the adapter can see the new version.
+    /// </param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    public async Task VerifySearchIndexAsync(
+        string indexKeyId, string otherIndexKeyId, Func<CancellationToken, Task> rotate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rotate);
+        if (!provider.Capabilities.HasFlag(ProviderCapabilities.SearchIndex))
+        {
+            return;
+        }
+
+        Require(provider is IIndexKeyProvider, "search indexes are declared but IIndexKeyProvider is not implemented");
+        var indexer = (IIndexKeyProvider)provider;
+
+        // The second digest differs from the first one only in the last bit, the fourth one repeats the first one.
+        var digest = SHA256.HashData([1]);
+        var similar = digest.ToArray();
+        similar[^1] ^= 1;
+        ReadOnlyMemory<byte>[] digests = [digest, similar, SHA256.HashData([2]), digest];
+        var indexes = await ComputeIndexesAsync(indexer, indexKeyId, digests, cancellationToken).ConfigureAwait(false);
+        Require(indexes[0] == indexes[3], "equal digests must have equal indexes");
+        Require(indexes.Distinct().Count() == 3, "different digests must have different indexes");
+        Require(!indexes.Contains(Convert.ToHexString(digest)), "an index must not be the digest itself");
+
+        var foreign = await ComputeIndexesAsync(indexer, otherIndexKeyId, digests, cancellationToken).ConfigureAwait(false);
+        Require(!foreign.Intersect(indexes).Any(), "different keys must give different indexes");
+
+        for (var i = 0; i < digests.Length; i++)
+        {
+            var single = await ComputeIndexesAsync(indexer, indexKeyId, [digests[i]], cancellationToken).ConfigureAwait(false);
+            Require(single[0] == indexes[i], "an index must not depend on the batch");
+        }
+
+        await RequireRejectedAsync(
+            () => indexer.ComputeIndexBatchAsync(unknownKeyId, digests, cancellationToken), "index with unknown key").ConfigureAwait(false);
+        await RequireCanceledAsync(x => indexer.ComputeIndexBatchAsync(indexKeyId, digests, x), cancellationToken).ConfigureAwait(false);
+
+        await rotate(cancellationToken).ConfigureAwait(false);
+        var rotated = await ComputeIndexesAsync(indexer, indexKeyId, digests, cancellationToken).ConfigureAwait(false);
+        Require(rotated.SequenceEqual(indexes), "a rotation of the key must not change indexes, else stored records are not found");
+    }
+
+    /// <summary>
     /// Cancellation by the caller propagates as <see cref="OperationCanceledException"/> from wrap, unwrap and, when the capability
     /// is declared, rewrap.
     /// </summary>
@@ -357,6 +416,17 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         }
 
         throw new ContractViolationException("a canceled operation completed successfully");
+    }
+
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    private static async Task<string[]> ComputeIndexesAsync(
+        IIndexKeyProvider indexer, string indexKeyId, ReadOnlyMemory<byte>[] digests, CancellationToken cancellationToken)
+    {
+        var results = await indexer.ComputeIndexBatchAsync(indexKeyId, digests, cancellationToken).ConfigureAwait(false);
+        Require(
+            results.Count == digests.Length && results.All(static x => x is { Error: null, Index.Length: SHA256.HashSizeInBytes }),
+            "every digest must have an index of 32 bytes");
+        return [.. results.Select(static x => Convert.ToHexString(x.Index.Span))];
     }
 
     private static async Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(

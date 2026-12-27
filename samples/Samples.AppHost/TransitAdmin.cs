@@ -51,6 +51,10 @@ internal sealed class TransitAdmin : IDisposable
     public Task CreateKeyAsync(string name, CancellationToken cancellationToken, string type = "aes256-gcm96") =>
         PostAsync($"transit/keys/{name}", new { type }, cancellationToken);
 
+    /// <summary>Creates a key that can only calculate a search index.</summary>
+    public Task CreateIndexKeyAsync(string name, CancellationToken cancellationToken) =>
+        PostAsync($"transit/keys/{name}", new { type = "hmac", key_size = 32 }, cancellationToken);
+
     public Task RotateKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/rotate", new { }, cancellationToken);
 

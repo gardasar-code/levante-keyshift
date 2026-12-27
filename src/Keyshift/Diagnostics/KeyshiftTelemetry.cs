@@ -22,7 +22,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
         _duration = meter.CreateHistogram(
             "keyshift.operation.duration",
             unit: "s",
-            description: "Duration of encryption, decryption, and migration operations.",
+            description: "Duration of encryption, decryption, migration, and index operations.",
             advice: new InstrumentAdvice<double>
             {
                 HistogramBucketBoundaries = [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
@@ -55,23 +55,37 @@ internal sealed class KeyshiftTelemetry : IDisposable
     {
         foreach (var entry in entries)
         {
-            _batchRecords.Add(1, CreateTags(name, GetOutcome(entry.Error), entry.Source?.Provider.ProviderId, entry.IsWriteRoute));
-            if (entry.Error is not null)
-            {
-                operation.FailRecords();
-            }
+            RecordBatchRecord(operation, name, entry.Error, entry.Source?.Provider.ProviderId, entry.IsWriteRoute);
+        }
+    }
+
+    /// <param name="operation">Measurement of the batch.</param>
+    /// <param name="name">Name of the operation.</param>
+    /// <param name="error">Error of the record.</param>
+    /// <param name="providerId">Provider, if the policy allowed the record.</param>
+    /// <param name="isWriteRoute">Not set for a search index: it has no read and write routes.</param>
+    public void RecordBatchRecord(
+        Operation operation, string name, KeyshiftException? error, string? providerId, bool? isWriteRoute)
+    {
+        _batchRecords.Add(1, CreateTags(name, GetOutcome(error), providerId, isWriteRoute));
+        if (error is not null)
+        {
+            operation.FailRecords();
         }
     }
 
     public void Dispose() => _ownedMeter?.Dispose();
 
-    private static TagList CreateTags(string operation, string outcome, string? providerId, bool isWriteRoute)
+    private static TagList CreateTags(string operation, string outcome, string? providerId, bool? isWriteRoute)
     {
         var tags = new TagList { { "operation", operation }, { "outcome", outcome } };
         if (providerId is not null)
         {
             tags.Add("provider.id", providerId);
-            tags.Add("route", isWriteRoute ? "write" : "read");
+            if (isWriteRoute is { } isWrite)
+            {
+                tags.Add("route", isWrite ? "write" : "read");
+            }
         }
 
         return tags;
@@ -106,7 +120,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
         private readonly long _startedAt = Stopwatch.GetTimestamp();
         private readonly Activity? _activity;
         private string? _providerId;
-        private bool _isWriteRoute;
+        private bool? _isWriteRoute;
         private bool _hasFailedRecords;
         private Exception? _exception;
 
@@ -118,7 +132,7 @@ internal sealed class KeyshiftTelemetry : IDisposable
         }
 
         /// <summary>Records the route. The provider name comes from the validated policy, not from the envelope.</summary>
-        public void SetRoute(string providerId, bool isWriteRoute)
+        public void SetRoute(string providerId, bool? isWriteRoute)
         {
             _providerId = providerId;
             _isWriteRoute = isWriteRoute;

@@ -7,6 +7,7 @@
 | `vector.json` | Current Wire v1 reference: prefix and `key_commitment` |
 | `vector.chacha20.json` | The same record with algorithm 2, ChaCha20-Poly1305 |
 | `vector.legacy.json` | Vector from the 0.1 set, before the format change. Verifies that AAD, ciphertext and tag are unchanged |
+| `vector.search-index.json` | The search index: the input of the KMS and the result. `python3 tests/vectors/generate_search_index.py` creates it with the standard library only |
 
 All keys are public and must not be used outside tests. To reproduce from the repository root:
 

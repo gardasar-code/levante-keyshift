@@ -6,7 +6,7 @@ namespace Levante.Keyshift.Tests.Package;
 public sealed partial class ErrorReferenceTests
 {
     /// <summary>Compiler diagnostics for experimental API, not errors of the SDK.</summary>
-    private static readonly int[] ExperimentalIds = [9001, 9002];
+    private static readonly int[] ExperimentalIds = [9001, 9002, 9003];
 
     [Theory]
     [InlineData("errors.md")]

@@ -36,6 +36,7 @@
     <Project Path="samples/Samples.PackageDemo/Samples.PackageDemo.csproj" />
     <Project Path="samples/Samples.PackageTrial/Samples.PackageTrial.csproj" />
     <Project Path="samples/Samples.PartnerExport/Samples.PartnerExport.csproj" />
+    <Project Path="samples/Samples.SearchDemo/Samples.SearchDemo.csproj" />
     <Project Path="samples/Samples.WebDemo/Samples.WebDemo.csproj" />
   </Folder>
   <Folder Name="/- solution items -/">

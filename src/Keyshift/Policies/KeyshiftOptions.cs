@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Levante.Keyshift;
 
 /// <summary>SDK options. The configuration section is usually named <c>Keyshift</c>.</summary>
@@ -45,6 +47,27 @@ public sealed class PolicyOptions
 
     /// <summary>Additional read routes.</summary>
     public IList<RouteOptions> Read { get; } = [];
+
+    /// <summary>Indexes for exact search. There are none by default. Two are needed only while an index key is being replaced.</summary>
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    public IList<SearchIndexOptions> Indexes { get; } = [];
+}
+
+/// <summary>Index for exact search on the data of a policy.</summary>
+[Experimental(SearchIndexDiagnostics.ExperimentalId)]
+public sealed class SearchIndexOptions
+{
+    /// <summary>Name of the index, <c>[a-z][a-z0-9-]{0,62}</c>, unique in the policy. For example <c>v1</c>.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Name of a registered provider. It may be in <see cref="ProviderMode.ReadOnly"/> mode.</summary>
+    public string ProviderId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Logical name of the index key. No other index and no route may use this key. In <see cref="TenantMode.KeyTemplate"/> mode it must
+    /// contain <c>{tenant}</c>.
+    /// </summary>
+    public string KeyId { get; set; } = string.Empty;
 }
 
 /// <summary>Tenant admission rule.</summary>

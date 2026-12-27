@@ -138,7 +138,8 @@ internal sealed class FakeTransitServer : IAsyncDisposable
     /// Like the verified servers: one failed item gives 400 with the results of the others, and a failed <c>decrypt</c> item has both
     /// <c>error</c> and an empty <c>plaintext</c>.
     /// </summary>
-    private static async Task RespondToBatchAsync(HttpContext context, string operation, byte[][] versions, JsonElement items)
+    private static async Task RespondToBatchAsync(
+        HttpContext context, string operation, byte[][] versions, JsonElement items, int? version)
     {
         var results = items.EnumerateArray().Select(item =>
         {
@@ -146,7 +147,15 @@ internal sealed class FakeTransitServer : IAsyncDisposable
             var binding = Decode(item, "associated_data");
             try
             {
-                if (operation == "encrypt")
+                if (operation == "hmac")
+                {
+                    // Like Vault: "valid" is always in the result, and the default version is the latest one.
+                    var number = version ?? versions.Length;
+                    var index = HMACSHA256.HashData(versions[number - 1], Decode(item, "input"));
+                    result["hmac"] = $"vault:v{number}:{Convert.ToBase64String(index)}";
+                    result["valid"] = false;
+                }
+                else if (operation == "encrypt")
                 {
                     result["ciphertext"] = Encrypt(versions, Decode(item, "plaintext"), binding);
                     result["key_version"] = versions.Length;
@@ -195,7 +204,8 @@ internal sealed class FakeTransitServer : IAsyncDisposable
         var body = await JsonSerializer.DeserializeAsync<JsonElement>(context.Request.Body);
         if (body.TryGetProperty("batch_input", out var items))
         {
-            await RespondToBatchAsync(context, operation, versions, items);
+            await RespondToBatchAsync(
+                context, operation, versions, items, body.TryGetProperty("key_version", out var version) ? version.GetInt32() : null);
             return;
         }
 

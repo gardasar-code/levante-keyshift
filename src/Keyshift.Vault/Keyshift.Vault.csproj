@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\SettingsNode.cs" Link="Settings\SettingsNode.cs" />
+    <Compile Include="..\Shared\TenantTemplate.cs" Link="TenantTemplate.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Keyshift.Abstractions\Keyshift.Abstractions.csproj" />
