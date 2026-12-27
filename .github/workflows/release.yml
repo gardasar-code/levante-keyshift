@@ -61,6 +61,12 @@ jobs:
       - run: dotnet restore Levante.Keyshift.slnx --locked-mode
       - run: dotnet build Levante.Keyshift.slnx -c Release --no-restore
       - run: dotnet format Levante.Keyshift.slnx --no-restore --verify-no-changes
+      # Without it the tests of samples/Samples.PartnerExport fail on GitHub: a skipped check would look like a passed one.
+      - name: Original age for the tests
+        shell: bash
+        run: |
+          tools=$(build/age.sh "$RUNNER_TEMP/age")
+          echo "KEYSHIFT_AGE=$tools" >> "$GITHUB_ENV"
       - run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
       - run: dotnet pack Levante.Keyshift.slnx -c Release --no-build -o artifacts
       - name: Package version matches the tag

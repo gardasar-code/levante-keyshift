@@ -102,6 +102,9 @@ It rotates a key, revokes a token, freezes Vault and moves the records to OpenBa
 
 Writing an adapter for another KMS: [a sample with tests and steps](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.md).
 
+Giving a part of the data to a partner who has no access to your KMS: [a guide](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/exchange.md) and
+[a sample](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.PartnerExport/README.md) that encrypts an export with `age` and a hybrid key.
+
 ## Platforms
 
 The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` dependencies follow the platform: 10.0.x

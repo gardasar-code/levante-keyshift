@@ -6,9 +6,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\samples\Samples.CustomAdapter\Samples.CustomAdapter.csproj" />
+    <ProjectReference Include="..\..\samples\Samples.PartnerExport\Samples.PartnerExport.csproj" />
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Age\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
