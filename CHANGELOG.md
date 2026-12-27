@@ -40,6 +40,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Vault adapter:** with the default `OperationTimeout`, a TLS handshake that the server never answered failed all operations started in
   the next 5 seconds. The connection is now replaced after 5 seconds, not 10 (#192).
+### Documentation
+
+- **Security:** [how to forbid memory dumps](docs/operations/security.md#forbid-memory-dumps) of a process with keys: which setting closes which
+  way, the cost and the limits. The Kubernetes sample sets `DOTNET_EnableDiagnostics=0` (#194).
 
 ## [0.1.0] - 2026-12-26
 
