@@ -1,3 +1,7 @@
+- name: Getting started
+  href: ../../docs/getting-started.md
+- name: Testing your application
+  href: ../../docs/testing.md
 - name: Architecture
   expanded: true
   items:
