@@ -106,7 +106,7 @@ internal sealed class PartnerExporter(IEnvelopeEncryptor encryptor, AgeProgram a
         IAsyncEnumerable<ExportRecord> records, Guid exportId, Stream stream, CancellationToken cancellationToken)
     {
         await using var archive = new TarWriter(stream, TarEntryFormat.Pax, leaveOpen: true);
-        var count = 0L;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         await foreach (var record in records.WithCancellation(cancellationToken))
         {
             if (record.Name.Length is 0 or > 100 || record.Name.AsSpan().ContainsAnyExcept(NameCharacters))
@@ -115,15 +115,20 @@ internal sealed class PartnerExporter(IEnvelopeEncryptor encryptor, AgeProgram a
                 throw new ArgumentException("The name of a record has forbidden characters.", nameof(records));
             }
 
+            if (!names.Add(record.Name))
+            {
+                // The partner would get one file instead of two.
+                throw new ArgumentException("Two records have the same name.", nameof(records));
+            }
+
             using var plaintext = await encryptor.DecryptAsync(record.Envelope, record.Context, cancellationToken);
             await WriteEntryAsync(archive, $"records/{record.Name}", plaintext.Memory, cancellationToken);
-            count++;
         }
 
         // The number of records is known only now, so the manifest is the last file.
-        var manifest = JsonSerializer.SerializeToUtf8Bytes(new ExportManifest(exportId, count), JsonSerializerOptions.Web);
+        var manifest = JsonSerializer.SerializeToUtf8Bytes(new ExportManifest(exportId, names.Count), JsonSerializerOptions.Web);
         await WriteEntryAsync(archive, ExportManifest.FileName, manifest, cancellationToken);
-        return count;
+        return names.Count;
     }
 
     private static async Task WriteEntryAsync(
@@ -167,7 +172,7 @@ internal sealed class PartnerExporter(IEnvelopeEncryptor encryptor, AgeProgram a
     {
         try
         {
-            process.Kill(entireProcessTree: true);
+            process.Kill();
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
         {

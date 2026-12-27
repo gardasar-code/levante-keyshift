@@ -83,6 +83,20 @@ internal sealed class AgeStand : IDisposable
 
     public PartnerExporter CreateExporter() => new(Encryptor, AgeProgram.Open(AgePath, GetHash(AgePath)));
 
+    /// <summary>Puts a shell script in the place of age, to see what the exporter does with it.</summary>
+    public PartnerExporter CreateExporter(string script)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Not verified on Windows: the program is replaced with a shell script.");
+        var path = GetPath("script");
+        File.WriteAllText(path, $"#!/bin/sh\n{script}\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        return new(Encryptor, AgeProgram.Open(path, GetHash(path)));
+    }
+
     public async Task<ExportRecord> CreateRecordAsync(string name, byte[] content)
     {
         var context = EncryptionContext.Create(Tenant, "document", name);

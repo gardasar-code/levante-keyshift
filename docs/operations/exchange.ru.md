@@ -10,7 +10,7 @@
 
 | Что есть у партнёра | Что делать |
 |---|---|
-| Свой Vault или OpenBao, доступный вашему приложению | [Миграция](migration.ru.md): записи остаются зашифрованными, меняется только обёртка их ключей |
+| Keyshift и свой Vault или OpenBao, доступный вашему приложению | Копии выбранных записей, [перенесённые](migration.ru.md) в его KMS отдельным заданием со своей политикой: они остаются зашифрованными, меняется только обёртка их ключей. Передайте и контекст каждой записи. **Политику самого приложения не меняйте:** новые записи стал бы защищать KMS партнёра |
 | Ничего особенного | [age](https://age-encryption.org) с гибридным ключом, как описано ниже |
 | OpenPGP, и ничем другим пользоваться нельзя | Файл для его ключа OpenPGP. Спросите, какие алгоритмы поддерживает программа партнёра: большинство ключей не постквантовые. Этот способ мы не проверяли |
 
@@ -19,7 +19,8 @@
 
 ## 1. Партнёр создаёт ключ
 
-Нужен `age` 1.3.0 или новее, со страницы [выпусков проекта](https://github.com/FiloSottile/age/releases) или из менеджера пакетов:
+Нужен `age` 1.3.0 или новее, со страницы [выпусков проекта](https://github.com/FiloSottile/age/releases) или из менеджера пакетов. Команды на этой
+странице написаны для bash. В Windows используйте Git Bash или WSL: PowerShell иначе записывает текстовые файлы, и отпечаток не совпадёт.
 
 ```bash
 age-keygen -pq -o key.txt
@@ -65,7 +66,14 @@ stdin как архив tar. Скопируйте его в своё прило�
 ssh-keygen -Y sign -f sender_key -n export export.age
 ```
 
-Ваш открытый ключ лежит у партнёра в `senders.txt`, он получен и сверен так же, как ключ партнёра:
+Ваш открытый ключ лежит у партнёра в `senders.txt`, он получен и сверен так же, как ключ партнёра. Это одна строка с вашим
+именем перед ключом:
+
+```text
+sender@example.com ssh-ed25519 AAAA...
+```
+
+Файл открывают, только если эта команда завершилась с кодом 0:
 
 ```bash
 ssh-keygen -Y verify -f senders.txt -I sender@example.com -n export -s export.age.sig < export.age
@@ -77,9 +85,8 @@ ssh-keygen -Y verify -f senders.txt -I sender@example.com -n export -s export.ag
 ## 5. Партнёр открывает файл
 
 ```bash
-age -d -i key.txt -o export.tar.part export.age && mv export.tar.part export.tar
-mkdir export && tar -xf export.tar -C export
-cat export/manifest.json
+age -d -i key.txt -o export.tar.part export.age && mv export.tar.part export.tar &&
+  mkdir export && tar -xf export.tar -C export && cat export/manifest.json
 ```
 
 **Пользоваться файлом можно только после кода выхода 0.** Если конец файла потерян, `age` уже записал начало, и оно выглядит как обычные

@@ -150,19 +150,119 @@ public sealed class PartnerExportTests
         }
     }
 
-    /// <summary>The key has the right type and the confirmed fingerprint, but its checksum is wrong: only age notices it.</summary>
-    [Fact]
-    public async Task Should_Report_Age_Error_When_It_Refuses_Key()
+    /// <summary>The key has the right type and the confirmed fingerprint, but its checksum is wrong: only age notices it. A small export fits into the pipe,
+    /// so only the exit code shows the failure.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3_000_000)]
+    public async Task Should_Report_Age_Error_When_It_Refuses_Key(int size)
     {
         using var stand = new AgeStand();
         var key = stand.GetPublicKey();
         var broken = key[..^1] + (key[^1] == 'q' ? 'p' : 'q');
-        var record = await stand.CreateRecordAsync("record", new byte[3_000_000]);
+        var record = await stand.CreateRecordAsync("record", new byte[size]);
 
         var error = await Assert.ThrowsAsync<AgeException>(() => stand.CreateExporter().ExportAsync(
-            ReadAsync(stand, record), stand.CreateRecipient(broken), ExportId, stand.Destination, Ct));
+            new[] { record }.ToAsyncEnumerable(), stand.CreateRecipient(broken), ExportId, stand.Destination, Ct));
 
         Assert.Contains("code 1", error.Message, StringComparison.Ordinal);
+        stand.AssertNothingIsLeft();
+    }
+
+    /// <summary>The partner may collect files automatically, and the application may be killed at any moment.</summary>
+    [Fact]
+    public async Task Should_Not_Use_Final_Name_When_Export_Is_Not_Complete()
+    {
+        using var stand = new AgeStand();
+        var folder = Path.GetDirectoryName(stand.Destination)!;
+        string[] files = [];
+
+        await ExportAsync(stand, ReadAndLookAsync());
+
+        Assert.EndsWith(".part", Assert.Single(files), StringComparison.Ordinal);
+        Assert.Equal([stand.Destination], Directory.GetFiles(folder));
+
+        async IAsyncEnumerable<ExportRecord> ReadAndLookAsync()
+        {
+            yield return await stand.CreateRecordAsync("first", new byte[1_000_000]);
+            files = Directory.GetFiles(folder);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Keep_File_When_It_Appears_During_Export()
+    {
+        using var stand = new AgeStand();
+
+        await Assert.ThrowsAsync<IOException>(() => ExportAsync(stand, ReadAndWriteAsync()));
+
+        Assert.Equal("other", await File.ReadAllTextAsync(stand.Destination, Ct));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(stand.Destination)!));
+
+        async IAsyncEnumerable<ExportRecord> ReadAndWriteAsync()
+        {
+            yield return await stand.CreateRecordAsync("first", [1]);
+            await File.WriteAllTextAsync(stand.Destination, "other", Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Should_Leave_Nothing_When_Two_Names_Differ_Only_In_Case()
+    {
+        using var stand = new AgeStand();
+        var record = await stand.CreateRecordAsync("record", [1]);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => ExportAsync(stand, ReadAsync(stand, record, record with { Name = "RECORD" })));
+
+        stand.AssertNothingIsLeft();
+    }
+
+    /// <summary>For age the end of its input means a complete export, so it must be stopped before that.</summary>
+    [Fact]
+    public async Task Should_Stop_Age_Before_Its_Input_Ends_When_Storage_Fails()
+    {
+        using var stand = new AgeStand();
+        var exporter = stand.CreateExporter("cat > /dev/null\n: > \"$0.ended\"");
+        var recipient = stand.CreateRecipient();
+
+        await exporter.ExportAsync(ReadAsync(stand), recipient, ExportId, stand.Destination, Ct);
+        Assert.True(File.Exists(stand.GetPath("script.ended")));
+        File.Delete(stand.GetPath("script.ended"));
+        File.Delete(stand.Destination);
+        await Assert.ThrowsAsync<IOException>(
+            () => exporter.ExportAsync(FailAsync(stand), recipient, ExportId, stand.Destination, Ct));
+        await Task.Delay(TimeSpan.FromMilliseconds(300), Ct);
+
+        Assert.False(File.Exists(stand.GetPath("script.ended")));
+        stand.AssertNothingIsLeft();
+    }
+
+    /// <summary>The program does not read its input: the pipe is full, and the write itself waits.</summary>
+    [Fact]
+    public async Task Should_Leave_Nothing_When_Canceled_While_Age_Is_Stuck()
+    {
+        using var stand = new AgeStand();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stand.CreateExporter("exec sleep 60").ExportAsync(
+                ReadAsync(stand), stand.CreateRecipient(), ExportId, stand.Destination, cancellation.Token)
+            .WaitAsync(TimeSpan.FromSeconds(20), Ct));
+
+        stand.AssertNothingIsLeft();
+    }
+
+    [Fact]
+    public async Task Should_Require_Post_Quantum_Encryption_When_Age_Is_Started()
+    {
+        using var stand = new AgeStand();
+
+        var error = await Assert.ThrowsAsync<AgeException>(() => stand
+            .CreateExporter("cat > /dev/null\necho \"required=$AGE_PQC_REQUIRED\" >&2\nexit 3")
+            .ExportAsync(ReadAsync(stand), stand.CreateRecipient(), ExportId, stand.Destination, Ct));
+
+        Assert.Contains("code 3: required=ALLOW_ONLY_DECRYPT", error.Message, StringComparison.Ordinal);
         stand.AssertNothingIsLeft();
     }
 
