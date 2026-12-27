@@ -12,6 +12,9 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Changed
 
+- **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,
+  how two layers break and what a quantum computer changes. The page and the documentation share colors, are light by default and
+  remember a switch to dark (#176).
 - **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
 
 ## [0.1.0] - 2026-12-26

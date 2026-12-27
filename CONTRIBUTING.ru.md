@@ -48,6 +48,9 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
 - Новый документ добавляется в меню на обоих языках: `site/docs/toc.yml` и `site/ru/docs/toc.yml`.
 - Страницы `site/index.html` и `site/ru/index.html` повторяют быстрый старт и ограничения. Если они меняются в README или
   `docs/`, правятся и обе страницы.
+- Тексты этих страниц, которые меняются от нажатий, лежат в `site/assets/landing.en.js` и `site/assets/landing.ru.js`, сцены в
+  `site/assets/scenes.js`. Цвета и размеры: токены в начале `site/assets/landing.css`. Тема документации в `site/template/public`
+  повторяет цвета.
 - Битая ссылка или якорь останавливают сборку.
 
 ## Ветки и PR

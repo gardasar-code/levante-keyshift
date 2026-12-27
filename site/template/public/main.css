@@ -1,51 +1,49 @@
-/* Documentation theme on top of the DocFX "modern" template. The landing page uses the same colors: ../../assets/landing.css. */
-@import url(../assets/fonts.css);
+/* Documentation theme on top of the DocFX "modern" template. Colors and fonts are the tokens of the landing page: ../../assets/landing.css. */
 
 :root,
 [data-bs-theme=light] {
-  --bs-font-sans-serif: Onest, system-ui, sans-serif;
-  --bs-font-monospace: "JetBrains Mono", ui-monospace, monospace;
-  --bs-body-bg: #f8f8fc;
-  --bs-body-bg-rgb: 248, 248, 252;
-  --bs-body-color: #15162e;
-  --bs-body-color-rgb: 21, 22, 46;
-  --bs-secondary-rgb: 86, 90, 120;
-  --bs-border-color: #dcdeea;
-  --bs-tertiary-bg: #fff;
-  --bs-primary: #2436e8;
-  --bs-primary-rgb: 36, 54, 232;
-  --bs-link-color: #2436e8;
-  --bs-link-color-rgb: 36, 54, 232;
-  --bs-link-hover-color: #15162e;
-  --bs-link-hover-color-rgb: 21, 22, 46;
-  --bs-code-color: #15162e;
+  --bs-font-sans-serif: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --bs-font-monospace: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-body-color: #1d1d1f;
+  --bs-body-color-rgb: 29, 29, 31;
+  --bs-secondary-rgb: 92, 92, 97;
+  --bs-border-color: #d2d2d7;
+  --bs-tertiary-bg: #f5f5f7;
+  --bs-primary: #0b62dc;
+  --bs-primary-rgb: 11, 98, 220;
+  --bs-link-color: #0b62dc;
+  --bs-link-color-rgb: 11, 98, 220;
+  --bs-link-hover-color: #084fb4;
+  --bs-link-hover-color-rgb: 8, 79, 180;
+  --bs-code-color: #1d1d1f;
 }
 
 [data-bs-theme=dark] {
-  --bs-body-bg: #12132a;
-  --bs-body-bg-rgb: 18, 19, 42;
-  --bs-body-color: #e4e6f5;
-  --bs-body-color-rgb: 228, 230, 245;
-  --bs-secondary-rgb: 169, 173, 201;
-  --bs-border-color: #30335a;
-  --bs-tertiary-bg: #1a1c38;
-  --bs-primary: #9aa8ff;
-  --bs-primary-rgb: 154, 168, 255;
-  --bs-link-color: #9aa8ff;
-  --bs-link-color-rgb: 154, 168, 255;
-  --bs-link-hover-color: #fff;
-  --bs-link-hover-color-rgb: 255, 255, 255;
-  --bs-code-color: #e4e6f5;
+  --bs-body-bg: #000000;
+  --bs-body-bg-rgb: 0, 0, 0;
+  --bs-body-color: #f5f5f7;
+  --bs-body-color-rgb: 245, 245, 247;
+  --bs-secondary-rgb: 176, 176, 182;
+  --bs-border-color: #3a3a3c;
+  --bs-tertiary-bg: #1c1c1e;
+  --bs-primary: #5cb8ff;
+  --bs-primary-rgb: 92, 184, 255;
+  --bs-link-color: #5cb8ff;
+  --bs-link-color-rgb: 92, 184, 255;
+  --bs-link-hover-color: #8fcfff;
+  --bs-link-hover-color-rgb: 143, 207, 255;
+  --bs-code-color: #f5f5f7;
 }
 
-
-.navbar-brand { font-weight: 500; letter-spacing: -.03em; }
+.navbar-brand { font-weight: 600; }
 #logo { display: none; }
 
-article h1, article h2 { font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
+article h1, article h2 { font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
 article h1 { font-size: clamp(34px, 4vw, 48px); }
 article h2 { font-size: clamp(26px, 2.6vw, 34px); margin-top: 2em; }
-article h3, article h4 { font-weight: 500; letter-spacing: -.015em; }
+article h3, article h4 { font-weight: 600; }
 article pre { border: 1px solid var(--bs-border-color); border-radius: 18px; overflow: hidden; }
 article pre > code,
 article pre > code.hljs,

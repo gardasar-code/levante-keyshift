@@ -1,14 +1,12 @@
 const DIAGRAM_COLORS = {
-  light: { text: '#15162e', line: '#7d82a8', node: '#ffffff', border: '#c3c7e0', group: '#eeeffb', label: '#f8f8fc', accent: '#2436e8' },
-  dark: { text: '#e4e6f5', line: '#8a90bd', node: '#1a1c38', border: '#454a7c', group: '#171930', label: '#12132a', accent: '#9aa8ff' },
-}
-
-// Mermaid measures the text before it draws, so the font has to be there first.
-if (document.querySelector('code.lang-mermaid')) {
-  await document.fonts.load('16px Onest', 'Aя').catch(() => {})
+  light: { text: '#1d1d1f', line: '#86868b', node: '#ffffff', border: '#d2d2d7', group: '#f5f5f7', label: '#ffffff', accent: '#0b62dc' },
+  dark: { text: '#f5f5f7', line: '#7c7c80', node: '#2c2c2e', border: '#3a3a3c', group: '#1c1c1e', label: '#000000', accent: '#5cb8ff' },
 }
 
 export default {
+  // Light until the reader chooses otherwise, as on the landing page. Both keep the choice under the same name in localStorage.
+  defaultTheme: 'light',
+
   // Search splits words by the rules of both documentation languages.
   lunrLanguages: ['en', 'ru'],
 
@@ -20,7 +18,7 @@ export default {
       theme: 'base',
       look: 'classic',
       themeVariables: {
-        fontFamily: 'Onest, system-ui, sans-serif',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
         fontSize: '16px',
         textColor: color.text,
         lineColor: color.line,

@@ -49,6 +49,9 @@ python3 -m http.server --directory site/_site    # http://localhost:8000
 - A new document is added to the menu in both languages: `site/docs/toc.yml` and `site/ru/docs/toc.yml`.
 - The landing pages `site/index.html` and `site/ru/index.html` repeat the quick start and the limits. When these change in
   the README or `docs/`, change both pages.
+- Texts of the landing pages that change on a press are in `site/assets/landing.en.js` and `site/assets/landing.ru.js`, the scenes are in
+  `site/assets/scenes.js`. Colors and sizes are the tokens at the top of `site/assets/landing.css`. The documentation theme in
+  `site/template/public` repeats the colors.
 - A broken link or anchor fails the build.
 
 ## Branches and pull requests
