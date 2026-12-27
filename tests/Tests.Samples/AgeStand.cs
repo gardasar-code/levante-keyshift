@@ -148,7 +148,20 @@ internal sealed class AgeStand : IDisposable
     public void Dispose()
     {
         _services.Dispose();
-        _directory.Delete(recursive: true);
+
+        // Windows holds the file of a killed program for a moment after its exit.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                _directory.Delete(recursive: true);
+                return;
+            }
+            catch (Exception exception) when (attempt < 50 && exception is (UnauthorizedAccessException or IOException))
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     public static Process Start(string program, params string[] arguments) => Process.Start(
