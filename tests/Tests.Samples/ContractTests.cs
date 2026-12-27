@@ -2,7 +2,7 @@ using Levante.Keyshift.Testing;
 
 namespace Levante.Keyshift.Tests.Samples;
 
-/// <summary>The minimum for every adapter: the shared checks, with a rotation because the adapter declares Rewrap.</summary>
+/// <summary>The minimum for every adapter: the shared checks, a new nonce for each wrap because of AES-GCM and a rotation because of Rewrap.</summary>
 public sealed class ContractTests
 {
     [Fact]
@@ -13,6 +13,7 @@ public sealed class ContractTests
 
         var contract = new KeyWrappingProviderContract(stand.Provider, KeyFileStand.Key, "missing");
         await contract.VerifyAllAsync(ct);
+        await contract.VerifyWrapIsRandomizedAsync(ct);
         await contract.VerifyRewrapAsync(
             _ =>
             {

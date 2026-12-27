@@ -80,7 +80,10 @@ Implement `IKeyWrappingProvider`, register it as a singleton, and run
 unexpected exceptions into `KeyProviderException`.
 
 If the adapter declares `ProviderCapabilities.Rewrap`, also call `VerifyRewrapAsync` with a function that rotates the key in your
-KMS. `VerifyAllAsync` cannot rotate the key itself, so it does not notice an adapter that loses the data key during a rotation.
+KMS. `VerifyAllAsync` cannot rotate the key itself, so it does not notice an adapter that loses the data key during a
+rotation or keeps writing new records with the old version. If the encryption of your KMS needs a new nonce for each wrap, call
+`VerifyWrapIsRandomizedAsync`. To call the adapter directly in your own tests, create data keys with `TestSecretKey`. The check of new
+records, `VerifyWrapIsRandomizedAsync` and `TestSecretKey` are available since 0.2.0.
 
 If the adapter knows its keys without a network call, also implement `IKeyRouteValidator`: a policy with an unknown key is then
 rejected before it replaces the working one (ADR-016).

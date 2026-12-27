@@ -17,6 +17,7 @@ public sealed class ProviderContractTests(StandFixture stand)
 
         var contract = new KeyWrappingProviderContract(host.Provider, TransitRole.KeyId, "missing");
         await contract.VerifyAllAsync(ct);
+        await contract.VerifyWrapIsRandomizedAsync(ct);
         await contract.VerifyRewrapAsync(x => role.Admin.RotateKeyAsync(role.KeyName, x), ct);
     }
 }
