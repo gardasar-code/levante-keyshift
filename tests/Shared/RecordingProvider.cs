@@ -116,7 +116,7 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
     }
 
     public IReadOnlyList<string> GetKeyAddresses(string keyId) =>
-        ChangeAddresses?.Invoke(keyId) ?? ((IIndexKeyProvider)inner).GetKeyAddresses(keyId);
+        ChangeAddresses is { } change ? change(keyId) : ((IIndexKeyProvider)inner).GetKeyAddresses(keyId);
 
     private async Task EnterAsync(WrapContext context, CancellationToken cancellationToken)
     {

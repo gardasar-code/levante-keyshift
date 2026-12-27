@@ -30,7 +30,7 @@ internal static class TenantTemplate
 
     /// <summary>
     /// Tells whether two templates give the same name for some pair of tenants. The markers may be shifted: the extra
-    /// characters of one template then have to be digits of the tenant in the other.
+    /// characters of one template then have to be digits of the tenant in the other, and what both templates spell out must be equal.
     /// </summary>
     public static bool Overlaps(string prefix, string suffix, string otherPrefix, string otherSuffix)
     {
@@ -39,10 +39,20 @@ internal static class TenantTemplate
             return Overlaps(otherPrefix, otherSuffix, prefix, suffix);
         }
 
-        return prefix.Length + suffix.Length == otherPrefix.Length + otherSuffix.Length
-            && otherPrefix.StartsWith(prefix, StringComparison.Ordinal)
-            && suffix.EndsWith(otherSuffix, StringComparison.Ordinal)
-            && !otherPrefix.AsSpan(prefix.Length).ContainsAnyExcept(HexDigits)
-            && !suffix.AsSpan(0, suffix.Length - otherSuffix.Length).ContainsAnyExcept(HexDigits);
+        if (prefix.Length + suffix.Length != otherPrefix.Length + otherSuffix.Length
+            || !otherPrefix.StartsWith(prefix, StringComparison.Ordinal)
+            || !suffix.EndsWith(otherSuffix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // The name between the two common ends. In one template the tenant comes first here, in the other it comes last.
+        var shift = otherPrefix.Length - prefix.Length;
+        var digits = Math.Min(shift, TenantLength);
+        var otherText = otherPrefix.AsSpan(prefix.Length);
+        var text = suffix.AsSpan(0, shift);
+        return !otherText[..digits].ContainsAnyExcept(HexDigits)
+            && !text[^digits..].ContainsAnyExcept(HexDigits)
+            && otherText[digits..].SequenceEqual(text[..^digits]);
     }
 }

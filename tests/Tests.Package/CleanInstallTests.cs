@@ -15,19 +15,7 @@ public sealed class CleanInstallTests : IDisposable
     public async Task Should_Read_Old_Record_When_Process_Is_Restarted(string framework, string extensionsVersion)
     {
         var ct = TestContext.Current.CancellationToken;
-        await WriteAsync("nuget.config", $"""
-            <configuration>
-              <packageSources>
-                <clear />
-                <add key="local" value="{PackageFeed.Directory}" />
-                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-              </packageSources>
-              <packageSourceMapping>
-                <packageSource key="local"><package pattern="Levante.*" /></packageSource>
-                <packageSource key="nuget.org"><package pattern="*" /></packageSource>
-              </packageSourceMapping>
-            </configuration>
-            """);
+        await WriteFeedAsync();
         await WriteAsync("Consumer.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -93,6 +81,72 @@ public sealed class CleanInstallTests : IDisposable
 
         Assert.Equal("old-value", output);
     }
+
+    /// <summary>
+    /// The generator reads every property of the options. One marked as experimental would break the build of an application that binds
+    /// them itself, even if it uses nothing experimental.
+    /// </summary>
+    [Theory]
+    [InlineData("net10.0", "10.0.16")]
+    [InlineData("net11.0", "11.0.1")]
+    public async Task Should_Compile_When_Application_Binds_Options_With_Generator(string framework, string extensionsVersion)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await WriteFeedAsync();
+        await WriteAsync("Consumer.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>{framework}</TargetFramework>
+                <Nullable>enable</Nullable>
+                <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+                <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Levante.Keyshift" Version="{PackageFeed.Version}" />
+                <PackageReference Include="Levante.Keyshift.Vault" Version="{PackageFeed.Version}" />
+                <PackageReference Include="Microsoft.Extensions.Configuration" Version="{extensionsVersion}" />
+                <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="{extensionsVersion}" />
+              </ItemGroup>
+            </Project>
+            """);
+        await WriteAsync("Program.cs", """
+            using System;
+            using System.Collections.Generic;
+            using Levante.Keyshift;
+            using Levante.Keyshift.Vault;
+            using Microsoft.Extensions.Configuration;
+
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Policies:0:Purpose"] = "profile.email", ["Mount"] = "kms" })
+                .Build();
+            var options = new KeyshiftOptions();
+            configuration.Bind(options);
+            var vault = new VaultTransitOptions();
+            configuration.Bind(vault);
+            Console.Write($"{options.Policies[0].Purpose} {vault.Mount}");
+            """);
+
+        await PackageFeed.RunAsync(_directory.FullName, ct, "build", "-c", "Release", "-o", "out");
+        var output = await PackageFeed.RunAsync(_directory.FullName, ct, "out/Consumer.dll");
+
+        Assert.Equal("profile.email kms", output);
+    }
+
+    private async Task WriteFeedAsync() =>
+        await WriteAsync("nuget.config", $"""
+            <configuration>
+              <packageSources>
+                <clear />
+                <add key="local" value="{PackageFeed.Directory}" />
+                <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+              </packageSources>
+              <packageSourceMapping>
+                <packageSource key="local"><package pattern="Levante.*" /></packageSource>
+                <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+              </packageSourceMapping>
+            </configuration>
+            """);
 
     private Task WriteAsync(string name, string content) =>
         File.WriteAllTextAsync(Path.Combine(_directory.FullName, name), content, TestContext.Current.CancellationToken);
