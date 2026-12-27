@@ -52,6 +52,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Telemetry:** a Prometheus query that tells "nobody reads from the old route" from
   ["there is no data"](docs/reference/telemetry.md#zero-or-no-data) (#185).
+### Documentation
+
+- **New guide:** [deleting the data of a tenant](docs/operations/tenant-deletion.md) by deleting its key: the order of steps, a reversible
+  rehearsal, what stays readable (#188).
 
 ## [0.1.0] - 2026-12-26
 

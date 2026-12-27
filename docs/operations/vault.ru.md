@@ -21,6 +21,7 @@ path "transit/decrypt/profile" { capabilities = ["update"] }
 ```
 
 `create` не выдавайте: с ним `encrypt` молча создаст ключ при опечатке в имени.
+Если у каждого арендатора свой ключ, он создаст новый ключ и для [удалённого арендатора](tenant-deletion.ru.md).
 
 Задача миграции работает под отдельной ролью с `EnableRewrap = true`. Права зависят от `ContextBinding`:
 

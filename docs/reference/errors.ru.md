@@ -15,7 +15,7 @@
 | 3001 | `KeyUnavailable` | Нет | Права токена, имя ключа, список `Keys` |
 | 3002 | `ProviderUnavailable` | Да | KMS, сеть, TLS, файл токена |
 | 3003 | `ProviderTimeout` | Да | Нагрузка KMS, `OperationTimeout` |
-| 3004 | `ProviderRejected` | Нет | Отозванная версия ключа, чужая обёртка, `ContextBinding` |
+| 3004 | `ProviderRejected` | Нет | Отозванная версия ключа, удалённый ключ, чужая обёртка, `ContextBinding` |
 | 4001 | `Overloaded` | Да | `MaxConcurrency`, `MaxQueueLength`, нагрузка |
 
 Решайте о повторе по `IsTransient`: адаптер уже повторил запрос сам, поэтому добавляйте только редкие повторы на уровне
