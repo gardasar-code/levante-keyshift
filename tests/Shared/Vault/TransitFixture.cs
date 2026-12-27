@@ -46,6 +46,10 @@ internal sealed class TransitFixture : IAsyncDisposable
             options.AllowInsecureHttp = true;
             options.TokenFile = tokenFile;
             options.RetryBaseDelay = TimeSpan.FromMilliseconds(1);
+
+            // Far above what any test needs. A loaded machine may spend the default 5 seconds before the request: macOS loads
+            // client certificates one at a time. Tests of the timeout set their own.
+            options.OperationTimeout = TimeSpan.FromMinutes(1);
             options.Keys.Add(new VaultTransitKeyOptions { KeyId = KeyId, TransitKeyName = KeyName });
             configure?.Invoke(options);
         });
