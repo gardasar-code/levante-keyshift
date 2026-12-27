@@ -230,10 +230,12 @@ version" fit that, but it was not tried.
 
 ## Implementation
 
-The first version is described in [search on an encrypted field](../../operations/search.md). Two details were settled while it was written:
+The first version is described in [search on an encrypted field](../../operations/search.md). Three details were settled while it was written:
 
 - **The unique index on the second column is created after the full pass**, not together with the column. A stale value there could refuse
   a value that is free. The old column keeps uniqueness until then.
+- **The old unique index is dropped before the version that writes only the new column.** That version leaves old values in the old column, and
+  they would refuse a value that is free while instances of the previous version still write both.
 - `SearchIndexContext.Create` takes the name of the index from the policy, and the name is not a part of the HMAC input.
 
 ## How the implementation will be proved

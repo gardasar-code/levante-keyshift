@@ -87,7 +87,7 @@ published report. For F23 we only looked through the repository. A report may ex
 Take it if the data is small, may be sent to the server, and you do not plan to leave this server. There is no library between you and
 Vault, and any language can read the data. The binding to a record and the choice of a key stay in your code.
 
-Keyshift works on top of Transit: only the data key goes to the server, not the data.
+Keyshift works on top of Transit: only the data key goes to the server, not the data. A search index also sends a hash of the value.
 
 ### ASP.NET Core Data Protection
 

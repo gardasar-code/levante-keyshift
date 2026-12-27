@@ -11,6 +11,7 @@ The index finds **exactly equal** values of one tenant and one purpose. It canno
 ## Decide whether the field is suitable
 
 **The index discloses something that encryption hides:** whoever gets the database sees which records have equal values, without any key.
+If they can also add records through the application, they can check a guess: save the value and look for an equal index.
 
 | Field | Use an index? |
 |---|---|
@@ -78,7 +79,7 @@ SELECT id, revision, email FROM profiles WHERE tenant_id = $1 AND email_index = 
 ```
 
 - **Use one normalization function for writing and for searching.** The SDK changes nothing in the value. If the functions differ, the search finds
-  nothing and a duplicate is saved, without any error. Test the function on fixed values. Changing it later needs the same steps as a new key.
+  nothing and a duplicate is saved, without any error. Test the function on fixed values. Changing it later needs the [same steps as a new key](#replacing-the-key) and both functions.
 - **Save the envelope and the index in one statement.** Otherwise the index may belong to another value.
 - **If the calculation fails, do not save the record and do not search.** A record without an index cannot be found, and PostgreSQL allows
   many `NULL` in a unique index.
@@ -88,14 +89,19 @@ SELECT id, revision, email FROM profiles WHERE tenant_id = $1 AND email_index = 
 - **Do not log the index** and do not give it to the outside: it is the same for equal values.
 
 For records that already exist, add the column, release a version that writes it, and then fill it with the pass from the next section.
-Create the unique index after that. Until then the database does not refuse duplicates.
+Create the unique index after that, and only then start to search by the column: a record that is not filled yet is not found. Until then the
+database does not refuse duplicates, and existing ones make the creation fail.
 
 A write takes one more call to the KMS, and so does a search. While the KMS is unavailable, the search does not work, just as reading does not.
 
 ## Replacing the key
 
-An index cannot be moved to another key without the value, so every record is decrypted. The steps are the same for a new key, another KMS and a new
-normalization function. The old index keeps emails unique all the time, the new one takes over at the end.
+An index cannot be moved to another key without the value, so every record is decrypted. The steps are the same for a new key and another KMS.
+The old index keeps emails unique until the new one takes over.
+
+**A new normalization function needs the same steps and both functions.** Until step 4 the old column is written and searched with the old
+function, the new column with the new one. After a search compare the values with the function of the column you searched. Values that become
+equal only under the new rule are not refused until the new unique index exists: its creation fails on them, and you decide which record stays.
 
 | Step | What the application writes | Where it searches |
 |---|---|---|
@@ -103,9 +109,9 @@ normalization function. The old index keeps emails unique all the time, the new 
 | 1. A column and a release | old and new | old |
 | 2. A pass over the table, then a unique index | old and new | old |
 | 3. A release | old and new | new |
-| 4. A release, then delete the old column and key | new | new |
+| 4. Drop the old unique index, a release, then delete the old column and key | new | new |
 
-**1.** Create the key, in `KeyTemplate` mode for every tenant. Add it to the policy as `v2`, with the old one still there. Add a column **without a unique
+**1.** Create the key, in `KeyTemplate` mode for every tenant, give the application `hmac` on it and add it to `Keys` of the adapter. Add it to the policy as `v2`, with the old one still there. Add a column **without a unique
 index** and release a version that writes both columns.
 
 **2.** Wait until **no instance of the previous version is left**. Then go over the whole table: decrypt, calculate the new index, compare it with the
@@ -128,9 +134,18 @@ CREATE UNIQUE INDEX CONCURRENTLY profiles_email_v2 ON profiles (tenant_id, email
 Earlier it would get in the way: a stale value could refuse an email that is free. If the command fails, it leaves an invalid index: delete it,
 find the cause and repeat.
 
-**3.** Release a version that searches by the new column and still writes both. Until step 4 you can return to the old one.
+**3.** Release a version that searches by the new column and still writes both. Until step 4 you can return to searching by the old
+one. If you return to a version that writes only the old column, drop the new unique index and later repeat step 2 in full: the new column is
+stale again.
 
-**4.** Release a version that writes only the new column. If the old column is `NOT NULL`, remove that first. When no instance uses the old one,
+**4.** When every instance searches by the new column, drop the old unique index:
+
+```sql
+DROP INDEX CONCURRENTLY profiles_email;
+```
+
+The new one already keeps emails unique, and the old one would refuse free emails, because the next version leaves old values in its column. If
+the old column is `NOT NULL`, remove that too. Then release a version that writes only the new column. When no instance uses the old one,
 delete the column, the index from the policy and the key in the KMS. **While the old key exists, the old indexes in backups can still be guessed with it.**
 
 The whole procedure as code, with the pass: [Samples.SearchDemo](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.SearchDemo/ProfileDirectory.cs). The same code is tested on PostgreSQL with instances

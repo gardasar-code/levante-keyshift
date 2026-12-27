@@ -32,7 +32,7 @@ Transit отвечает `400` и на подмену, и на чужой кон
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Контекст |
 | 5005–5006 | `ArgumentException` | Пределы пакета: 128 записей, 32 MiB |
-| 5007–5008 | `ArgumentException` | Контекст [поискового индекса](../operations/search.ru.md) |
+| 5007–5008 | `ArgumentException` | Начиная с 0.2.0. Контекст [поискового индекса](../operations/search.ru.md) |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
 | 5106 | `ArgumentException` | Начиная с 0.2.0. `EncryptStringAsync` и `ComputeStringAsync`: одиночный суррогат. `DecryptStringAsync`: данные не в UTF-8, читайте их через `DecryptAsync`. `catch (KeyshiftException)` её не ловит |
 | 5200–5217, 5219–5223 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |

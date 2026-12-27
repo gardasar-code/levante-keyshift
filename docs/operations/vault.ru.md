@@ -23,7 +23,7 @@ path "transit/decrypt/profile" { capabilities = ["update"] }
 `create` не выдавайте: с ним `encrypt` молча создаст ключ при опечатке в имени.
 Если у каждого арендатора свой ключ, он создаст новый ключ и для [удалённого арендатора](tenant-deletion.ru.md).
 
-Для [поискового индекса](search.ru.md) нужны отдельный ключ типа `hmac` и право `update` на `transit/hmac/<ключ>`.
+Для [поискового индекса](search.ru.md) (начиная с 0.2.0) нужны отдельный ключ типа `hmac` и право `update` на `transit/hmac/<ключ>`.
 
 Задача миграции работает под отдельной ролью с `EnableRewrap = true`. Права зависят от `ContextBinding`:
 

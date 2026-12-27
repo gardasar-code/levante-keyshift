@@ -95,6 +95,7 @@ public sealed class SearchIndexTests(StandFixture stand)
         Assert.Equal(0, await At(IndexStage.Both).RebuildAsync(Ct));
         await ProfileDirectory.CreateSecondIndexAsync(database, Ct);
         await WriteAsync(3, At(IndexStage.Both), At(IndexStage.Switched));
+        await ProfileDirectory.DropFirstIndexAsync(database, Ct);
         await WriteAsync(4, At(IndexStage.Switched), At(IndexStage.Second));
         await ProfileDirectory.DropFirstColumnAsync(database, Ct);
 
@@ -133,6 +134,26 @@ public sealed class SearchIndexTests(StandFixture stand)
         Assert.Equal(0, await current.RebuildAsync(Ct));
         Assert.Equal(profile.Id, (await next.FindAsync(Tenant, "new@example.invalid", Ct))?.Id);
         Assert.Null(await next.FindAsync(Tenant, "old@example.invalid", Ct));
+    }
+
+    /// <summary>The last release leaves old values in the first column. A unique index on it would refuse the email they came from.</summary>
+    [Fact]
+    public async Task Should_Accept_Free_Email_When_Next_Release_Wrote_Only_New_Index()
+    {
+        await using var app = await Application.CreateAsync(stand, "vault", TenantMode.Any);
+        await using var database = NpgsqlDataSource.Create(await stand.CreateDatabaseAsync(Ct));
+        await ProfileDirectory.CreateTableAsync(database, Ct);
+        await ProfileDirectory.AddSecondColumnAsync(database, Ct);
+        await ProfileDirectory.CreateSecondIndexAsync(database, Ct);
+        await ProfileDirectory.DropFirstIndexAsync(database, Ct);
+        var previous = new ProfileDirectory(database, app.Encryptor, app.Indexer, IndexStage.Switched);
+        var next = new ProfileDirectory(database, app.Encryptor, app.Indexer, IndexStage.Second);
+        await previous.AddAsync(Tenant, "old@example.invalid", Ct);
+        var profile = (await next.FindAsync(Tenant, "old@example.invalid", Ct))!;
+        Assert.True(await next.TryChangeAsync(profile, "new@example.invalid", Ct));
+
+        Assert.NotNull(await previous.AddAsync(Tenant, "old@example.invalid", Ct));
+        Assert.Null(await previous.AddAsync(Tenant, "new@example.invalid", Ct));
     }
 
     [Fact]

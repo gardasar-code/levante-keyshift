@@ -17,7 +17,7 @@ internal sealed record IndexStage(string[] Written, string Searched)
     /// <summary>The new index answers. The old one is still written, so the previous stage can come back.</summary>
     public static readonly IndexStage Switched = new(["v1", "v2"], "v2");
 
-    /// <summary>The old column may be deleted.</summary>
+    /// <summary>Only the new index is used. Drop the unique index on the old column before this stage.</summary>
     public static readonly IndexStage Second = new(["v2"], "v2");
 }
 
@@ -29,7 +29,7 @@ internal sealed class ProfileDirectory(
 
     /// <summary>
     /// The only place that decides which emails are equal. A change of these rules changes the indexes, so it needs the same steps as a
-    /// new key.
+    /// new key, with the old rules for the old column until it is no longer used.
     /// </summary>
     public static string Normalize(string email) => email.Trim().Normalize(NormalizationForm.FormC).ToLowerInvariant();
 
@@ -57,6 +57,13 @@ internal sealed class ProfileDirectory(
     /// </summary>
     public static Task CreateSecondIndexAsync(NpgsqlDataSource database, CancellationToken ct) =>
         ExecuteAsync(database, "CREATE UNIQUE INDEX CONCURRENTLY profiles_email_v2 ON profiles (tenant_id, email_index_v2)", ct);
+
+    /// <summary>
+    /// After every instance has the stage <see cref="IndexStage.Switched"/> and before the first one has <see cref="IndexStage.Second"/>. That
+    /// stage leaves old values in the first column, and they would refuse emails that are free.
+    /// </summary>
+    public static Task DropFirstIndexAsync(NpgsqlDataSource database, CancellationToken ct) =>
+        ExecuteAsync(database, "DROP INDEX CONCURRENTLY profiles_email", ct);
 
     /// <summary>After every instance has the stage <see cref="IndexStage.Second"/>.</summary>
     public static Task DropFirstColumnAsync(NpgsqlDataSource database, CancellationToken ct) =>

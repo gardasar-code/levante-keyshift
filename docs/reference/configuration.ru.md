@@ -16,7 +16,7 @@
 | `Policies:n:Write` | — | Единственный маршрут записи. Читать по нему можно всегда |
 | `Policies:n:Read` | пусто | Дополнительные маршруты чтения |
 | `Policies:n:MaxPlaintextSize` | 16 MiB | Наибольший размер данных при записи, 0–16 MiB |
-| `Policies:n:Indexes` | пусто | Экспериментально. `Name`, `ProviderId` и `KeyId` каждого [поискового индекса](../operations/search.ru.md) |
+| `Policies:n:Indexes` | пусто | Экспериментально, начиная с 0.2.0. `Name`, `ProviderId` и `KeyId` каждого [поискового индекса](../operations/search.ru.md) |
 | `Policies:n:Tenants:Mode` | `Any` | `List` — только `Allowed`, `KeyTemplate` — отдельный ключ тенанта |
 
 Маршрут — это `ProviderId`, `KeyId` и `AlgorithmId`: 1 — AES-256-GCM (по умолчанию), 2 — ChaCha20-Poly1305. Он сравнивается целиком: два

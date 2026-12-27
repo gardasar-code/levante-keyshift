@@ -102,7 +102,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I10 | Data of a tenant is readable after its key was deleted (B3, B5) | The SDK keeps no copy of the key or of the data key outside the record, and the role without `create` does not create the key again. `TenantDeletionTests`. A copy of the KMS, a record under a shared key and decrypted data stay readable: [what remains](../operations/tenant-deletion.md#what-remains) | Partial |
 | I11 | The application stores plaintext in the envelope column of EF Core (B1) | The model refuses it in `SaveChanges` and in query parameters. Raw SQL and values computed in the database are stopped only by a `CHECK` constraint, which the application adds itself. `EntityTests` | Partial |
 | I12 | A search index shows equal values and how often they occur (B3) | Off until the policy has `Indexes`. Tenants and purposes give different indexes. With few variants the frequencies are enough to recognize the values: such fields must not have an index | Accepted |
-| I13 | Guessing a value by its search index (B3, B5) | The index key stays in the KMS, so a guess needs a token with `hmac` and stops when the token is revoked. Whoever has both the database and the token goes through a short list in hours. The KMS sees the SHA-256 of the value, enough for its operator to guess too | Accepted |
+| I13 | Guessing a value by its search index (B3, B5) | The index key stays in the KMS, so guessing in bulk needs a token with `hmac` and stops when the token is revoked. Whoever has both the database and the token goes through a short list in hours. Without a token, whoever reads the database and can add records through the application checks one value at a time: they save it and look for an equal index. The KMS sees the SHA-256 of the value with its tenant and purpose, enough for its operator to guess too | Accepted |
 
 ### D. Denial of service
 
@@ -123,7 +123,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | E1 | A key name from a container gets into the KMS URL (B3) | The name must be in the policy and in `Keys`; `/`, `.` and `%` are forbidden. `VaultTransitProviderTests` | Closed |
 | E2 | The KMS or an interceptor sends the token to another address (B5) | Redirects are off. `TransitErrorTests` | Closed |
 | E3 | A certificate makes the host send requests to an internal network (B5) | Issuer certificates are not downloaded; CRL and OCSP are not requested for an untrusted issuer. `TlsTests` | Closed |
-| E4 | The token has extra permissions | The application role needs only `encrypt` and `decrypt`, and `hmac` on the key of a search index. `AccessTests` check such a role, the SDK does not check a real token | Accepted |
+| E4 | The token has extra permissions | The application role needs only `encrypt` and `decrypt`, and `hmac` on the key of a search index. `AccessTests` and `SearchIndexTests` check such roles, the SDK does not check a real token | Accepted |
 | E5 | A foreign header through the token file (B4) | Only visible ASCII is allowed. `TokenFileTests` | Closed |
 | E6 | Malicious code in a release (B6) | Actions pinned by SHA, lock files, minimal permissions, protected `main` and `v*` tags, publication only from a `v*` tag that only the administrator creates, after all checks. There is no separate approval: access to the administrator account is enough to publish | Partial, R8 |
 
