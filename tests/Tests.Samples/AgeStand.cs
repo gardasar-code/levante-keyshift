@@ -137,6 +137,13 @@ internal sealed class AgeStand : IDisposable
     public void AssertNothingIsLeft()
     {
         Assert.Empty(Directory.GetFileSystemEntries(Path.GetDirectoryName(Destination)!));
+
+        // The exporter has already waited for the exit, but Windows lists a killed program for a moment after it.
+        if (OperatingSystem.IsWindows())
+        {
+            SpinWait.SpinUntil(() => Process.GetProcessesByName(_name).Length == 0, TimeSpan.FromSeconds(5));
+        }
+
         Assert.Empty(Process.GetProcessesByName(_name));
         if (_script is not null)
         {
