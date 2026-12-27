@@ -96,6 +96,8 @@
       href: ../../../docs/operations/context.ru.md
     - name: Шифрование существующих данных
       href: ../../../docs/operations/plaintext.ru.md
+    - name: Entity Framework Core
+      href: ../../../docs/operations/ef-core.ru.md
     - name: Переход с другой библиотеки
       href: ../../../docs/operations/from-another-library.ru.md
     - name: Миграция

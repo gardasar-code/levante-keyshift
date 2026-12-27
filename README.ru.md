@@ -124,7 +124,7 @@ dotnet run --project samples/Samples.PackageDemo
 .NET 10, 11.0.x для .NET 11. В .NET 11 часть из них (`Options`, `DependencyInjection.Abstractions`,
 `Logging.Abstractions`) входит в саму платформу, поэтому для `net11.0` пакеты их не тянут.
 
-Native AOT поддерживается, кроме `Levante.Keyshift.Vault.StrictTls`: [что проверено](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.ru.md#native-aot).
+Native AOT поддерживается, кроме `Levante.Keyshift.Vault.StrictTls` и `Levante.Keyshift.EntityFrameworkCore`: [что проверено](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.ru.md#native-aot).
 
 ## Пакеты
 
@@ -133,6 +133,7 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 | `Levante.Keyshift` | Шифрование, миграция, политики |
 | `Levante.Keyshift.Vault` | Адаптер Transit |
 | `Levante.Keyshift.Vault.StrictTls` | Экспериментальный. Отклоняет соединение с KMS без гибридной группы `X25519MLKEM768` |
+| `Levante.Keyshift.EntityFrameworkCore` | Экспериментальный, с версии 0.2.0. Шифрует [свойства сущностей EF Core](docs/operations/ef-core.ru.md) пакетами |
 | `Levante.Keyshift.Abstractions` | Контракты для собственных адаптеров |
 | `Levante.Keyshift.Testing` | KMS в памяти и контрактные проверки адаптера. Только для тестов |
 
@@ -141,7 +142,7 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 - [Начало работы](docs/getting-started.ru.md): первая зашифрованная запись с локальным Vault, по шагам. [Тестирование приложения](docs/testing.ru.md)
 - [Сравнение](docs/comparison.ru.md) с Vault Transit, Data Protection, AWS Encryption SDK, Asherah, F23 и Vellum
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
-- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md), [переход с другой библиотеки](docs/operations/from-another-library.ru.md)
+- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md), [переход с другой библиотеки](docs/operations/from-another-library.ru.md), [Entity Framework Core](docs/operations/ef-core.ru.md)
 - [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md), [совместимость](docs/reference/compatibility.ru.md)
 - [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [проверка доступности KMS](docs/operations/health.ru.md), [миграция](docs/operations/migration.ru.md), [резервные копии KMS](docs/operations/kms-backup.ru.md), [удаление данных арендатора](docs/operations/tenant-deletion.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
 - [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)
