@@ -25,6 +25,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
 
+### Documentation
+
+- **New guide:** [moving from F23, Asherah or Vellum](docs/operations/from-another-library.md) without stopping the application: the
+  order, a background job that does not lose updates, and what each library needs until the end. Checked with the real packages (#196).
+
 ## [0.1.0] - 2026-12-26
 
 The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.

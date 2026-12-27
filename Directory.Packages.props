@@ -58,4 +58,16 @@
     <PackageVersion Include="SharpFuzz" Version="2.3.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
+
+  <!--
+    Only tests/Tests.OtherLibraries. The versions are named in docs/operations/from-another-library.md: change them together.
+    If NuGetAudit reports one of them, remove the package and write "not verified" on that page.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="F23.EnvelopeEncryption" Version="0.4.1" />
+    <PackageVersion Include="GoDaddy.Asherah.AppEncryption" Version="0.12.0" />
+    <PackageVersion Include="Vellum.Core" Version="0.4.2" />
+    <PackageVersion Include="Vellum.InMemory" Version="0.4.2" />
+    <PackageVersion Include="Vellum.Static" Version="0.4.2" />
+  </ItemGroup>
 </Project>
