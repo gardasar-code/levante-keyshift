@@ -87,6 +87,8 @@ public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
 }
 ```
 
+С версии 0.2.0 преобразование делают `EncryptStringAsync` и `DecryptStringAsync`: они очищают свою временную копию и отклоняют повреждённую строку.
+
 Зарегистрируйте класс в DI и храните конверт вместо адреса. Контекст берите из доверенного источника, а не из запроса: SDK не выполняет авторизацию.
 
 ## Посмотреть в работе
@@ -137,10 +139,11 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 ## Документация
 
 - [Начало работы](docs/getting-started.ru.md): первая зашифрованная запись с локальным Vault, по шагам. [Тестирование приложения](docs/testing.ru.md)
+- [Сравнение](docs/comparison.ru.md) с Vault Transit, Data Protection, AWS Encryption SDK, Asherah, F23 и Vellum
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
-- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md)
+- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md), [переход с другой библиотеки](docs/operations/from-another-library.ru.md)
 - [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md), [совместимость](docs/reference/compatibility.ru.md)
-- [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [проверка доступности KMS](docs/operations/health.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
+- [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [проверка доступности KMS](docs/operations/health.ru.md), [миграция](docs/operations/migration.ru.md), [резервные копии KMS](docs/operations/kms-backup.ru.md), [удаление данных арендатора](docs/operations/tenant-deletion.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
 - [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)
 
 Лицензия: [Apache-2.0](LICENSE).
