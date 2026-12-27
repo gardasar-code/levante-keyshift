@@ -65,7 +65,8 @@ public sealed class SearchIndexOptions
 
     /// <summary>
     /// Logical name of the index key. No other index and no route may use this key. In <see cref="TenantMode.KeyTemplate"/> mode it must
-    /// contain <c>{tenant}</c>.
+    /// contain <c>{tenant}</c>. Do not change it under the same <see cref="Name"/>: stored indexes would no longer be found, without an error.
+    /// A new key needs a new name and a new column.
     /// </summary>
     public string KeyId { get; set; } = string.Empty;
 }
