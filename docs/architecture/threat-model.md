@@ -76,6 +76,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | T8 | Changing the policy, the KMS address or the CA file (B4) | Only registered providers can be used without a restart. After a restart a changed address and CA send every new DEK to another server | Accepted, R3 |
 | T9 | An export with a part of the records passes as a complete one (B7) | The sample stops `age` before closing its input and gives the file its name only at the end; the manifest has the number of records. The partner must check the exit code and the manifest. `PartnerExportTests` | Partial |
 | T10 | Changing the key version in a record so that the selection before `min_decryption_version` is raised skips it (B3) | The version is marked as unverified, and the migrator does not use it: a full pass sends the record to the KMS and fails on it. `MigrationTests`. Whoever raises the version without a full pass loses the record | Accepted |
+| T11 | Moving a search index to another record or removing it (B3) | The index is not authenticated: after a search the application decrypts the record and compares the value, see [search.md](../operations/search.md). A removed index hides the record, nothing protects from that. `SearchIndexTests` | Accepted |
 
 ### R. Repudiation
 
@@ -89,7 +90,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 
 | ID | Threat | Protection | Status |
 |---|---|---|---|
-| I1 | Theft of storage or a backup (B3) | Data cannot be read without the KMS. The length of the data, the provider, the logical key name and, with Transit, the key version are visible | Closed, except for metadata |
+| I1 | Theft of storage or a backup (B3) | Data cannot be read without the KMS. The length of the data, the provider, the logical key name and, with Transit, the key version are visible | Closed, except for metadata. With a search index see also I12 |
 | I2 | Secrets in logs, metrics, spans and error messages | Constant messages without values, no HTTP spans. `TelemetryTests`, `LeakTests` | Closed |
 | I3 | The KMS host and port in a log | The SDK message has no address, but the inner .NET exception does, and loggers print it. A third-party adapter may put anything there | Partial, R5 |
 | I4 | Keys and data in a memory dump or swap | The DEK is in pinned memory and is zeroed. The garbage collector, HTTP and TLS may leave copies; the token is a string. The string methods clear their UTF-8 copy, but not the string | Partial, R6 |
@@ -100,6 +101,8 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I9 | Exported data is read later or by others (B7) | None after the export: there is no expiry, revocation or link to the tenant and object. The plaintext passes through the memory of `age`, which is not cleared | Accepted |
 | I10 | Data of a tenant is readable after its key was deleted (B3, B5) | The SDK keeps no copy of the key or of the data key outside the record, and the role without `create` does not create the key again. `TenantDeletionTests`. A copy of the KMS, a record under a shared key and decrypted data stay readable: [what remains](../operations/tenant-deletion.md#what-remains) | Partial |
 | I11 | The application stores plaintext in the envelope column of EF Core (B1) | The model refuses it in `SaveChanges` and in query parameters. Raw SQL and values computed in the database are stopped only by a `CHECK` constraint, which the application adds itself. `EntityTests` | Partial |
+| I12 | A search index shows equal values and how often they occur (B3) | Off until the policy has `Indexes`. Tenants and purposes give different indexes. With few variants the frequencies are enough to recognize the values: such fields must not have an index | Accepted |
+| I13 | Guessing a value by its search index (B3, B5) | The index key stays in the KMS, so a guess needs a token with `hmac` and stops when the token is revoked. Whoever has both the database and the token goes through a short list in hours. The KMS sees the SHA-256 of the value, enough for its operator to guess too | Accepted |
 
 ### D. Denial of service
 
@@ -120,7 +123,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | E1 | A key name from a container gets into the KMS URL (B3) | The name must be in the policy and in `Keys`; `/`, `.` and `%` are forbidden. `VaultTransitProviderTests` | Closed |
 | E2 | The KMS or an interceptor sends the token to another address (B5) | Redirects are off. `TransitErrorTests` | Closed |
 | E3 | A certificate makes the host send requests to an internal network (B5) | Issuer certificates are not downloaded; CRL and OCSP are not requested for an untrusted issuer. `TlsTests` | Closed |
-| E4 | The token has extra permissions | The application role needs only `encrypt` and `decrypt`. `AccessTests` check such a role, the SDK does not check a real token | Accepted |
+| E4 | The token has extra permissions | The application role needs only `encrypt` and `decrypt`, and `hmac` on the key of a search index. `AccessTests` check such a role, the SDK does not check a real token | Accepted |
 | E5 | A foreign header through the token file (B4) | Only visible ASCII is allowed. `TokenFileTests` | Closed |
 | E6 | Malicious code in a release (B6) | Actions pinned by SHA, lock files, minimal permissions, protected `main` and `v*` tags, publication only from a `v*` tag that only the administrator creates, after all checks. There is no separate approval: access to the administrator account is enough to publish | Partial, R8 |
 

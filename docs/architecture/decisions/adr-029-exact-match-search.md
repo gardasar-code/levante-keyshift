@@ -228,6 +228,14 @@ in work: they are described from the AWS documentation. The [AWS documentation](
 accept messages up to 4,096 bytes and are not rotated automatically. The digest and the rule "a new key instead of a new
 version" fit that, but it was not tried.
 
+## Implementation
+
+The first version is described in [search on an encrypted field](../../operations/search.md). Two details were settled while it was written:
+
+- **The unique index on the second column is created after the full pass**, not together with the column. A stale value there could refuse
+  a value that is free. The old column keeps uniqueness until then.
+- `SearchIndexContext.Create` takes the name of the index from the policy, and the name is not a part of the HMAC input.
+
 ## How the implementation will be proved
 
 - On PostgreSQL: search and uniqueness work, equal values of different tenants and purposes give different indexes, the rotation keeps uniqueness

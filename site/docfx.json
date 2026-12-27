@@ -118,6 +118,8 @@
         "../docs/development/release.ru.md": "Как пакеты Levante.Keyshift получают версию и публикуются на nuget.org из GitHub Actions.",
         "../docs/operations/ef-core.md": "Encrypt properties of Entity Framework Core entities in batches with Levante.Keyshift: model, writing, reading, migration and limits.",
         "../docs/operations/ef-core.ru.md": "Как шифровать свойства сущностей Entity Framework Core пакетами с Levante.Keyshift: модель, запись, чтение, миграция и пределы.",
+        "../docs/operations/search.md": "How to search an encrypted column by an exact value and keep it unique in .NET: an index with a key in the KMS, what it discloses, how to replace the key.",
+        "../docs/operations/search.ru.md": "Как искать точное значение по зашифрованной колонке и следить за уникальностью в .NET: индекс с ключом в KMS, что он раскрывает, как заменить ключ.",
         "../docs/operations/exchange.md": "How to give a part of the encrypted data to a partner without access to your KMS: age with a hybrid key, checks, sender.",
         "../docs/operations/exchange.ru.md": "Как передать часть зашифрованных данных партнёру без доступа к вашему KMS: age с гибридным ключом, проверки, отправитель.",
         "../docs/operations/context.md": "How to choose the tenant, purpose and record id that bind an encrypted record to its place, with or without tenants.",

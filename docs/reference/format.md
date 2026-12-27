@@ -58,7 +58,17 @@ replaced with the 32 lowercase hexadecimal digits of the TenantId. Both rules ar
 
 `HMAC-SHA256(key: DEK, data: "LKS1-commit" || AAD)`. Compared in constant time before decryption.
 
+## Search index
+
+The [search index](../operations/search.md) is not in the container: the application stores it next to the container. It is as permanent as
+Wire v1, 32 bytes:
+
+`HMAC-SHA256(key: index key, data: SHA-256("LKS1-index" || TenantId || LP(Purpose) || LP(value)))`
+
+TenantId and `LP` are the same as in the AAD, but the value may be empty and is not limited to 256 bytes. The KMS receives only the SHA-256.
+The name of the index in the policy is not a part of the input. Transit always calculates with version 1 of the key and `sha2-256`.
+
 ## Reference vector
 
-[tests/vectors/vector.json](../../tests/vectors/vector.json) and `vector.chacha20.json` next to it contain only public test keys.
+[tests/vectors/vector.json](../../tests/vectors/vector.json) and `vector.chacha20.json` next to it, and `vector.search-index.json` for the search index, contain only public test keys.
 Reproduction is described in [tests/vectors/README.md](../../tests/vectors/README.md).
