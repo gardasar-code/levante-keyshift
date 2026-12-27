@@ -10,7 +10,7 @@ public keys, so the application decrypts the records and encrypts the export for
 
 | The partner has | What to do |
 |---|---|
-| Their own Vault or OpenBao, reachable from your application | [Migration](migration.md): the records stay encrypted, only the wrapping of their keys changes |
+| Keyshift and their own Vault or OpenBao, reachable from your application | Copies of the selected records, [migrated](migration.md) to their KMS by a separate job with its own policy: they stay encrypted, only the wrapping of their keys changes. Give the context of each record too. **Do not change the policy of the application itself:** new records would be protected by the partner's KMS |
 | Nothing special | [age](https://age-encryption.org) with a hybrid key, as described below |
 | OpenPGP, and cannot use anything else | A file for their OpenPGP key. Ask which algorithms their program supports: most keys in use are not post-quantum. We have not tested this way |
 
@@ -19,7 +19,8 @@ that somebody may copy today and try to open in ten years.
 
 ## 1. The partner creates a key
 
-`age` 1.3.0 or newer is needed, from the [releases of the project](https://github.com/FiloSottile/age/releases) or a package manager:
+`age` 1.3.0 or newer is needed, from the [releases of the project](https://github.com/FiloSottile/age/releases) or a package manager. The commands on this page are for
+bash. On Windows use Git Bash or WSL: PowerShell writes text files differently, and the fingerprint would not match.
 
 ```bash
 age-keygen -pq -o key.txt
@@ -65,7 +66,13 @@ where the partner knows it is you, for example SFTP or HTTPS with a login, or si
 ssh-keygen -Y sign -f sender_key -n export export.age
 ```
 
-The partner has your public key in `senders.txt`, received and checked like theirs:
+The partner has your public key in `senders.txt`, received and checked like theirs. It is one line with your name before the key:
+
+```text
+sender@example.com ssh-ed25519 AAAA...
+```
+
+The file is opened only if this command ends with the code 0:
 
 ```bash
 ssh-keygen -Y verify -f senders.txt -I sender@example.com -n export -s export.age.sig < export.age
@@ -77,9 +84,8 @@ later. Send the export id and the number of records together with the file: an o
 ## 5. The partner opens the file
 
 ```bash
-age -d -i key.txt -o export.tar.part export.age && mv export.tar.part export.tar
-mkdir export && tar -xf export.tar -C export
-cat export/manifest.json
+age -d -i key.txt -o export.tar.part export.age && mv export.tar.part export.tar &&
+  mkdir export && tar -xf export.tar -C export && cat export/manifest.json
 ```
 
 **The file may be used only after the exit code 0.** If the end of the file is lost, `age` has already written the beginning, and it looks
