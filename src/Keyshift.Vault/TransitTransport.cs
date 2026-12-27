@@ -158,9 +158,18 @@ internal sealed class TransitTransport : IDisposable
         request.Options.TryGetValue(RequestCancellation, out var requestCancellation);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, requestCancellation);
         var address = _options.Address!;
-        var connection = await connector.ConnectAsync(address.IdnHost, address.Port, tls, linked.Token).ConfigureAwait(false);
-        _telemetry.RecordTlsGroup(connection.Group);
-        return connection.Stream;
+        try
+        {
+            var connection = await connector.ConnectAsync(address.IdnHost, address.Port, tls, linked.Token).ConfigureAwait(false);
+            _telemetry.RecordTlsGroup(connection.Group);
+            return connection.Stream;
+        }
+        catch (OperationCanceledException)
+        {
+            // The handler sees a timeout only in its own token. With the linked one it reports a connection failure, which is retried.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw;
+        }
     }
 
     private ClientCertificate? LoadCertificate(ClientCertificate? current) => _options.ClientCertificateFile is { } file

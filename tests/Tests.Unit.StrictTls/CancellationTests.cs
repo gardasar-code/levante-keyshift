@@ -55,6 +55,22 @@ public sealed class CancellationTests
         StrictTlsTests.AssertOnlyHandshake(server);
     }
 
+    /// <summary>From 5 seconds on, the limit of the connection ends before the operation. It must stay a timeout, not a failed connection.</summary>
+    [Fact]
+    public async Task Should_Report_Timeout_When_Handshake_Is_Never_Answered()
+    {
+        await using var server = RawServer.Start();
+        await using var fixture = await StrictStand.StartFixtureAsync(
+            new Uri($"https://127.0.0.1:{server.Port}"),
+            Ct,
+            configure: static x => (x.OperationTimeout, x.MaxRetries) = (new VaultTransitOptions().OperationTimeout, 0));
+
+        var error = await Assert.ThrowsAsync<KeyProviderException>(() => StrictStand.WrapAsync(fixture.Provider, Ct));
+
+        Assert.Equal(KeyshiftErrorCode.ProviderTimeout, error.Code);
+        Assert.Equal(1, server.Connections);
+    }
+
     [Theory]
     [MemberData(nameof(Stages))]
     public async Task Should_Close_Socket_When_Operation_Ends_During_Response(string stage, bool isTimeout)

@@ -82,7 +82,14 @@ public static class EnvelopeEncryptorStringExtensions
         try
         {
             // The first pass checks the whole string, so the second one cannot fail and leave a partly filled array.
-            var plaintext = new byte[Utf8.GetByteCount(text)];
+            var size = Utf8.GetByteCount(text);
+            if (size > EnvelopeFormat.MaxPlaintextSize)
+            {
+                // The core would refuse it too, but only after a copy of the whole string.
+                throw new KeyshiftPolicyException("data size exceeds the policy limit.");
+            }
+
+            var plaintext = new byte[size];
             Utf8.GetBytes(text, plaintext);
             return plaintext;
         }
