@@ -11,6 +11,7 @@ internal sealed class VaultTransitProvider
     private readonly TransitKeyMap _keys;
     private readonly VaultTelemetry _telemetry;
     private readonly TransitClient _client;
+    private readonly string _keysAddress;
 
     /// <exception cref="OptionsValidationException">The options are invalid.</exception>
     public VaultTransitProvider(
@@ -37,6 +38,10 @@ internal sealed class VaultTransitProvider
             | (options.EnableRewrap ? ProviderCapabilities.Rewrap : ProviderCapabilities.None)
             | (options.Keys.Any(static x => x.ContextBinding) ? ProviderCapabilities.ContextBinding : ProviderCapabilities.None);
         _keys = new TransitKeyMap(options.Keys);
+
+        // The server treats a namespace as the beginning of the path, so it may also be a part of the mount.
+        var path = options.Namespace is { } value ? $"{value.TrimEnd('/')}/{options.Mount}" : options.Mount;
+        _keysAddress = $"{options.Address!.GetLeftPart(UriPartial.Authority)}/{path}/keys/";
         _telemetry = new VaultTelemetry(
             providerId, meterFactory, connector?.Mode ?? VaultTelemetry.GetPlatformTlsMode(options.Address!));
         _client = new TransitClient(options, _telemetry, timeProvider, connector);
@@ -47,6 +52,8 @@ internal sealed class VaultTransitProvider
     public ProviderCapabilities Capabilities { get; }
 
     public bool CanServe(string keyId) => _keys.Contains(keyId);
+
+    public IReadOnlyList<string> GetKeyAddresses(string keyId) => [.. _keys.GetNames(keyId).Select(x => _keysAddress + x)];
 
     public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken = default)
     {

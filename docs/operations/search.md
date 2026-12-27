@@ -53,9 +53,12 @@ path "transit/hmac/profile-email-index" { capabilities = ["update"] }
 Add the pair `email-index` and `profile-email-index` to `Keys` of the adapter. In `KeyTemplate` mode the index key must contain
 `{tenant}` too: `email-index-{tenant}`. Otherwise deleting the keys of one tenant would leave a way to check guesses about its data.
 
-At startup the SDK refuses an index whose key is also used by a route or by another index (`LKS5223`). It compares logical names. Do not give two of them the
-same `TransitKeyName`: the SDK does not see that. Do not change `KeyId` under the same `Name` either: stored indexes would no longer be found,
-without an error. [Replace the key](#replacing-the-key) instead.
+At startup the SDK refuses an index whose key is also used by a route or by another index (`LKS5223`). The same key
+under another name is refused too (`LKS5224`): with an equal `TransitKeyName`, or in another provider with the same `Address`, `Namespace` and
+`Mount`. **One server under two host names is not detected:** give the index key its own `TransitKeyName` in every provider.
+
+Do not change `KeyId` under the same `Name`, or `TransitKeyName` under the same `KeyId`: stored indexes would no longer be found, without an
+error. [Replace the key](#replacing-the-key) instead.
 
 ## 3. Write and search
 
@@ -168,3 +171,5 @@ show which records were equal.
 
 If you write an adapter, implement `IIndexKeyProvider`, declare `ProviderCapabilities.SearchIndex` and call
 `KeyWrappingProviderContract.VerifySearchIndexAsync`. It checks above all that a rotation in the KMS does not change the indexes.
+`GetKeyAddresses` returns the full address of a key, and the core uses it to find one key under two names (`LKS5224`). If the adapter cannot tell the
+address, return an empty list: then only the names are compared.

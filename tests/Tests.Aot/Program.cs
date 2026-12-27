@@ -24,6 +24,7 @@ await RequireRefusalAsync("LKS5206", ("Keyshift:Policies:0:Write:ProviderId", se
 await RequireRefusalAsync("LKS5211", ("Keyshift:Policies:0:Tenants:Mode", "Any"));
 await RequireRefusalAsync("LKS5219", ("Keyshift:Policies:0:Read:1:KeyId", "other-key"));
 await RequireRefusalAsync("LKS5223", ("Keyshift:Policies:0:Indexes:0:KeyId", "profile-key"));
+await RequireRefusalAsync("LKS5224", ("Providers:vault-a:Keys:2:TransitKeyName", "profile"));
 await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Indexes:0:Key", "email-index"));
 await RequireRefusalAsync("LKS5419", ("Providers:openbao-b:AllowInsecureHttp", "true"));
 await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Tenant:Mode", "List"));

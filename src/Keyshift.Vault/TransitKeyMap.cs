@@ -61,6 +61,19 @@ internal sealed class TransitKeyMap
             : _exact.ContainsKey(keyId) || _templates.Any(x => TenantTemplate.Matches(keyId, x.Prefix, x.Suffix));
     }
 
+    /// <summary>Returns the names of all Transit keys that <see cref="Get"/> can find for a name from the policy.</summary>
+    /// <param name="keyId">Name from the policy, possibly with the tenant marker.</param>
+    public IEnumerable<string> GetNames(string keyId)
+    {
+        if (keyId.Split(VaultTransitOptionsValidator.TenantMarker) is [var prefix, var suffix])
+        {
+            return _exact.Where(x => TenantTemplate.Matches(x.Key, prefix, suffix)).Select(static x => x.Value.Name)
+                .Concat(_templates.Where(x => TenantTemplate.Overlaps(prefix, suffix, x.Prefix, x.Suffix)).Select(static x => x.Key.TransitKeyName));
+        }
+
+        return Contains(keyId) ? [Get(keyId).Name] : [];
+    }
+
     /// <summary>Tells whether both names are templates that can match the same logical name.</summary>
     public static bool Overlaps(string keyId, string otherKeyId) =>
         keyId.Split(VaultTransitOptionsValidator.TenantMarker) is [var prefix, var suffix]

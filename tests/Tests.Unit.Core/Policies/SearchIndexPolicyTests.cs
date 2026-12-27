@@ -100,6 +100,48 @@ public sealed class SearchIndexPolicyTests
         Assert.Equal($"search-{TenantName}", snapshot.ResolveIndex(Context("other", "v1"), 0).KeyId);
     }
 
+    /// <summary>The names of the keys differ here, and only the addresses show that the key is the same.</summary>
+    [Theory]
+    [InlineData("kms/key", "kms/key", "kms/other", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/other", "kms/key", "kms/key", "LKS5224: Policies[0].Indexes[0]", "LKS5224: Policies[0].Indexes[1]")]
+    [InlineData("kms/key-{tenant}", "kms/key-" + TenantName, "kms/other", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/other kms/key", "kms/more kms/key", "", "LKS5224: Policies[0].Indexes[0]")]
+    [InlineData("kms/key", "kms/key-" + TenantName, "kms/KEY")]
+    [InlineData("", "", "")]
+    public void Should_Refuse_Index_When_Its_Key_Has_Another_Name(string route, string index, string secondIndex, params string[] expected)
+    {
+        var addresses = new Dictionary<string, string> { [TestKeyshift.Key] = route, ["index"] = index, ["foreign"] = secondIndex };
+        RecordingProvider CreateProvider(string providerId, params string[] keys)
+        {
+            var inner = new InMemoryKeyWrappingProvider(providerId);
+            Array.ForEach(keys, x => inner.AddKey(x));
+            return new(inner) { ChangeAddresses = x => addresses[x].Split(' ', StringSplitOptions.RemoveEmptyEntries) };
+        }
+
+        var options = CreateOptions();
+        options.Policies[0].Indexes.Add(new SearchIndexOptions { Name = "v2", ProviderId = "kms-c", KeyId = "foreign" });
+
+        PolicySnapshot.TryCreate(options, [CreateProvider("kms-a", TestKeyshift.Key, "index"), CreateProvider("kms-c", "foreign")], out var errors);
+
+        Assert.Equal(expected, errors.Select(static x => x[..x.IndexOf(".KeyId", StringComparison.Ordinal)]));
+        Assert.DoesNotContain(errors, static x => x.Contains("kms/", StringComparison.Ordinal));
+    }
+
+    /// <summary>Without an index there is nothing to compare, and two names of one data key are allowed.</summary>
+    [Fact]
+    public void Should_Not_Ask_For_Addresses_When_Policy_Has_No_Indexes()
+    {
+        var options = CreateOptions();
+        options.Policies[0].Indexes.Clear();
+        options.Policies[0].Read.Add(new RouteOptions { ProviderId = "kms-a", KeyId = "index" });
+        var provider = new RecordingProvider(new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key).AddKey("index"))
+        {
+            ChangeAddresses = static _ => throw new InvalidOperationException(),
+        };
+
+        Assert.NotNull(PolicySnapshot.TryCreate(options, [provider], out _));
+    }
+
     /// <summary>An index does not write data, so a provider that must not get new records can still calculate it.</summary>
     [Fact]
     public void Should_Accept_Index_When_Provider_Is_Read_Only()

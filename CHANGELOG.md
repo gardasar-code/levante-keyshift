@@ -37,6 +37,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   values of one tenant and purpose, so a database can search by an exact value and keep it unique. The key stays in the KMS. Off until a
   policy has `Indexes`. **An index discloses which records are equal:** read [when it must not be used](docs/operations/search.md). For
   adapters: `IIndexKeyProvider`, `ProviderCapabilities.SearchIndex` and `KeyWrappingProviderContract.VerifySearchIndexAsync` (#151).
+  The application does not start if the index key is also used for data or for another index, also under another name (`LKS5224`) or through another
+  provider of the same server (#215).
 
 ### Changed
 

@@ -31,8 +31,9 @@ A route whose `KeyId` is not in `Keys` of the Transit adapter is a policy error 
 For a template it is enough that at least one tenant has a key. The KMS is not called, so the check does not prove that the
 key exists on the server or that the token has access to it.
 
-The key of a search index follows stricter rules: no route and no other index may use it (`LKS5223`), and in `KeyTemplate` mode it must
-contain `{tenant}` (`LKS5222`). The mode of the provider does not matter: an index does not wrap data keys.
+The key of a search index follows stricter rules: no route and no other index may use it (`LKS5223`), not even under
+another name or through another provider of the same server (`LKS5224`), and in `KeyTemplate` mode it must contain
+`{tenant}` (`LKS5222`). The mode of the provider does not matter: an index does not wrap data keys.
 
 ## Transit adapter
 

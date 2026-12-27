@@ -26,6 +26,26 @@ public interface IIndexKeyProvider
     /// <exception cref="KeyshiftException">The KMS refused the whole request or is unavailable.</exception>
     Task<IReadOnlyList<IndexKeyResult>> ComputeIndexBatchAsync(
         string keyId, IReadOnlyList<ReadOnlyMemory<byte>> digests, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the full addresses of the KMS keys behind a logical name. The core compares them between all providers and rejects a policy
+    /// where an index key is also used by a route or by another index under a different name.
+    /// </summary>
+    /// <remarks>
+    /// <para>The answer is local: no network calls and no waiting. It is asked for data keys too.</para>
+    /// <para>An address names the server and the key, for example <c>https://kms.example/keys/profile</c>. Equal addresses must always mean the
+    /// same key. The same key may have different addresses, for example through two host names: it is then not detected.</para>
+    /// <para>The core does not log addresses or put them into errors.</para>
+    /// </remarks>
+    /// <param name="keyId">
+    /// Logical key name from the policy, as is. It may contain the <c>{tenant}</c> marker, which stands for 32 lowercase
+    /// hexadecimal digits.
+    /// </param>
+    /// <returns>
+    /// Addresses, each with at most one <c>{tenant}</c> marker. There are several if tenants have separately described keys. Empty if the
+    /// provider does not know the key or cannot tell where it is: only the logical names are then compared.
+    /// </returns>
+    IReadOnlyList<string> GetKeyAddresses(string keyId);
 }
 
 /// <summary>Result of calculating one index.</summary>

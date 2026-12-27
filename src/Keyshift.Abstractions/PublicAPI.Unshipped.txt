@@ -1,6 +1,7 @@
 #nullable enable
 [LKS9003]Levante.Keyshift.IIndexKeyProvider
 [LKS9003]Levante.Keyshift.IIndexKeyProvider.ComputeIndexBatchAsync(string! keyId, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>! digests, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.IndexKeyResult>!>!
+[LKS9003]Levante.Keyshift.IIndexKeyProvider.GetKeyAddresses(string! keyId) -> System.Collections.Generic.IReadOnlyList<string!>!
 [LKS9003]Levante.Keyshift.IndexKeyResult
 [LKS9003]Levante.Keyshift.IndexKeyResult.Deconstruct(out System.ReadOnlyMemory<byte> Index, out Levante.Keyshift.KeyshiftException? Error) -> void
 [LKS9003]Levante.Keyshift.IndexKeyResult.Equals(Levante.Keyshift.IndexKeyResult other) -> bool

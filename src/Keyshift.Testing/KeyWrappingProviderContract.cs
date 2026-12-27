@@ -322,6 +322,10 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         Require(indexes.Distinct().Count() == 3, "different digests must have different indexes");
         Require(!indexes.Contains(Convert.ToHexString(digest)), "an index must not be the digest itself");
 
+        Require(
+            !indexer.GetKeyAddresses(indexKeyId).Intersect(indexer.GetKeyAddresses(otherIndexKeyId), StringComparer.Ordinal).Any(),
+            "different keys must have different addresses, else a valid policy is rejected");
+
         var foreign = await ComputeIndexesAsync(indexer, otherIndexKeyId, digests, cancellationToken).ConfigureAwait(false);
         Require(!foreign.Intersect(indexes).Any(), "different keys must give different indexes");
 

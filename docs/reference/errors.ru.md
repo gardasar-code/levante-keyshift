@@ -35,7 +35,7 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | 5007–5008 | `ArgumentException` | Начиная с 0.2.0. Контекст [поискового индекса](../operations/search.ru.md) |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
 | 5106 | `ArgumentException` | Начиная с 0.2.0. `EncryptStringAsync` и `ComputeStringAsync`: одиночный суррогат. `DecryptStringAsync`: данные не в UTF-8, читайте их через `DecryptAsync`. `catch (KeyshiftException)` её не ловит |
-| 5200–5217, 5219–5223 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
+| 5200–5217, 5219–5224 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
 | 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
 | 5401–5413 | `OptionsValidationException` | Адаптер Transit |

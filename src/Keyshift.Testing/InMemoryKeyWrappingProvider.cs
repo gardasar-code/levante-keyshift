@@ -153,6 +153,11 @@ public sealed class InMemoryKeyWrappingProvider(string providerId)
             [.. digests.Select(x => new IndexKeyResult(HMACSHA256.HashData(key, x.Span)))]);
     }
 
+    /// <inheritdoc/>
+    /// <remarks>Every instance has its own keys, and the provider name is unique in the application.</remarks>
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    public IReadOnlyList<string> GetKeyAddresses(string keyId) => [$"{ProviderId}/{keyId}"];
+
     private static byte[] GetAssociatedData(WrapContext context) =>
         [.. Encoding.UTF8.GetBytes(context.KeyId), 0, .. context.Binding.Span];
 
