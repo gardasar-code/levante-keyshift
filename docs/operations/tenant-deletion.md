@@ -92,6 +92,8 @@ The SDK does not cache data keys: a running application loses access without a r
   allowed.
 - **Data that has already been decrypted:** caches, search indexes, logs, reports, exports, files given to partners, the memory of the
   application, plaintext columns and their backups. Deleting the key does not affect them.
+- **[Search indexes](search.md).** They have their own key: delete `email-index-{tenant}` of this tenant in the same way, otherwise guesses
+  about its data can still be checked. The stored indexes still show which records were equal.
 - **Records under other keys**, see [above](#when-this-works).
 - **The records themselves and their metadata.** The container shows the length of the data and the `KeyId`, which contains the
   `TenantId`. Delete the rows as usual where you can.

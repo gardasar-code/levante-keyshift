@@ -100,6 +100,8 @@
       href: ../../../docs/operations/ef-core.ru.md
     - name: Переход с другой библиотеки
       href: ../../../docs/operations/from-another-library.ru.md
+    - name: Поиск по зашифрованному полю
+      href: ../../../docs/operations/search.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
     - name: Удаление данных арендатора

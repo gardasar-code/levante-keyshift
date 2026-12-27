@@ -68,6 +68,13 @@ for (var i = 0; i < batch.Count; i++)
   [The numbers](../development/performance.md#one-batch-or-many-calls).
 - Moving records to another KMS works the same way: [migration](../operations/migration.md#many-records-in-one-batch).
 
+## Search by an exact value
+
+`ISearchIndexer` (experimental, since 0.2.0) calculates 32 bytes that are the same for equal values of one tenant and purpose. The
+application stores them next to the envelope, and the database searches them and keeps them unique. The core hashes the value with its
+context, the KMS calculates an HMAC of the hash with a separate key. Nothing is cached, and Wire v1 does not change. When to use it and how
+to replace the key: [search on an encrypted field](../operations/search.md).
+
 ## Policy change
 
 A configuration change builds a complete new snapshot and swaps the reference. If the new snapshot contains an error,
@@ -91,4 +98,5 @@ If the adapter knows its keys without a network call, also implement `IKeyRouteV
 rejected before it replaces the working one (ADR-016).
 
 If the KMS accepts many keys in one request, implement `IBatchKeyWrappingProvider` and declare `ProviderCapabilities.Batch`
-(ADR-018). A wrapper around another provider must forward this interface too.
+(ADR-018). If the KMS can calculate an HMAC, `IIndexKeyProvider` and `ProviderCapabilities.SearchIndex` add
+[search indexes](../operations/search.md#tests) (ADR-029). A wrapper around another provider must forward these interfaces too.

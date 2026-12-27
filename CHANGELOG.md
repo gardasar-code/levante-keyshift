@@ -33,6 +33,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   a page of 100 rows is one KMS call. Every envelope is bound to the tenant and the primary key, plaintext stays out of the change
   tracker, the log and the database, and a query without a tenant filter gives an error and not the data of others:
   [guide](docs/operations/ef-core.md) (#148).
+- **Search on an encrypted field, experimental (`LKS9003`):** `ISearchIndexer` calculates an index of 32 bytes that is the same for equal
+  values of one tenant and purpose, so a database can search by an exact value and keep it unique. The key stays in the KMS. Off until a
+  policy has `Indexes`. **An index discloses which records are equal:** read [when it must not be used](docs/operations/search.md). For
+  adapters: `IIndexKeyProvider`, `ProviderCapabilities.SearchIndex` and `KeyWrappingProviderContract.VerifySearchIndexAsync` (#151).
 
 ### Changed
 

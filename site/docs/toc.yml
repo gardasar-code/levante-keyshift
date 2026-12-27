@@ -100,6 +100,8 @@
       href: ../../docs/operations/ef-core.md
     - name: Moving from another library
       href: ../../docs/operations/from-another-library.md
+    - name: Search on an encrypted field
+      href: ../../docs/operations/search.md
     - name: Migration
       href: ../../docs/operations/migration.md
     - name: Deleting the data of a tenant
