@@ -44,6 +44,7 @@ B6 is the supply path of the packages: source code → GitHub Actions → nuget.
 | B4. Configuration and files | Whoever deploys the application | Trusted. Only format is checked |
 | B5. Network and KMS | Anyone on the path; the KMS itself | The network is not trusted. The KMS is trusted with keys, its responses are parsed strictly |
 | B6. Supply | Dependencies, CI, package registry | Limited by pinning and release checks |
+| B7. Partner | Whoever receives an [export](../operations/exchange.md). It leaves the SDK: `age` encrypts it | Trusted with the exported data. Their key is not trusted until it is confirmed over another channel |
 
 ## Threats
 
@@ -59,6 +60,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | S3 | The application passes another tenant's context (B1) | The SDK limits tenants by policy but does not know who the user is | Accepted |
 | S4 | A record names a foreign provider or key (B3) | The pair is compared with the policy before any KMS call, the address comes only from options. `EnvelopeEncryptorTests` | Closed |
 | S5 | Someone else's package under a similar name (B6) | Provenance attestation and SBOM. The reservation of the `Levante.Keyshift` prefix is requested from nuget.org; until it is granted, the packages have no mark of a verified owner | Partial, R8 |
+| S6 | A replaced key of the partner, or a file from somebody else that passes as ours (B7) | The sample accepts only the key with the confirmed fingerprint. `age` does not name the sender: a signature or an authenticated channel is needed. `PartnerExportTests` | Partial |
 
 ### T. Tampering
 
@@ -72,6 +74,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | T6 | Two parsers read one container differently (B3) | Strict reader: no duplicates, unknown fields or non-minimal numbers. Fuzzing against `Google.Protobuf` | Closed |
 | T7 | The KMS or adapter returns a wrapped key that cannot be unwrapped (B2, B5) | Migration unwraps the new key and compares it with the commitment, the previous record stays intact. `EnvelopeMigratorTests`. On an ordinary write and on a rewrap inside the KMS only size and format are checked | Partial, R2 |
 | T8 | Changing the policy, the KMS address or the CA file (B4) | Only registered providers can be used without a restart. After a restart a changed address and CA send every new DEK to another server | Accepted, R3 |
+| T9 | An export with a part of the records passes as a complete one (B7) | The sample stops `age` before closing its input and gives the file its name only at the end; the manifest has the number of records. The partner must check the exit code and the manifest. `PartnerExportTests` | Partial |
 
 ### R. Repudiation
 
@@ -93,6 +96,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I6 | A proxy reads the traffic (B5) | The system proxy is used, including from `HTTPS_PROXY`. With HTTPS it sees only the KMS name. **With `AllowInsecureHttp` it sees the token and the DEK** | Partial, R7 |
 | I7 | Learning the reason of a refusal from the error (B1) | All authentication failures look the same. The codes for format, policy and KMS differ: do not return them to an external user | Partial |
 | I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
+| I9 | Exported data is read later or by others (B7) | None after the export: there is no expiry, revocation or link to the tenant and object. The plaintext passes through the memory of `age`, which is not cleared | Accepted |
 
 ### D. Denial of service
 

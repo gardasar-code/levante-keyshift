@@ -82,6 +82,13 @@ jobs:
         run: dotnet restore Levante.Keyshift.Tests.slnf --locked-mode
       - if: ${{ env.NEEDED == 'true' }}
         run: dotnet build Levante.Keyshift.Tests.slnf -c Release --no-restore
+      # Without it the tests of samples/Samples.PartnerExport fail on GitHub: a skipped check would look like a passed one.
+      - name: Original age for the tests
+        if: ${{ env.NEEDED == 'true' }}
+        shell: bash
+        run: |
+          tools=$(build/age.sh "$RUNNER_TEMP/age")
+          echo "KEYSHIFT_AGE=$tools" >> "$GITHUB_ENV"
       - if: ${{ env.NEEDED == 'true' }}
         run: dotnet test --solution Levante.Keyshift.Tests.slnf -c Release --no-build
 

@@ -27,6 +27,17 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
   with one KMS request per step instead of one per record. From 0.2.0 they can be encrypted in a batch too.
 - A write with an unresolved route is rejected before any network call.
 
+## What it covers
+
+| | Records in your storage | The connection to the KMS | Data for a partner |
+|---|---|---|---|
+| **What to install** | `Levante.Keyshift` and `Levante.Keyshift.Vault` | Also `Levante.Keyshift.Vault.StrictTls` | No package: [a guide](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/exchange.md) and a sample with the original `age` |
+| **What you get** | Each record has its own key and opens only in its own context. The KMS and the key change without re-encrypting the data | In the mode `RequireX25519MLKEM768`: TLS 1.3 with this hybrid group, or no connection | A file for a hybrid key of the partner, ML-KEM-768 with X25519. An incomplete export does not get its final name |
+| **Where it ends** | In the memory of the application, and for whoever has access to the key in the KMS | Only Vault and OpenBao, and only as far as a proxy that ends TLS. Your database, other services and incoming connections keep their own TLS | At the partner: no expiry, no revocation. `age` does not confirm the sender |
+| **Status** | Stable since 0.1.0 | Experimental | A guide and a sample, not a part of the packages |
+
+There are no post-quantum signatures. What a quantum computer changes for each layer: [post-quantum status](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md#post-quantum-status).
+
 ## Quick start
 
 ```bash
@@ -39,7 +50,7 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
-In `appsettings.json`. Vault needs a Transit key and a file with a token first: [how to create them](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md).
+In `appsettings.json`. Vault needs a Transit key and a file with a token first: [step by step with a local Vault](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/getting-started.md), [for production](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md).
 
 ```json
 {
@@ -102,6 +113,9 @@ It rotates a key, revokes a token, freezes Vault and moves the records to OpenBa
 
 Writing an adapter for another KMS: [a sample with tests and steps](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.md).
 
+Giving a part of the data to a partner who has no access to your KMS: [a guide](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/exchange.md) and
+[a sample](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.PartnerExport/README.md) that encrypts an export with `age` and a hybrid key.
+
 ## Platforms
 
 The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` dependencies follow the platform: 10.0.x
@@ -122,6 +136,7 @@ Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is 
 
 ## Documentation
 
+- [Getting started](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/getting-started.md): the first encrypted record with a local Vault, step by step. [Testing your application](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/testing.md)
 - [Architecture](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md) and [decisions](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/decisions/README.md)
 - Before the first write: [choosing the context](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/context.md), [encrypting existing data](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/plaintext.md)
 - [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md), [compatibility](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/compatibility.md)

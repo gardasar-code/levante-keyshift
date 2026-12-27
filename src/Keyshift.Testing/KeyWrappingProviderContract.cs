@@ -119,14 +119,18 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
 
     /// <summary>
     /// When the capability is declared, rewrap after a rotation gives a new wrapped key with the same data key and binding, and the
-    /// second rewrap changes nothing.
+    /// second rewrap changes nothing. New wraps after a rotation use the latest key version, single and in a batch.
     /// </summary>
     /// <remarks>
     /// <see cref="VerifyAllAsync"/> cannot rotate the key by itself and does not include this check. Without it, an adapter that
-    /// loses the data key during a rotation passes the contract, and migrated records become unreadable. If a test cannot rotate the
-    /// key, for example for lack of permissions, check the rotation of this adapter by hand.
+    /// loses the data key during a rotation passes the contract, and migrated records become unreadable. So does an adapter that
+    /// writes new records with the old version, and that version can then never be retired. If <see cref="ProviderCapabilities.Rewrap"/>
+    /// is not declared or a test cannot rotate the key, for example for lack of permissions, check the rotation of this adapter by hand.
     /// </remarks>
-    /// <param name="rotate">Creates a new version of the existing key in the KMS. Old versions must stay available for reading.</param>
+    /// <param name="rotate">
+    /// Creates a new version of the existing key in the KMS. Old versions must stay available for reading. The function must return only
+    /// when the adapter can see the new version, for example after its cache has expired.
+    /// </param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <exception cref="ContractViolationException">The adapter violates the contract.</exception>
     public async Task VerifyRewrapAsync(Func<CancellationToken, Task> rotate, CancellationToken cancellationToken = default)
@@ -168,6 +172,32 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
 
         var repeated = await provider.RewrapAsync(result.WrappedKey, context, cancellationToken).ConfigureAwait(false);
         Require(!repeated.IsChanged, "latest-version wrapped key must not change, else migration is not idempotent");
+
+        // The contract does not know the format of a wrapped key, so the version is checked with a rewrap.
+        foreach (var fresh in await WrapTwiceAsync(key, context, cancellationToken).ConfigureAwait(false))
+        {
+            var latest = await provider.RewrapAsync(fresh, context, cancellationToken).ConfigureAwait(false);
+            Require(!latest.IsChanged, "a new wrap after a rotation must use the latest key version");
+        }
+    }
+
+    /// <summary>
+    /// Two wraps of the same data key with the same binding differ, single and in a batch. For adapters whose encryption needs a new
+    /// nonce each time, such as AES-GCM: a repeated nonce breaks it, and the records stay readable, so nothing else shows it.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="VerifyAllAsync"/> does not include this check: a wrap that is always the same, such as AES Key Wrap, is valid too.
+    /// The check does not prove that nonces never repeat.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <exception cref="ContractViolationException">Two wrapped keys are the same.</exception>
+    public async Task VerifyWrapIsRandomizedAsync(CancellationToken cancellationToken = default)
+    {
+        using var key = SecretKey.Generate();
+        var wrapped = await WrapTwiceAsync(key, CreateContext(1), cancellationToken).ConfigureAwait(false);
+        Require(
+            wrapped.Select(static x => Convert.ToHexString(x.Span)).Distinct().Count() == wrapped.Count,
+            "two wraps of the same key must differ");
     }
 
     /// <summary>
@@ -340,6 +370,33 @@ public sealed class KeyWrappingProviderContract(IKeyWrappingProvider provider, s
         {
             throw new ContractViolationException("a rejected item must not fail the whole batch", exception);
         }
+    }
+
+    /// <summary>
+    /// Wraps the key with two single calls and, when the capability is declared, twice in one batch. There the second item is a copy:
+    /// the core never repeats a key object in a batch, so an adapter may rely on it.
+    /// </summary>
+    private async Task<IReadOnlyList<ReadOnlyMemory<byte>>> WrapTwiceAsync(
+        SecretKey key, WrapContext context, CancellationToken cancellationToken)
+    {
+        List<ReadOnlyMemory<byte>> wrapped =
+        [
+            await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false),
+            await provider.WrapAsync(key, context, cancellationToken).ConfigureAwait(false),
+        ];
+        if (provider.Capabilities.HasFlag(ProviderCapabilities.Batch) && provider is IBatchKeyWrappingProvider batch)
+        {
+            using var copy = SecretKey.CreateEmpty();
+            copy.Import(Copy(key));
+            var results = await batch.WrapBatchAsync(
+                keyId,
+                [new WrapBatchItem(key, context.Binding), new WrapBatchItem(copy, context.Binding)],
+                cancellationToken).ConfigureAwait(false);
+            Require(results.Count == 2 && results.All(static x => x.Error is null), "every key of a batch must be wrapped");
+            wrapped.AddRange(results.Select(static x => x.WrappedKey));
+        }
+
+        return wrapped;
     }
 
     private WrapContext CreateContext(byte seed) => new(

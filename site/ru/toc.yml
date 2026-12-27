@@ -1,6 +1,6 @@
 - name: Документация
   href: docs/
-  homepage: ../../docs/architecture/overview.ru.md
+  homepage: ../../docs/getting-started.ru.md
 - name: API
   href: ../obj/api/
   homepage: ../obj/api/Levante.Keyshift.yml

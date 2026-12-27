@@ -76,8 +76,12 @@ All policy settings: [configuration](../../docs/reference/configuration.md).
    `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Options`. Do not call the KMS at
    startup: otherwise its outage stops the application from starting.
 7. Run `KeyWrappingProviderContract` from `Levante.Keyshift.Testing` in your tests, against a real KMS too. If you declare
-   `Rewrap`, also call `VerifyRewrapAsync` with a function that rotates the key.
-8. Test what the contract does not check.
+   `Rewrap`, also call `VerifyRewrapAsync` with a function that rotates the key. If your encryption needs a new nonce each time, as
+   AES-GCM does, call `VerifyWrapIsRandomizedAsync` too.
+8. Test what the contract does not check. `TestSecretKey` from the same package creates data keys, so a test calls `WrapAsync` and
+   `UnwrapAsync` directly.
+
+`VerifyWrapIsRandomizedAsync`, `TestSecretKey` and the check of the version of new wraps are available since 0.2.0.
 
 ## What the contract checks and what it does not
 
@@ -88,12 +92,13 @@ All policy settings: [configuration](../../docs/reference/configuration.md).
 | A changed wrapped key, garbage and an unknown key are rejected | Failures of the KMS: outage, denied access, invalid answer |
 | A foreign binding is rejected, if `ContextBinding` is declared | Secrets and key names in messages and logs |
 | After a failure the destination key is empty | Zeroing of your buffers |
-| Rewrap keeps the data key and the binding, a repeated one changes nothing. Only with `VerifyRewrapAsync(rotate)` | New records use the new version after a rotation |
+| Rewrap keeps the data key and the binding, a repeated one changes nothing. Only with `VerifyRewrapAsync(rotate)` | Old versions stay readable for as long as you have records |
+| New wraps use the new version after a rotation. Only with `VerifyRewrapAsync(rotate)` and if `Rewrap` is declared | How soon the adapter notices a rotation if it caches the version: `rotate` must wait for that |
 | A batch keeps the order and the bindings, a rejected item does not affect the others. If `Batch` is declared | Large batches and the limits of your KMS |
 | A token canceled before the call stops it | Cancellation in the middle of a call, deadlines, retries |
 | 16 concurrent calls do not mix up keys | Behavior under load |
 | `CanServe` accepts the existing key | `CanServe` rejects an unknown key and accepts a `{tenant}` template |
-| | Strength of the encryption: a repeated nonce passes |
+| Two wraps of one key differ. Only with `VerifyWrapIsRandomizedAsync` | Strength of the encryption: a nonce that repeats later passes |
 
 The contract skips the checks of a capability that is not declared. Compare `Capabilities` in a test of its own.
 

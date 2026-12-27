@@ -6,3 +6,4 @@
 *.png    binary
 *.pfx    binary
 *.nupkg  binary
+*.age    binary

@@ -27,6 +27,17 @@ SDK для .NET 10 и .NET 11: envelope encryption с ротацией ключ�
   один запрос к KMS на шаг вместо запроса на каждую запись. С версии 0.2.0 пакетом можно и шифровать.
 - Запись с неразрешённым маршрутом отклоняется до обращения к сети.
 
+## Что охватывает проект
+
+| | Записи в вашем хранилище | Соединение с KMS | Данные для партнёра |
+|---|---|---|---|
+| **Что установить** | `Levante.Keyshift` и `Levante.Keyshift.Vault` | Ещё `Levante.Keyshift.Vault.StrictTls` | Пакета нет: [руководство](docs/operations/exchange.ru.md) и пример с оригинальным `age` |
+| **Что вы получаете** | У каждой записи свой ключ, и открывается она только в своём контексте. KMS и ключ меняются без нового шифрования данных | В режиме `RequireX25519MLKEM768`: TLS 1.3 с этой гибридной группой или никакого соединения | Файл для гибридного ключа партнёра, ML-KEM-768 и X25519. Неполная выгрузка не получит итоговое имя |
+| **Где это кончается** | В памяти приложения и у того, кому доступен ключ в KMS | Только Vault и OpenBao и только до прокси, если TLS заканчивается на нём. У базы данных, других сервисов и входящих соединений остаётся свой TLS | У партнёра: ни срока действия, ни отзыва. Отправителя `age` не подтверждает |
+| **Статус** | Стабильно с 0.1.0 | Экспериментально | Руководство и пример, в пакеты не входит |
+
+Постквантовых подписей нет. Что меняет квантовый компьютер для каждого слоя: [постквантовая готовность](docs/operations/security.ru.md#постквантовая-готовность).
+
 ## Быстрый старт
 
 ```bash
@@ -39,7 +50,7 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
-В `appsettings.json`. Сначала для Vault нужны ключ Transit и файл с токеном: [как их создать](docs/operations/vault.ru.md).
+В `appsettings.json`. Сначала для Vault нужны ключ Transit и файл с токеном: [по шагам с локальным Vault](docs/getting-started.ru.md), [для рабочей среды](docs/operations/vault.ru.md).
 
 ```json
 {
@@ -102,6 +113,9 @@ dotnet run --project samples/Samples.PackageDemo
 
 Как написать адаптер для другой KMS: [пример с тестами и шагами](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.ru.md).
 
+Как передать часть данных партнёру без доступа к вашему KMS: [руководство](docs/operations/exchange.ru.md) и
+[пример](samples/Samples.PartnerExport/README.ru.md), который шифрует выгрузку через `age` с гибридным ключом.
+
 ## Платформы
 
 Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
@@ -122,6 +136,7 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 
 ## Документация
 
+- [Начало работы](docs/getting-started.ru.md): первая зашифрованная запись с локальным Vault, по шагам. [Тестирование приложения](docs/testing.ru.md)
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
 - До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md)
 - [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md), [совместимость](docs/reference/compatibility.ru.md)

@@ -410,6 +410,14 @@
           "Microsoft.Extensions.Options": "[10.0.16, )"
         }
       },
+      "Levante.Keyshift.Samples.PartnerExport": {
+        "type": "Project",
+        "dependencies": {
+          "Levante.Keyshift": "[1.0.0, )",
+          "Levante.Keyshift.Testing": "[1.0.0, )",
+          "Microsoft.Extensions.Hosting": "[10.0.16, )"
+        }
+      },
       "Levante.Keyshift.Testing": {
         "type": "Project",
         "dependencies": {

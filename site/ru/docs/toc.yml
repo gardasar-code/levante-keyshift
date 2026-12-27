@@ -1,3 +1,7 @@
+- name: Начало работы
+  href: ../../../docs/getting-started.ru.md
+- name: Тестирование приложения
+  href: ../../../docs/testing.ru.md
 - name: Архитектура
   expanded: true
   items:
@@ -78,6 +82,8 @@
       href: ../../../docs/operations/plaintext.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
+    - name: Передача данных партнёру
+      href: ../../../docs/operations/exchange.ru.md
     - name: Проверка доступности KMS
       href: ../../../docs/operations/health.ru.md
     - name: Два слоя с разными шифрами
