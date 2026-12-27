@@ -22,6 +22,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Tests of adapters:** `TestSecretKey` in `Levante.Keyshift.Testing` creates data keys, so your tests can call `WrapAsync` and
   `UnwrapAsync` of an adapter directly. `KeyWrappingProviderContract.VerifyWrapIsRandomizedAsync` finds an adapter whose wraps of one
   key are the same. Call it if your encryption needs a new nonce each time (#159).
+- **Key rotation:** `EnvelopeFormat.ReadUnverifiedWrappedKey` and `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` show the Transit key
+  version of a record without the KMS: [count the records left on an old version and migrate only
+  them](docs/operations/migration.md#count-the-records-by-key-version). The value is not authenticated, so a full pass still decides
+  whether `min_decryption_version` may be raised (#185).
 
 ### Changed
 
@@ -44,6 +48,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Security:** [how to forbid memory dumps](docs/operations/security.md#forbid-memory-dumps) of a process with keys: which setting closes which
   way, the cost and the limits. The Kubernetes sample sets `DOTNET_EnableDiagnostics=0` (#194).
+### Documentation
+
+- **Telemetry:** a Prometheus query that tells "nobody reads from the old route" from
+  ["there is no data"](docs/reference/telemetry.md#zero-or-no-data) (#185).
 
 ## [0.1.0] - 2026-12-26
 
