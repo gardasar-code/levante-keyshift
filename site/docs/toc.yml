@@ -110,6 +110,8 @@
       href: ../../docs/operations/kms-backup.md
     - name: Giving data to a partner
       href: ../../docs/operations/exchange.md
+    - name: Objects larger than 16 MiB
+      href: ../../docs/operations/large-objects.md
     - name: Health check of the KMS
       href: ../../docs/operations/health.md
     - name: Two layers with different ciphers

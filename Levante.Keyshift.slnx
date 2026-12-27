@@ -33,6 +33,7 @@
     <Project Path="samples/Samples.CustomAdapter/Samples.CustomAdapter.csproj" />
     <Project Path="samples/Samples.EntityFrameworkCore/Samples.EntityFrameworkCore.csproj" />
     <Project Path="samples/Kubernetes/app/Samples.KubernetesDemo.csproj" />
+    <Project Path="samples/Samples.LargeObjects/Samples.LargeObjects.csproj" />
     <Project Path="samples/Samples.PackageDemo/Samples.PackageDemo.csproj" />
     <Project Path="samples/Samples.PackageTrial/Samples.PackageTrial.csproj" />
     <Project Path="samples/Samples.PartnerExport/Samples.PartnerExport.csproj" />

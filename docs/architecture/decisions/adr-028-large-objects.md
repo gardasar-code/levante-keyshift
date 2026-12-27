@@ -31,7 +31,8 @@ So there is a gap in .NET, but no proof that our users need it closed.
 **No-go for now: no new format and no streaming API.**
 
 1. Objects above 16 MiB are cut into ordinary Wire v1 records with a manifest, [as below](#what-to-do-today). This needs no change of the
-   SDK. If the owner agrees, a guide with a tested sample is a separate issue.
+   SDK. The [guide](../../operations/large-objects.md) with a tested sample was added in
+   [#209](https://github.com/gardasar-code/levante-keyshift/issues/209).
 2. A file with no tenant or object to bind to, such as a database dump, is better encrypted with `age`.
 3. The design of a format is [chosen and recorded here](#the-design-if-the-answer-becomes-go), so that the work does not start from
    zero. It is not a promise.
@@ -49,7 +50,7 @@ One object is N parts and one manifest. All of them are ordinary records:
 
 | Record | `Purpose` | `ResourceId` | Content |
 |---|---|---|---|
-| Manifest | `document-manifest` | `{object}` | A random `version` (GUID), the number of parts, the total length |
+| Manifest | `document-manifest` | `{object}` | A random `version` (GUID), the total length, the size of a part: the number of parts follows from them |
 | Part `i` | `document-part` | `{object}/{version}/{i}` | The next bytes, for example 1 MiB |
 
 - The writer creates a new `version` for every write, stores the parts, and the manifest last. The reader takes the number of parts only from the

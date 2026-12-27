@@ -120,6 +120,9 @@ dotnet run --project samples/Samples.PackageDemo
 Как передать часть данных партнёру без доступа к вашему KMS: [руководство](docs/operations/exchange.ru.md) и
 [пример](samples/Samples.PartnerExport/README.ru.md), который шифрует выгрузку через `age` с гибридным ключом.
 
+Как хранить файлы больше 16 MiB: [руководство](docs/operations/large-objects.ru.md) и
+[пример](samples/Samples.LargeObjects/README.ru.md), который режет их на обычные записи с манифестом.
+
 ## Платформы
 
 Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
