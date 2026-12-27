@@ -2,7 +2,7 @@
 
 # ADR-025. Second KMS adapter: AWS KMS
 
-Status: proposed, [#150](https://github.com/gardasar-code/levante-keyshift/issues/150).
+Status: accepted, [#150](https://github.com/gardasar-code/levante-keyshift/issues/150).
 
 ## Context
 
@@ -242,6 +242,8 @@ and `System.IO.Hashing`. New versions of the AWS SDK are frequent, so the packag
 - **Several clouds at once.** Three SDKs and three accounts for one maintainer.
 
 ## Questions for the owner
+
+On 27 December 2026 the owner accepted all recommendations below. The implementation starts when the account is ready.
 
 1. **Will there be an AWS account for tests, for a few dollars per month?** Recommended: yes. Without it, no-go.
 2. **May `Batch` mean parallel requests inside the adapter?** Recommended: yes, and refine ADR-018. Otherwise reading 100 records took 14
