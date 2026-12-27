@@ -25,6 +25,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
 
+### Documentation
+
+- **KMS backup and restore:** a new [guide](docs/operations/kms-backup.md) with steps checked on Vault and OpenBao: what to keep, when to
+  take a snapshot, how to restore on a new server and which records a stale snapshot loses (#197).
+
 ## [0.1.0] - 2026-12-26
 
 The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.
