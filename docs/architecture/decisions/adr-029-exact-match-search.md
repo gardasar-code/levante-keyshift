@@ -83,8 +83,9 @@ for searching, with a test on a fixed value. Changing the rule means building th
 HMAC cannot be recalculated without the value, so every record is decrypted. One column is not enough: records with the old and the new
 index of one value do not conflict. The prototype inserted such a duplicate at once.
 
-1. Create the new index key and add the second column with its own unique index. Deploy a version that writes both and searches by the old one. If some tenants
-   have no new key yet, their writes fail: create keys for all tenants first.
+1. Create the new index key and add the second column without a unique index: it is created after step 3, when no stale values are left.
+   Deploy a version that writes both and searches by the old one. If some tenants have no new key yet, their writes fail: create keys for
+   all tenants first.
 2. When no old instance is left, fill the second column where it is `NULL`: decrypt, calculate, save. An old instance would change the first
    column and leave the second one stale.
 3. Go through the whole table: decrypt every record, calculate the new index and compare it with the second column. Where it is `NULL` or
