@@ -39,7 +39,7 @@ builder.Services.AddKeyshift(builder.Configuration.GetSection("Keyshift"));
 builder.Services.AddKeyshiftVaultTransit("vault-a", builder.Configuration.GetSection("Vault"));
 ```
 
-В `appsettings.json`. Сначала для Vault нужны ключ Transit и файл с токеном: [как их создать](docs/operations/vault.ru.md).
+В `appsettings.json`. Сначала для Vault нужны ключ Transit и файл с токеном: [по шагам с локальным Vault](docs/getting-started.ru.md), [для рабочей среды](docs/operations/vault.ru.md).
 
 ```json
 {
