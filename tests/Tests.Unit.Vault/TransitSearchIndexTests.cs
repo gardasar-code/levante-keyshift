@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Levante.Keyshift.Tests.Shared.Vault;
+using Levante.Keyshift.Vault;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Levante.Keyshift.Tests.Unit.Vault;
 
@@ -136,6 +138,86 @@ public sealed class TransitSearchIndexTests
 
         Assert.Equal(128, results.Select(static x => Convert.ToHexString(x.Index.Span)).Distinct().Count());
         await Assert.ThrowsAsync<KeyProviderException>(() => indexer.ComputeIndexBatchAsync("missing", digests, Ct));
+    }
+
+    [Theory]
+    [InlineData("profile-key", "profile_key.v1")]
+    [InlineData("unknown", "")]
+    [InlineData("p-00112233445566778899aabbccddeeff", "p_00112233445566778899aabbccddeeff")]
+    [InlineData("p-{tenant}", "p_{tenant} one")]
+    [InlineData("q-{tenant}", "")]
+    [InlineData("p-ffeeddccbbaa99887766554433221100", "one")]
+    public async Task Should_Return_Addresses_Without_Request_When_Asked_About_Key(string keyId, string names)
+    {
+        await using var fixture = await TransitFixture.StartAsync(Ct, static x =>
+        {
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "p-{tenant}", TransitKeyName = "p_{tenant}" });
+            x.Keys.Add(new VaultTransitKeyOptions { KeyId = "p-ffeeddccbbaa99887766554433221100", TransitKeyName = "one" });
+        });
+
+        var addresses = ((IIndexKeyProvider)fixture.Provider).GetKeyAddresses(keyId);
+
+        Assert.Equal(
+            names.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(),
+            addresses.Select(x => x.Replace($"{fixture.Server.Address.GetLeftPart(UriPartial.Authority)}/transit/keys/", "", StringComparison.Ordinal)).Order());
+        Assert.Empty(fixture.Server.Requests);
+    }
+
+    /// <summary>The index key is <c>common_key</c> in the provider <c>vault-a</c>, the data key is in <c>vault-b</c>.</summary>
+    [Theory]
+    [InlineData("https://kms.example", null, "transit", "common_key", true)]
+    [InlineData("https://KMS.example:443/", null, "transit", "common_key", true)]
+    [InlineData("https://kms.example", null, "transit", "other", false)]
+    [InlineData("https://kms.example:8200", null, "transit", "common_key", false)]
+    [InlineData("https://other.example", null, "transit", "common_key", false)]
+    [InlineData("https://kms.example", null, "transit-b", "common_key", false)]
+    [InlineData("https://kms.example", "team", "transit", "common_key", false)]
+    public void Should_Refuse_Index_When_Another_Provider_Uses_Same_Key(
+        string address, string? serverNamespace, string mount, string keyName, bool isRefused) =>
+        AssertRefusal(isRefused, ("https://kms.example", null, "transit"), (address, serverNamespace, mount), keyName);
+
+    /// <summary>The server joins the namespace and the path, so these are ways to write one address.</summary>
+    [Theory]
+    [InlineData("team/", "transit", true)]
+    [InlineData(null, "team/transit", true)]
+    [InlineData(null, "transit", false)]
+    public void Should_Compare_Whole_Path_When_Provider_Has_Namespace(string? serverNamespace, string mount, bool isRefused) =>
+        AssertRefusal(
+            isRefused, ("https://kms.example", "team", "transit"), ("https://kms.example", serverNamespace, mount), "common_key");
+
+    private static void AssertRefusal(
+        bool isRefused,
+        (string Address, string? Namespace, string Mount) index,
+        (string Address, string? Namespace, string Mount) data,
+        string dataKeyName)
+    {
+        var services = new ServiceCollection().AddKeyshift(static x =>
+        {
+            var policy = new PolicyOptions { Purpose = "profile", Write = new RouteOptions { ProviderId = "vault-b", KeyId = "data" } };
+            policy.Tenants.Mode = TenantMode.Any;
+            policy.Indexes.Add(new SearchIndexOptions { Name = "v1", ProviderId = "vault-a", KeyId = "index" });
+            x.Policies.Add(policy);
+        });
+        Add("vault-a", index, "index", "common_key");
+        Add("vault-b", data, "data", dataKeyName);
+        using var provider = services.BuildServiceProvider();
+
+        var error = Record.Exception(() => provider.GetRequiredService<ISearchIndexer>());
+
+        Assert.Equal(isRefused, error is not null);
+        if (error is not null)
+        {
+            Assert.Contains("LKS5224: Policies[0].Indexes[0]", error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("kms.example", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("common_key", error.Message, StringComparison.Ordinal);
+        }
+
+        void Add(string providerId, (string Address, string? Namespace, string Mount) server, string keyId, string keyName) =>
+            services.AddKeyshiftVaultTransit(providerId, x =>
+            {
+                (x.Address, x.Namespace, x.Mount, x.TokenFile) = (new Uri(server.Address), server.Namespace, server.Mount, "token");
+                x.Keys.Add(new VaultTransitKeyOptions { KeyId = keyId, TransitKeyName = keyName });
+            });
     }
 
     private static Task<IReadOnlyList<IndexKeyResult>> ComputeAsync(TransitFixture fixture) =>

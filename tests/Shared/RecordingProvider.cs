@@ -36,6 +36,9 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
     /// <summary>Override of the calculated search indexes.</summary>
     public Func<IReadOnlyList<IndexKeyResult>, IReadOnlyList<IndexKeyResult>>? ChangeIndexes { get; set; }
 
+    /// <summary>Override of the addresses of the keys.</summary>
+    public Func<string, IReadOnlyList<string>>? ChangeAddresses { get; init; }
+
     /// <summary>Last binding passed to the provider.</summary>
     public byte[] LastBinding { get; private set; } = [];
 
@@ -111,6 +114,9 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
         var results = await ((IIndexKeyProvider)inner).ComputeIndexBatchAsync(keyId, digests, cancellationToken);
         return ChangeIndexes is { } change ? change(results) : results;
     }
+
+    public IReadOnlyList<string> GetKeyAddresses(string keyId) =>
+        ChangeAddresses?.Invoke(keyId) ?? ((IIndexKeyProvider)inner).GetKeyAddresses(keyId);
 
     private async Task EnterAsync(WrapContext context, CancellationToken cancellationToken)
     {

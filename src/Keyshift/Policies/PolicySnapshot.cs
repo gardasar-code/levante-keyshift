@@ -98,7 +98,7 @@ internal sealed class PolicySnapshot
             }
         }
 
-        CheckIndexKeys(usages, failures);
+        CheckIndexKeys(usages, registry, failures);
         return failures.Count == 0 ? new PolicySnapshot(policies.ToFrozenDictionary(StringComparer.Ordinal)) : null;
     }
 
@@ -240,17 +240,46 @@ internal sealed class PolicySnapshot
     /// An index key is used for one index only. Access to a shared key would mean both reading data and guessing values, and a replacement
     /// index with the same key would replace nothing.
     /// </summary>
-    private static void CheckIndexKeys(List<KeyUsage> usages, List<string> failures)
+    private static void CheckIndexKeys(
+        List<KeyUsage> usages, Dictionary<string, IKeyWrappingProvider> registry, List<string> failures)
     {
+        if (usages.TrueForAll(static x => x.IndexPath is null))
+        {
+            return;
+        }
+
+        var addresses = usages.ConvertAll(x => GetKeyAddresses(x, registry));
         for (var i = 0; i < usages.Count; i++)
         {
             var usage = usages[i];
-            if (usage.IndexPath is not null && usages.Where((_, other) => other != i).Any(usage.CanMeet))
+            if (usage.IndexPath is null)
+            {
+                continue;
+            }
+
+            if (usages.Where((_, other) => other != i).Any(usage.CanMeet))
             {
                 failures.Add($"LKS5223: {usage.IndexPath}.KeyId is also used by a route or by another index.");
             }
+            else if (addresses.Where((_, other) => other != i).Any(x => CanMeet(addresses[i], x)))
+            {
+                failures.Add(
+                    $"LKS5224: {usage.IndexPath}.KeyId is another name of a KMS key that is also used by a route or by another index.");
+            }
         }
     }
+
+    /// <summary>Asks the provider only about a well-formed name. One without search indexes does not tell where its keys are.</summary>
+    private static IReadOnlyList<string> GetKeyAddresses(KeyUsage usage, Dictionary<string, IKeyWrappingProvider> registry) =>
+        registry.TryGetValue(usage.ProviderId, out var provider)
+        && provider is IIndexKeyProvider indexProvider
+        && provider.Capabilities.HasFlag(ProviderCapabilities.SearchIndex)
+        && EnvelopeFormat.IsValidId(KeyRoute.Substitute(usage.KeyId, Guid.Empty))
+            ? indexProvider.GetKeyAddresses(usage.KeyId)
+            : [];
+
+    private static bool CanMeet(IReadOnlyList<string> addresses, IReadOnlyList<string> otherAddresses) =>
+        addresses.Any(x => otherAddresses.Any(y => TenantTemplate.CanMeet(x, y)));
 
     private static KeyRoute? CreateRoute(
         RouteOptions? route, string path, Dictionary<string, IKeyWrappingProvider> registry, List<string> failures)

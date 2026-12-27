@@ -54,6 +54,7 @@ public sealed class KeyWrappingProviderContractTests
     [InlineData("truncated", "different digests")]
     [InlineData("plain", "digest itself")]
     [InlineData("shared", "different keys")]
+    [InlineData("address", "different addresses")]
     [InlineData("positional", "depend on the batch")]
     [InlineData("short", "32 bytes")]
     [InlineData("unknown", "unknown key")]
@@ -438,6 +439,9 @@ public sealed class KeyWrappingProviderContractTests
                 cancellationToken);
             return [.. results.Select((x, i) => new IndexKeyResult(Change(x.Index.ToArray(), digests[i].ToArray(), i)))];
         }
+
+        public IReadOnlyList<string> GetKeyAddresses(string keyId) =>
+            inner.GetKeyAddresses(violation == "address" ? "index" : keyId);
 
         private byte[] Change(byte[] index, byte[] digest, int position)
         {

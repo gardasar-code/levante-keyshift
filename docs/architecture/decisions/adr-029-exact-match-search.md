@@ -238,6 +238,10 @@ The first version is described in [search on an encrypted field](../../operation
   they would refuse a value that is free while instances of the previous version still write both.
 - `SearchIndexContext.Create` takes the name of the index from the policy, and the name is not a part of the HMAC input.
 
+Later ([#215](https://github.com/gardasar-code/levante-keyshift/issues/215)) point 2 was extended from logical names to the keys themselves.
+`IIndexKeyProvider.GetKeyAddresses` returns the full address of a key, and the core compares the addresses of all providers. One server under two
+host names, and a provider that does not implement the interface, are still not detected.
+
 ## How the implementation will be proved
 
 - On PostgreSQL: search and uniqueness work, equal values of different tenants and purposes give different indexes, the rotation keeps uniqueness
