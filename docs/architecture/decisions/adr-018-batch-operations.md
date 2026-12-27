@@ -29,9 +29,10 @@ request that creates several data keys at once.
 3. One request holds one provider, key and namespace. The core groups the records of a batch by route.
 4. The result is reported per record: the data or an error. Success is only an item without `error`, in its place and with its
    `reference`. If items are missing, repeated or unexpected, every record of that request fails.
-5. Every record has its own data key and context binding; data keys are still not cached. Every new wrapping is verified at the
-   target, as in single migration. For bound keys the server-side `rewrap` is still not used (ADR-013).
-6. A batch has at most 128 records and 32 MiB of envelopes. It is not retried after a partial success: the caller repeats only the
+5. Every record has its own data key and context binding; data keys are still not cached. In migration every new wrapping is verified at
+   the target, as for a single record. Encryption does not verify it, as a single write does not
+   ([R2](../threat-model.md)): it relies on the adapter to return the keys in the order of the request, which the contract tests check. For bound keys the server-side `rewrap` is still not used (ADR-013).
+6. A batch has at most 128 records and 32 MiB of envelopes, or of data when encrypting. It is not retried after a partial success: the caller repeats only the
    failed records.
 
 ## Alternatives

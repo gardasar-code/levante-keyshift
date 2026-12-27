@@ -115,8 +115,9 @@ UPDATE profiles SET email_envelope = $3, revision = revision + 1 WHERE id = $1 A
   `REPEATABLE READ` and `SERIALIZABLE` a conflict arrives as error `40001`: read the record again.
 - **The job can be stopped at any moment.** Progress is stored in the data itself: the next run takes only records without an
   envelope. Two jobs at once are safe but waste KMS calls.
-- **One request to the KMS per batch.** `batchSize` is at most 128 and the texts of a batch take at most 32 MiB. The number of KMS
-  requests and the time are in [performance](../development/performance.md#one-batch-or-many-calls).
+- **One request to the KMS per key in a batch.** `batchSize` is at most 128 and the texts of a batch take at most 32 MiB. Requests for
+  different keys go one after another. If every tenant has its own key, read records of one tenant at a time: with 128 tenants in a
+  batch there are 128 requests in turn. [The numbers](../development/performance.md#one-batch-or-many-calls).
 - **An error stops the job.** Records of the same batch before the failed one are saved. Run it again if `IsTransient` is `true`; otherwise fix the cause first, see
   [errors](../reference/errors.md).
 
@@ -253,9 +254,10 @@ Decide how long old backups live and who can read them. Until they are gone, enc
 
 ## Load on the KMS
 
-Filling costs one KMS call per record, and so does every pass of the check. Mismatched records cost one more. A million
-records at 500 calls per second take about 33 minutes for filling and the same for each check.
+Filling costs one KMS request per batch if all its records have the same key: about 8,000 requests for a million records in batches of
+128. Every pass of the check costs one call per record, and mismatched records cost one more. A million records at 500 calls per second
+take about 33 minutes for each check.
 
 `MaxConcurrency` limits concurrent calls of one provider in one process. The job inside the application shares this limit
-with user requests, so keep `MaxDegreeOfParallelism` well below it. A separate process has its own limit, and the KMS receives
+with user requests, so keep `MaxDegreeOfParallelism` of the check well below it. A separate process has its own limit, and the KMS receives
 the sum of both. Watch the KMS latency and `LKS4001`, and lower the parallelism if they grow.

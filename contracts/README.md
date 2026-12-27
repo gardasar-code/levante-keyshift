@@ -13,6 +13,7 @@ public interface IEnvelopeEncryptor
 {
     Task<byte[]> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, CancellationToken cancellationToken = default);
     Task<int> EncryptAsync(ReadOnlyMemory<byte> plaintext, EncryptionContext context, IBufferWriter<byte> destination, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EncryptItemResult>> EncryptBatchAsync(IReadOnlyList<EncryptBatchItem> items, CancellationToken cancellationToken = default);
     Task<SensitiveBuffer> DecryptAsync(ReadOnlyMemory<byte> envelope, EncryptionContext context, CancellationToken cancellationToken = default);
     Task<DecryptBatchResult> DecryptBatchAsync(IReadOnlyList<EnvelopeBatchItem> items, CancellationToken cancellationToken = default);
     int GetMaxEnvelopeSize(int plaintextLength);
