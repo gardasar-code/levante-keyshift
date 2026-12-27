@@ -8,8 +8,8 @@
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/18684?label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/18684)
 [![Лицензия: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE)
 
-SDK для .NET 10 и .NET 11: envelope encryption, при котором KMS и ключ меняются настройкой, а не переписыванием
-бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
+SDK для .NET 10 и .NET 11: envelope encryption с ротацией ключей и crypto agility. KMS и ключ меняются настройкой, а не
+переписыванием бизнес-кода. Первый адаптер — Transit в HashiCorp Vault и OpenBao.
 
 > **Независимого аудита не было.** Не защищайте этим production-данные без собственной проверки.
 

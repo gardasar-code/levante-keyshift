@@ -22,6 +22,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
   how two layers break and what a quantum computer changes. The page and the documentation share colors, are light by default and
   remember a switch to dark (#176).
 - **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
+- **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
+  packages by these words (#181).
 
 ## [0.1.0] - 2026-12-26
 
