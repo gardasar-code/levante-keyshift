@@ -26,7 +26,8 @@ ADR-020 is revisited only when both of its conditions are true. Checked on 27 De
      supports only classical keys;
    - hybrid OpenPGP became a standard in June 2026, [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html). The .NET library we found
      with it, [OneCrypto](https://github.com/recursive-ai-oss/onecrypto-csharp), also supports `age` with
-     hybrid keys and has stable versions. But it is two months old, has one author and has had no independent audit;
+     hybrid keys and has stable versions. Its OpenPGP files [passed our check](#check-of-openpgp). But it is two months old, has one
+     author and has had no independent audit;
    - [AgeSharp](https://github.com/pscheid92/AgeSharp) reads and writes `age` with hybrid keys. Only previews are published, its
      constructions have not been audited, and `age` is not an IETF standard.
 
@@ -48,12 +49,42 @@ So the decision of ADR-020 stays: no recipients with public keys in the KMS port
 
 The public API, Wire v1 and the dependencies do not change.
 
+## Check of OpenPGP
+
+Question of [#163](https://github.com/gardasar-code/levante-keyshift/issues/163): can a .NET application write an OpenPGP file by RFC 9980
+that a partner opens with a named tool? **Yes, with OneCrypto 1.2.0.** `BouncyCastle.Cryptography` 2.7.0 and 2.8.0-beta.349 cannot.
+
+Checked on 27 December 2026 with published packages on .NET 10 and 11, only on Linux arm64. The decrypted bytes were compared, not the exit
+codes. The keys were the samples A.1–A.4 of the RFC and new keys of OneCrypto and rPGP, with ML-KEM-768+X25519 (algorithm 35) and
+ML-KEM-1024+X448 (algorithm 36).
+
+| Program | Opens files of OneCrypto | OneCrypto opens its files |
+|---|---|---|
+| Sequoia `sq` 1.5.1, built with OpenSSL | yes | yes |
+| rPGP 0.23.1 (`rsop`, built with `pqc`) | yes | yes |
+| GopenPGP 3.5.2 (`gosop`) | yes | yes |
+| GnuPG 2.5.25 with `--allow-9980` | only if the primary key is Ed25519, not ML-DSA | not if it used ML-KEM: such a file breaks RFC 9580 |
+| GnuPG 2.5.25 without the option, GnuPG 2.4.9 | no | not checked |
+
+- A changed byte, a truncated file, a foreign key, and an expired, revoked or broken certificate give an error. After a changed byte or a
+  truncated file a part of the data is already written, as with `age`.
+- Sequoia, rPGP and GopenPGP confirmed a signature of OneCrypto, and OneCrypto confirmed one of rPGP. A signature of somebody else does not
+  stop decryption: the application has to check the result itself.
+- **By default OneCrypto also encrypts for a classical key**, alone or next to a hybrid one, and the classical key then opens the file. With
+  `PostQuantumMode.PostQuantumOnly` it refuses.
+- 1 GiB was encrypted and decrypted in a container with 256 MiB of memory.
+
+Not checked: Windows, macOS, Linux x64, RNP and OpenPGP.js.
+
+The decision does not change. The check answers the question about the format, but point 5 also needs an independent audit and a case where
+a separate program cannot be used.
+
 ## Alternatives
 
 | Option | Why not |
 |---|---|
 | CMS with ML-KEM from .NET 11 | Not hybrid in released versions, not on Windows and macOS. `EnvelopedCms` keeps the whole export in memory and does not detect a changed file: in our check one changed bit gave other data without an error |
-| OpenPGP with RFC 9980 | A standard, but the partner's program must support it too. The guide may name it for a partner who already uses OpenPGP, without a promise of post-quantum protection |
+| OpenPGP with RFC 9980 | A standard, and .NET can write it, see [the check](#check-of-openpgp). But the only library we found has had no audit, and released GnuPG does not open such files by default. The guide may name OpenPGP for a partner who already uses it, without a promise of post-quantum protection |
 | A package on AgeSharp now | A dependency on previews of a library with one author, for a task that a separate program solves |
 | Our own format on `Hpke` or ML-KEM | Our own cryptographic protocol, and the partner would need our software |
 | Recipients with public keys in Keyshift | Rejected in ADR-020, its conditions are not met |

@@ -12,7 +12,7 @@ public keys, so the application decrypts the records and encrypts the export for
 |---|---|
 | Keyshift and their own Vault or OpenBao, reachable from your application | Copies of the selected records, [migrated](migration.md) to their KMS by a separate job with its own policy: they stay encrypted, only the wrapping of their keys changes. Give the context of each record too, and agree on `ProviderId` and `KeyId`: the partner registers their KMS under the same names. **Do not change the policy of the application itself:** new records would be protected by the partner's KMS |
 | Nothing special | [age](https://age-encryption.org) with a hybrid key, as described below |
-| OpenPGP, and cannot use anything else | A file for their OpenPGP key. Ask which algorithms their program supports: most keys in use are not post-quantum. We have not tested this way |
+| OpenPGP, and cannot use anything else | A file for their OpenPGP key. Ask which algorithms their program supports: most keys in use are not post-quantum. There is no sample for this way. Post-quantum OpenPGP depends on the partner's program and its build: [what we checked](../architecture/decisions/adr-022-data-for-outside-recipient.md#check-of-openpgp) |
 
 The `age` key described here combines ML-KEM-768 with X25519: the file stays closed as long as one of the two holds. It matters for data
 that somebody may copy today and try to open in ten years.
