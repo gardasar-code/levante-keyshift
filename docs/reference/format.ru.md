@@ -44,7 +44,9 @@
 обязано передавать одну и ту же форму.
 
 Маршрут и `wrapped_dek` в AAD не входят, поэтому смена KMS не меняет данные. `EnvelopeFormat.ReadUnverifiedRoute` возвращает маршрут без
-обращения к KMS; он не аутентифицирован.
+обращения к KMS, а `EnvelopeFormat.ReadUnverifiedWrappedKey` — `wrapped_dek` как есть. Оба значения не аутентифицированы. Для Transit метод
+`VaultTransitCiphertext.TryReadUnverifiedKeyVersion` читает номер `N` из `vault:vN:…`
+([ADR-023](../architecture/decisions/adr-023-key-version-in-record.ru.md)).
 
 ## Привязка в KMS
 

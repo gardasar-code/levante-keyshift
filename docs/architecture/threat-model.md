@@ -72,6 +72,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | T6 | Two parsers read one container differently (B3) | Strict reader: no duplicates, unknown fields or non-minimal numbers. Fuzzing against `Google.Protobuf` | Closed |
 | T7 | The KMS or adapter returns a wrapped key that cannot be unwrapped (B2, B5) | Migration unwraps the new key and compares it with the commitment, the previous record stays intact. `EnvelopeMigratorTests`. On an ordinary write and on a rewrap inside the KMS only size and format are checked | Partial, R2 |
 | T8 | Changing the policy, the KMS address or the CA file (B4) | Only registered providers can be used without a restart. After a restart a changed address and CA send every new DEK to another server | Accepted, R3 |
+| T9 | Changing the key version in a record so that the selection before `min_decryption_version` is raised skips it (B3) | The version is marked as unverified, and the migrator does not use it: a full pass sends the record to the KMS and fails on it. `MigrationTests`. Whoever raises the version without a full pass loses the record | Accepted |
 
 ### R. Repudiation
 
@@ -85,7 +86,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 
 | ID | Threat | Protection | Status |
 |---|---|---|---|
-| I1 | Theft of storage or a backup (B3) | Data cannot be read without the KMS. The length of the data, the provider and the logical key name are visible | Closed, except for metadata |
+| I1 | Theft of storage or a backup (B3) | Data cannot be read without the KMS. The length of the data, the provider, the logical key name and, with Transit, the key version are visible | Closed, except for metadata |
 | I2 | Secrets in logs, metrics, spans and error messages | Constant messages without values, no HTTP spans. `TelemetryTests`, `LeakTests` | Closed |
 | I3 | The KMS host and port in a log | The SDK message has no address, but the inner .NET exception does, and loggers print it. A third-party adapter may put anything there | Partial, R5 |
 | I4 | Keys and data in a memory dump or swap | The DEK is in pinned memory and is zeroed. The garbage collector, HTTP and TLS may leave copies; the token is a string | Partial, R6 |

@@ -15,6 +15,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Batches:** `IEnvelopeEncryptor.EncryptBatchAsync` encrypts up to 128 records with one KMS request per key and returns an envelope or
   an error for each. With 8 callers and groups of 128 it is 11–15 times faster than single calls, for one record there is no gain. Your own
   implementations of the interface keep compiling, there the method throws `NotSupportedException` (`LKS5105`) (#149).
+- **Key rotation:** `EnvelopeFormat.ReadUnverifiedWrappedKey` and `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` show the Transit key
+  version of a record without the KMS: [count the records left on an old version and migrate only
+  them](docs/operations/migration.md#count-the-records-by-key-version). The value is not authenticated, so a full pass still decides
+  whether `min_decryption_version` may be raised (#185).
 
 ### Changed
 
@@ -24,6 +28,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
+
+### Documentation
+
+- **Telemetry:** a Prometheus query that tells "nobody reads from the old route" from
+  ["there is no data"](docs/reference/telemetry.md#zero-or-no-data) (#185).
 
 ## [0.1.0] - 2026-12-26
 
