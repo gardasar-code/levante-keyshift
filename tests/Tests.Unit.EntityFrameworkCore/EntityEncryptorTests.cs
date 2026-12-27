@@ -106,6 +106,39 @@ public sealed class EntityEncryptorTests : IDisposable
         using var result = await _sdk.Entities.DecryptAsync(_db, profiles, static x => x.EmailEnvelope, Tenant, Ct);
 
         Assert.Equal([true, false, true], result.Select(static x => x.IsSuccess));
+        Assert.Equal(KeyshiftErrorCode.InvalidEnvelope, result[1].Error!.Code);
+    }
+
+    [Theory]
+    [InlineData(17)]
+    [InlineData(33)]
+    public async Task Should_Throw_Error_Of_Core_When_Plaintext_Is_Huge(int megabytes)
+    {
+        var profiles = Add(1);
+
+        var error = await Assert.ThrowsAnyAsync<KeyshiftException>(() => _sdk.Entities.EncryptAsync<Profile>(
+            _db, [new(profiles[0], new byte[megabytes * 1024 * 1024])], static x => x.EmailEnvelope, Tenant, Ct));
+
+        Assert.Equal(KeyshiftErrorCode.PolicyViolation, error.Code);
+        Assert.Null(profiles[0].EmailEnvelope);
+        Assert.Equal(0, _sdk.Kms.TakeCalls());
+    }
+
+    [Fact]
+    public async Task Should_Not_Call_Kms_Again_When_It_Is_Unavailable()
+    {
+        var profiles = await AddEncryptedAsync(400);
+        _sdk.Kms.TakeCalls();
+        _sdk.Kms.FailingCall = 2;
+        profiles[399].EmailEnvelope = [1, 2, 3];
+
+        using var result = await _sdk.Entities.DecryptAsync(_db, profiles, static x => x.EmailEnvelope, Tenant, Ct);
+
+        Assert.Equal(2, _sdk.Kms.TakeCalls());
+        Assert.All(result.Take(128), static x => Assert.True(x.IsSuccess));
+        Assert.All(result.Skip(128).Take(271), static x => Assert.Equal(KeyshiftErrorCode.ProviderUnavailable, x.Error!.Code));
+        Assert.Equal(KeyshiftErrorCode.InvalidEnvelope, result[399].Error!.Code);
+        Assert.Equal(profiles, result.Select(static x => x.Entity));
     }
 
     [Fact]

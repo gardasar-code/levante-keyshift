@@ -181,7 +181,43 @@ public abstract class EntityTests(PostgresFixture postgres) : IDisposable
         await using var db = Open();
         (await Query(db).SingleAsync(Ct)).TenantId = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        Assert.Contains(nameof(Profile.TenantId), error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The id comes from the request and the tenant from the user. DbContext.Update does not notice the difference.</summary>
+    [Fact]
+    public async Task Should_Not_Overwrite_Row_When_Detached_Entity_Has_Id_Of_Another_Tenant()
+    {
+        var stranger = Guid.NewGuid();
+        await using var db = Open();
+        var owned = new NamedRecord { Code = $"{Guid.NewGuid():N}", TenantId = _tenant };
+        db.Add(owned);
+        await EncryptAsync(owned, _tenant, "SECRET"u8.ToArray());
+        await db.SaveChangesAsync(Ct);
+        db.ChangeTracker.Clear();
+
+        var foreign = new NamedRecord { Code = owned.Code, TenantId = stranger };
+        await EncryptAsync(foreign, stranger, "FOREIGN"u8.ToArray());
+        db.Update(foreign);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync(Ct));
+        db.ChangeTracker.Clear();
+        db.Remove(foreign);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync(Ct));
+        db.ChangeTracker.Clear();
+
+        var changed = new NamedRecord { Code = owned.Code, TenantId = _tenant };
+        await EncryptAsync(changed, _tenant, "CHANGED"u8.ToArray());
+        db.Update(changed);
+        await db.SaveChangesAsync(Ct);
+        db.ChangeTracker.Clear();
+
+        var stored = await db.NamedRecords.SingleAsync(x => x.Code == owned.Code, Ct);
+        using var secrets = await _sdk.Entities.DecryptAsync(db, [stored], static x => x.Secret, _tenant, Ct);
+        Assert.Equal("CHANGED", GetText(secrets[0].Plaintext));
+
+        Task EncryptAsync(NamedRecord record, Guid tenant, byte[] data) =>
+            _sdk.Entities.EncryptAsync<NamedRecord>(db, [new(record, data)], static x => x.Secret, tenant, Ct);
     }
 
     [Fact]

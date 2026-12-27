@@ -19,7 +19,7 @@ public interface IEntityEncryptor
     /// <summary>Encrypts the data and puts the envelopes into the entities. Save them with <c>SaveChanges</c> as usual.</summary>
     /// <typeparam name="TEntity">Entity type.</typeparam>
     /// <param name="context">Context with the model. New entities must be added to it, so that their keys are known.</param>
-    /// <param name="items">Entities with the data, any number.</param>
+    /// <param name="items">Entities with the data, any number. If an entity is repeated, its last data is used.</param>
     /// <param name="envelope">Property mapped with <c>HasEnvelope</c>.</param>
     /// <param name="tenantId">Tenant from a trusted source. All entities must belong to it.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -44,7 +44,10 @@ public interface IEntityEncryptor
     /// <param name="envelope">Property mapped with <c>HasEnvelope</c>.</param>
     /// <param name="tenantId">Tenant from a trusted source. All entities must belong to it.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Data or an error for each entity, in the same order. Must be disposed.</returns>
+    /// <returns>
+    /// Data or an error for each entity, in the same order. Must be disposed. After a transient error of a provider the remaining parts of
+    /// a long list get the same error without a call.
+    /// </returns>
     /// <exception cref="InvalidOperationException">
     /// A transaction is open, an entity belongs to another tenant or has no key. The KMS was not called.
     /// </exception>

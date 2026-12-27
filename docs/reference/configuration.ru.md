@@ -79,4 +79,5 @@
 ## Native AOT
 
 `AddKeyshift(section)` и `AddKeyshiftVaultTransit(id, section)` работают в приложении, опубликованном с Native AOT, без дополнительных
-настроек. [Что проверено](../development/acceptance.ru.md#native-aot). `Levante.Keyshift.Vault.StrictTls` не заявляет совместимость с AOT.
+настроек. [Что проверено](../development/acceptance.ru.md#native-aot). `Levante.Keyshift.Vault.StrictTls` и
+`Levante.Keyshift.EntityFrameworkCore` не заявляют совместимость с AOT.
