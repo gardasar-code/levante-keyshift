@@ -114,10 +114,14 @@ internal static class TransitServerExtensions
         using var admin = new TransitAdmin(new Uri(resource.Endpoint.Url), rootToken);
         await admin.EnableTransitAsync(cancellationToken);
         await admin.CreateKeyAsync(TransitServerResource.KeyName, cancellationToken);
-        await admin.WritePolicyAsync(
-            TransitServerResource.AppPolicy,
-            TransitAdmin.CreatePolicy(TransitServerResource.KeyName, "encrypt", "decrypt"),
-            cancellationToken);
+        var policies = new List<string> { TransitAdmin.CreatePolicy(TransitServerResource.KeyName, "encrypt", "decrypt") };
+        foreach (var key in TransitServerResource.IndexKeyNames)
+        {
+            await admin.CreateIndexKeyAsync(key, cancellationToken);
+            policies.Add(TransitAdmin.CreatePolicy(key, "hmac"));
+        }
+
+        await admin.WritePolicyAsync(TransitServerResource.AppPolicy, string.Join('\n', policies), cancellationToken);
         await TransitAdmin.WriteTokenFileAsync(
             resource.AppTokenFile,
             await admin.CreateTokenAsync(TransitServerResource.AppPolicy, cancellationToken),

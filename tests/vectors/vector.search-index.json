@@ -1,0 +1,33 @@
+{
+  "keyHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+  "samples": [
+    {
+      "tenantId": "00112233-4455-6677-8899-aabbccddeeff",
+      "purpose": "profile.email",
+      "valueHex": "75736572406578616d706c652e696e76616c6964",
+      "digestHex": "a4fc675257d18c6e56cb68c80eeb9c28672c3841efc5e8dcda896769b2f2a59d",
+      "indexHex": "ef31e8360be4b8397d60df06537efbbb6fc34180930f035679f071d06a7a11ac"
+    },
+    {
+      "tenantId": "00112233-4455-6677-8899-aabbccddeeff",
+      "purpose": "profile.\u00f1ame",
+      "valueHex": "c58175636a6120c391616e64c3ba",
+      "digestHex": "4ea22f71b9a1ba966cb6bf85f00785446a707fc97364ce00b5f29a69fae96219",
+      "indexHex": "94ef9fe1dff8369e97f0e42e9bcf1261b38f535957f80b65eb1d5dd37bab6d5a"
+    },
+    {
+      "tenantId": "ffeeddcc-bbaa-9988-7766-554433221100",
+      "purpose": "profile.email",
+      "valueHex": "75736572406578616d706c652e696e76616c6964",
+      "digestHex": "2f5f74bd01a38fe50fd89ab4a6dda17adb6d5ed3830c09ee12d255c295d15ee2",
+      "indexHex": "298b97795537bbadd92619fde0adf65913ad20733423a4e2c2a1013e4994db3e"
+    },
+    {
+      "tenantId": "00112233-4455-6677-8899-aabbccddeeff",
+      "purpose": "profile.email",
+      "valueHex": "",
+      "digestHex": "c258ba01ea6d366172d2bb849c256e1aceea9fa0e04a58a2ff3aae5fdf514329",
+      "indexHex": "ea7b00add1ede227dc67625e318d8f4423c6a87279963509b95465234a0a3e5c"
+    }
+  ]
+}

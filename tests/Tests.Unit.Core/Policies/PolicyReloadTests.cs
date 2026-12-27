@@ -360,6 +360,7 @@ public sealed class PolicyReloadTests
         AssertDescribed<TenantOptions>(policy.Members!["Tenants"]);
         AssertDescribed<RouteOptions>(policy.Members["Write"]);
         AssertDescribed<RouteOptions>(policy.Members["Read"].Item!);
+        AssertDescribed<SearchIndexOptions>(policy.Members["Indexes"].Item!);
 
         static void AssertDescribed<TOptions>(Settings.SettingsNode node) =>
             Assert.Equal(typeof(TOptions).GetProperties().Select(static x => x.Name).Order(), node.Members!.Keys.Order());

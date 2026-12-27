@@ -140,7 +140,9 @@ public sealed class VaultTransitOptionsValidatorTests
 
         var provider = services.GetRequiredService<IKeyWrappingProvider>();
 
-        Assert.Equal(("vault", ProviderCapabilities.Rewrap | ProviderCapabilities.Batch), (provider.ProviderId, provider.Capabilities));
+        Assert.Equal(
+            ("vault", ProviderCapabilities.Rewrap | ProviderCapabilities.Batch | ProviderCapabilities.SearchIndex),
+            (provider.ProviderId, provider.Capabilities));
     }
 
     [Theory]

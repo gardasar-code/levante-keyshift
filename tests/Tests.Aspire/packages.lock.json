@@ -920,6 +920,15 @@
           "Aspire.Hosting.PostgreSQL": "[17.0.2, )"
         }
       },
+      "Levante.Keyshift.Samples.SearchDemo": {
+        "type": "Project",
+        "dependencies": {
+          "Levante.Keyshift": "[1.0.0, )",
+          "Levante.Keyshift.Vault": "[1.0.0, )",
+          "Microsoft.Extensions.Hosting": "[10.0.16, )",
+          "Npgsql": "[10.0.4, )"
+        }
+      },
       "Levante.Keyshift.Samples.WebDemo": {
         "type": "Project",
         "dependencies": {

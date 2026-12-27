@@ -34,7 +34,12 @@ internal sealed class TransitServerResource(string name, ParameterResource rootT
     /// <summary>Key used by the application.</summary>
     public const string KeyName = "profile";
 
-    /// <summary>Application policy: only <c>encrypt</c> and <c>decrypt</c> on <see cref="KeyName"/>.</summary>
+    /// <summary>Keys of the search sample: the index in use and the one that replaces it.</summary>
+    public static readonly string[] IndexKeyNames = ["profile-email-index", "profile-email-index-v2"];
+
+    /// <summary>
+    /// Application policy: only <c>encrypt</c> and <c>decrypt</c> on <see cref="KeyName"/>, only <c>hmac</c> on <see cref="IndexKeyNames"/>.
+    /// </summary>
     public const string AppPolicy = "keyshift-app";
 
     /// <summary>AppRole role the Vault Agent logs in with.</summary>
