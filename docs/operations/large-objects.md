@@ -78,14 +78,26 @@ rest of the object exists.
 
 ## Deleting
 
-- **Old versions and failed writes.** A background job lists the versions in the storage and deletes those that the manifest does not name,
-  if they are older than the longest write or read, for example a day. A younger one may be in use right now. If there is no
-  manifest, the job deletes nothing: it may have been lost and may come back from a backup.
-- **The object.** Delete the manifest first, then all versions.
-- **All data of a tenant:** [by deleting its key](tenant-deletion.md), if the tenant has its own.
+**Old versions.** A background job deletes the versions that the manifest does not name. Count the waiting time **from the moment a version was
+replaced**, not from the moment it was written: a file may be a year old, but replaced a second ago, and somebody may be reading it right now.
 
-**Back up the manifests and the parts together,** and do not delete old versions sooner than the backups of the database expire. A manifest from
-yesterday needs yesterday's parts.
+- With the manifest in a database, write the replaced version and the time to a table in the same transaction, and let the job go by this table.
+- The sample has no such table. It deletes nothing until the current manifest is old enough. If an object changes more often than that, its old
+  versions pile up.
+- Wait longer than the longest write or read takes, **and not less than the backups of the database are kept**. A manifest from
+  yesterday's backup needs yesterday's parts. Back up the parts together with the manifests.
+
+**Failed writes** leave parts that no manifest names. The same job deletes them when they are old enough. If it was the very first
+write, there is no manifest at all. The job must not delete anything on this ground alone: the manifest may have been lost and may come back from a backup. Therefore
+create a row with the state "uploading" before the first part, and delete by it.
+
+**The object.** A write or a migration that runs at the same time can bring back a deleted object or its parts, so:
+
+1. Mark the object as deleted in the database. A write must save its manifest only if there is no such mark and the revision has not changed.
+2. Wait until the running writes and the migration of this object end.
+3. Delete the manifest, then all versions. If the deletion was interrupted, repeat it.
+
+**All data of a tenant:** [by deleting its key](tenant-deletion.md), if the tenant has its own.
 
 ## Rotating a key or changing the KMS
 
@@ -100,7 +112,7 @@ re-encrypt it, and calls the KMS for every part:
 | A new version of the same key | The KMS is called for each record separately: `MigrateBatchAsync` does not join these calls |
 
 Parts and manifests are migrated like any other records. A manifest is replaced only if its revision has not changed. A part may be replaced without this
-check: its version never gets other data, so both envelopes are correct. The new envelope must replace the old one at once, without a
+check: its version never gets other data, so both envelopes are correct. Do not create a part that no longer exists. The new envelope must replace the old one at once, without a
 moment when the file is incomplete.
 
 The migration is finished when it has gone over the parts of **all** versions that you may still need, not only the current ones.

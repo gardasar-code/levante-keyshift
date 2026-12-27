@@ -25,7 +25,9 @@ part and shows that the object is then refused.
 | `FileStorage.cs` | Keeps the envelopes in files. Replace it with your object storage, and keep the manifest in your database |
 
 `WriteAsync` stores the manifest after all parts, so an unfinished write is not visible. `ReadAsync` passes on only decrypted bytes, but after an
-error they are only the beginning: use the result when the method has completed. `CleanAsync` deletes old versions and the parts of failed writes.
+error they are only the beginning: use the result when the method has completed. `CleanAsync` deletes versions that have not been current
+for long enough, and the parts of failed writes. It does nothing for an object without a manifest: if the very first write failed, call `Delete`.
+If the application is killed, a file `*.tmp` may stay in the folder of the object. It is encrypted.
 
 The buffer with the plaintext is cleared after a write. Your source and destination streams have buffers of their own, which the sample does not see.
 

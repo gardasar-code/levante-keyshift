@@ -13,6 +13,9 @@ internal sealed class FileStorage(string root)
     public Task<byte[]?> ReadManifestAsync(Guid tenantId, Guid objectId, int maxSize, CancellationToken cancellationToken) =>
         ReadAsync(GetManifestPath(tenantId, objectId), maxSize, cancellationToken);
 
+    /// <summary>When the current version replaced the previous one.</summary>
+    public DateTimeOffset GetManifestTime(Guid tenantId, Guid objectId) => File.GetLastWriteTimeUtc(GetManifestPath(tenantId, objectId));
+
     public Task WritePartAsync(
         Guid tenantId, Guid objectId, Guid version, long index, ReadOnlyMemory<byte> envelope, CancellationToken cancellationToken) =>
         WriteAsync(GetPartPath(tenantId, objectId, version, index), envelope, cancellationToken);
@@ -66,7 +69,8 @@ internal sealed class FileStorage(string root)
             {
                 await file.WriteAsync(content, cancellationToken);
 
-                // The manifest must not reach the disk before the parts.
+                // The content of the parts is on the disk before the manifest is written. The names in the folder are not flushed: after a
+                // power failure a part may be missing, and the object is then refused.
                 file.Flush(flushToDisk: true);
             }
 
