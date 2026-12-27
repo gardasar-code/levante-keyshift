@@ -102,6 +102,9 @@ dotnet run --project samples/Samples.PackageDemo
 
 Как написать адаптер для другой KMS: [пример с тестами и шагами](https://github.com/gardasar-code/levante-keyshift/blob/main/samples/Samples.CustomAdapter/README.ru.md).
 
+Как передать часть данных партнёру без доступа к вашему KMS: [руководство](docs/operations/exchange.ru.md) и
+[пример](samples/Samples.PartnerExport/README.ru.md), который шифрует выгрузку через `age` с гибридным ключом.
+
 ## Платформы
 
 Пакеты собраны под `net10.0` (LTS) и `net11.0`. Зависимости `Microsoft.Extensions.*` следуют платформе: 10.0.x для
