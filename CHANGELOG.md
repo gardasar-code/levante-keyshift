@@ -27,6 +27,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **Adapter contract:** `VerifyRewrapAsync` with a rotation now also fails for an adapter that keeps wrapping new keys with the old
   version, single or in a batch, if it declares `Rewrap`. Such an adapter used to pass (#159).
+- **README and website:** a table shows what the project covers: records, the connection to the KMS and data for a partner, and where each
+  protection ends (#164).
 - **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,
   how two layers break and what a quantum computer changes. The page and the documentation share colors, are light by default and
   remember a switch to dark (#176).
