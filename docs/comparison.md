@@ -30,7 +30,8 @@ version among [its repositories][tink-repos].
 - **Your keys are in AWS KMS, Azure Key Vault or Google Cloud KMS.** The only ready adapter is Transit in Vault and OpenBao. For
   another KMS you [write an adapter](../samples/Samples.CustomAdapter/README.md) yourself.
 - **You need an independent audit.** [There has been none](operations/security.md), and production readiness is not claimed.
-- **You encrypt large files or streams.** Only whole objects up to 16 MiB are supported.
+- **You encrypt large files or streams.** Only whole objects up to 16 MiB are supported. A larger file has to be
+  [cut into parts](operations/large-objects.md) by your application, and a key rotation then rewrites all of it.
 - **You must read while the KMS is down, or cannot afford a KMS call per record.** Data keys are not cached. A batch needs fewer calls,
   but still needs the KMS.
 - **You need to search inside an encrypted field, by a range or by order.** Keyshift finds only exactly equal values, through an experimental

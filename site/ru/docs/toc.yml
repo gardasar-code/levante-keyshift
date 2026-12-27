@@ -110,6 +110,8 @@
       href: ../../../docs/operations/kms-backup.ru.md
     - name: Передача данных партнёру
       href: ../../../docs/operations/exchange.ru.md
+    - name: Объекты больше 16 MiB
+      href: ../../../docs/operations/large-objects.ru.md
     - name: Проверка доступности KMS
       href: ../../../docs/operations/health.ru.md
     - name: Два слоя с разными шифрами

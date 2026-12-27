@@ -90,7 +90,8 @@ Not checked: Windows, macOS, x64, systemd, a core dump passed to a program, encr
 ## Limits
 
 - The data key is single-use, so reuse of a "key and nonce" pair across records is ruled out.
-- V1 supports AES-256-GCM and ChaCha20-Poly1305, and only whole objects up to 16 MiB. There is no streaming mode.
+- V1 supports AES-256-GCM and ChaCha20-Poly1305, and only whole objects up to 16 MiB. There is no streaming mode:
+  [larger files are cut into parts](large-objects.md).
 - There are no post-quantum algorithms. The algorithm number and format version allow adding them without breaking old records. The
   symmetric scheme with Transit does not use public keys, but TLS to the KMS does: see [below](#post-quantum-status).
 - With `CertificateRevocationMode = NoCheck` a revoked KMS certificate is accepted until it expires.
