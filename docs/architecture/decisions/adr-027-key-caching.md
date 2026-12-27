@@ -2,7 +2,7 @@
 
 # ADR-027. Fewer KMS calls through key caching
 
-Status: proposed, [#153](https://github.com/gardasar-code/levante-keyshift/issues/153).
+Status: accepted, [#153](https://github.com/gardasar-code/levante-keyshift/issues/153).
 
 ## Context
 
