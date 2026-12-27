@@ -55,6 +55,7 @@ public static class KeyshiftServiceCollectionExtensions
             provider.GetService<ILogger<PolicySnapshotHolder>>() ?? NullLogger<PolicySnapshotHolder>.Instance));
         services.TryAddSingleton<IEnvelopeEncryptor, EnvelopeEncryptor>();
         services.TryAddSingleton<IEnvelopeMigrator, EnvelopeMigrator>();
+        services.TryAddSingleton<ISearchIndexer, SearchIndexer>();
 
         // Creating the holder validates the configuration. The host does this at startup, before accepting requests.
         services.AddOptions<StartupCheck>()

@@ -56,6 +56,12 @@ internal sealed class KeyshiftOptionsSource(IConfiguration? section, Action<Keys
                 [nameof(PolicyOptions.MaxPlaintextSize)] = SettingsNode.Integer,
                 [nameof(PolicyOptions.Write)] = route,
                 [nameof(PolicyOptions.Read)] = SettingsNode.Many(route),
+                [nameof(PolicyOptions.Indexes)] = SettingsNode.Many(SettingsNode.Section(new()
+                {
+                    [nameof(SearchIndexOptions.Name)] = SettingsNode.Text,
+                    [nameof(SearchIndexOptions.ProviderId)] = SettingsNode.Text,
+                    [nameof(SearchIndexOptions.KeyId)] = SettingsNode.Text,
+                })),
                 [nameof(PolicyOptions.Tenants)] = SettingsNode.Section(new()
                 {
                     [nameof(TenantOptions.Mode)] = SettingsNode.Choice<TenantMode>(),

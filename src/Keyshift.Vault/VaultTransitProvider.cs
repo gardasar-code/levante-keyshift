@@ -6,7 +6,7 @@ namespace Levante.Keyshift.Vault;
 
 /// <summary>Key provider on HashiCorp Vault or OpenBao Transit.</summary>
 internal sealed class VaultTransitProvider
-    : IKeyWrappingProvider, IBatchKeyWrappingProvider, IKeyRouteValidator, IDisposable
+    : IKeyWrappingProvider, IBatchKeyWrappingProvider, IIndexKeyProvider, IKeyRouteValidator, IDisposable
 {
     private readonly TransitKeyMap _keys;
     private readonly VaultTelemetry _telemetry;
@@ -33,6 +33,7 @@ internal sealed class VaultTransitProvider
 
         ProviderId = providerId;
         Capabilities = ProviderCapabilities.Batch
+            | ProviderCapabilities.SearchIndex
             | (options.EnableRewrap ? ProviderCapabilities.Rewrap : ProviderCapabilities.None)
             | (options.Keys.Any(static x => x.ContextBinding) ? ProviderCapabilities.ContextBinding : ProviderCapabilities.None);
         _keys = new TransitKeyMap(options.Keys);
@@ -167,6 +168,39 @@ internal sealed class VaultTransitProvider
             catch (KeyProviderException exception)
             {
                 results[sent[i]] = new UnwrapBatchResult(exception);
+            }
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<IndexKeyResult>> ComputeIndexBatchAsync(
+        string keyId, IReadOnlyList<ReadOnlyMemory<byte>> digests, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(digests);
+        var key = _keys.Get(keyId);
+        var results = new IndexKeyResult[digests.Count];
+        if (results.Length == 0)
+        {
+            return results;
+        }
+
+        using var request = TransitJson.CreateBatchRequest(
+            digests.Count, 0, (json, i) => json.WriteBase64String("input"u8, digests[i].Span), TransitJson.WriteIndexKeyVersion);
+        using var response = await _client.SendAsync(
+            "hmac", key.Name, request, digests.Count, cancellationToken).ConfigureAwait(false);
+        var values = TransitJson.ReadBatch(response.Span, "hmac"u8, digests.Count);
+        for (var i = 0; i < results.Length; i++)
+        {
+            try
+            {
+                results[i] = values[i] is { } value
+                    ? new IndexKeyResult(TransitJson.ReadIndexValue(response.Span[value]))
+                    : new IndexKeyResult(default, RejectedItem());
+            }
+            catch (KeyProviderException exception)
+            {
+                results[i] = new IndexKeyResult(default, exception);
             }
         }
 

@@ -68,6 +68,16 @@ internal static class ProviderCalls
     public static KeyProviderException MissingKey() =>
         new(KeyshiftErrorCode.ProviderRejected, "the provider did not return a data key.");
 
+    /// <summary>Checks that a batch has one result for each item.</summary>
+    public static void CheckCount<T>(IReadOnlyList<T> results, int count)
+    {
+        if (results.Count != count)
+        {
+            throw new KeyProviderException(
+                KeyshiftErrorCode.ProviderRejected, "the provider returned a different number of results.");
+        }
+    }
+
     /// <summary>Maps any failure of the adapter to the common hierarchy.</summary>
     public static async Task<T> GuardAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
     {

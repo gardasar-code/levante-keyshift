@@ -47,7 +47,7 @@ internal sealed class TransitClient : IDisposable
     }
 
     /// <summary>Executes a Transit operation and returns the body of a successful response.</summary>
-    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="operation">encrypt, decrypt, rewrap or hmac.</param>
     /// <param name="keyName">Key name from the options.</param>
     /// <param name="request">Request body. Owned by the caller.</param>
     /// <param name="batchSize">

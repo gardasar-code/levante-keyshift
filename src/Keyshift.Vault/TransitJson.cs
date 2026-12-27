@@ -54,7 +54,9 @@ internal static class TransitJson
     /// <param name="count">Number of items.</param>
     /// <param name="wrappedKeysSize">Total length of the wrapped keys in the items.</param>
     /// <param name="writeItem">Writes the properties of an item: a key or a wrapped key, and a binding.</param>
-    public static SensitiveBytes CreateBatchRequest(int count, int wrappedKeysSize, Action<Utf8JsonWriter, int> writeItem)
+    /// <param name="writeCommon">Writes the properties of the whole request, if there are any.</param>
+    public static SensitiveBytes CreateBatchRequest(
+        int count, int wrappedKeysSize, Action<Utf8JsonWriter, int> writeItem, Action<Utf8JsonWriter>? writeCommon = null)
     {
         // Everything in an item except the wrapped key takes less than 256 bytes.
         var writer = new FixedBufferWriter(256 + (256 * count) + (6 * wrappedKeysSize));
@@ -62,6 +64,7 @@ internal static class TransitJson
         {
             using var json = new Utf8JsonWriter(writer, WriterOptions);
             json.WriteStartObject();
+            writeCommon?.Invoke(json);
             json.WriteStartArray("batch_input"u8);
             for (var i = 0; i < count; i++)
             {
@@ -98,10 +101,38 @@ internal static class TransitJson
     }
 
     /// <summary>
+    /// Fixes the algorithm and the first key version for <c>hmac</c>. By default the server takes the latest version, so a rotation would
+    /// change every index. It ignores a version inside an item, so this is written once for the request.
+    /// </summary>
+    public static void WriteIndexKeyVersion(Utf8JsonWriter json)
+    {
+        json.WriteString("algorithm"u8, "sha2-256"u8);
+        json.WriteNumber("key_version"u8, 1);
+    }
+
+    /// <summary>Reads the index of a batch item: <c>vault:v1:</c> and exactly 32 bytes in Base64.</summary>
+    /// <exception cref="KeyProviderException">The value is invalid or made with another key version.</exception>
+    public static byte[] ReadIndexValue(ReadOnlySpan<byte> value)
+    {
+        var prefix = "vault:v1:"u8;
+        var reader = ReadValue(value);
+        var text = new byte[reader.ValueSpan.Length];
+        var encoded = text.AsSpan(0, CopyValue(reader, text));
+        var index = new byte[SHA256.HashSizeInBytes];
+        return encoded.StartsWith(prefix)
+            && encoded.Length == prefix.Length + Base64.GetMaxEncodedToUtf8Length(index.Length)
+            && Base64.DecodeFromUtf8(encoded[prefix.Length..], text, out _, out var written) == OperationStatus.Done
+            && written == index.Length
+            && text.AsSpan(0, written).TryCopyTo(index)
+                ? index
+                : throw Invalid();
+    }
+
+    /// <summary>
     /// Finds the values in <c>data.batch_results</c>. Every item must be in its place and carry its <c>reference</c>.
     /// </summary>
     /// <param name="response">Response body.</param>
-    /// <param name="name"><c>ciphertext</c> or <c>plaintext</c>.</param>
+    /// <param name="name"><c>ciphertext</c>, <c>plaintext</c> or <c>hmac</c>.</param>
     /// <param name="count">Number of items in the request.</param>
     /// <returns>
     /// Position of each value in the response, or <see langword="null"/> for an item with <c>error</c>. Such an item may also have

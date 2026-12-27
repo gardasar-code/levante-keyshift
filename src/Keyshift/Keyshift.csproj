@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\SettingsNode.cs" Link="Settings\SettingsNode.cs" />
+    <Compile Include="..\Shared\TenantTemplate.cs" Link="Policies\TenantTemplate.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The package uses internals of Keyshift.Abstractions. -->
