@@ -56,7 +56,17 @@
 
 `HMAC-SHA256(key: DEK, data: "LKS1-commit" || AAD)`. Сравнивается за постоянное время до расшифровки.
 
+## Поисковый индекс
+
+[Поисковый индекс](../operations/search.ru.md) не входит в контейнер: приложение хранит его рядом. Он так же неизменен, как Wire v1,
+и занимает 32 байта:
+
+`HMAC-SHA256(key: ключ индекса, data: SHA-256("LKS1-index" || TenantId || LP(Purpose) || LP(значение)))`
+
+TenantId и `LP` те же, что в AAD, но значение может быть пустым и не ограничено 256 байтами. KMS получает только SHA-256. Имя индекса из
+политики во входные данные не входит. Transit всегда считает версией 1 ключа и алгоритмом `sha2-256`.
+
 ## Эталон
 
-[tests/vectors/vector.json](../../tests/vectors/vector.json) и `vector.chacha20.json` рядом содержат только публичные тестовые ключи.
+[tests/vectors/vector.json](../../tests/vectors/vector.json) и `vector.chacha20.json` рядом, а также `vector.search-index.json` для поискового индекса содержат только публичные тестовые ключи.
 Воспроизведение описано в [tests/vectors/README.md](../../tests/vectors/README.ru.md).

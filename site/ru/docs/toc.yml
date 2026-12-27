@@ -56,6 +56,8 @@
           name: "ADR-021. Совместимость начиная с первой стабильной версии"
         - href: ../../../docs/architecture/decisions/adr-022-data-for-outside-recipient.ru.md
           name: "ADR-022. Данные для получателя вне KMS"
+        - href: ../../../docs/architecture/decisions/adr-029-exact-match-search.ru.md
+          name: "ADR-029. Поиск по точному совпадению в зашифрованных полях"
 - name: Справочник
   expanded: true
   items:
@@ -80,6 +82,8 @@
       href: ../../../docs/operations/context.ru.md
     - name: Шифрование существующих данных
       href: ../../../docs/operations/plaintext.ru.md
+    - name: Поиск по зашифрованному полю
+      href: ../../../docs/operations/search.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
     - name: Передача данных партнёру

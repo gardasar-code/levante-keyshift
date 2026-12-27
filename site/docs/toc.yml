@@ -56,6 +56,8 @@
           name: "ADR-021. Compatibility from the first stable version"
         - href: ../../docs/architecture/decisions/adr-022-data-for-outside-recipient.md
           name: "ADR-022. Data for a recipient outside the KMS"
+        - href: ../../docs/architecture/decisions/adr-029-exact-match-search.md
+          name: "ADR-029. Search by exact match on encrypted fields"
 - name: Reference
   expanded: true
   items:
@@ -80,6 +82,8 @@
       href: ../../docs/operations/context.md
     - name: Encrypting existing data
       href: ../../docs/operations/plaintext.md
+    - name: Search on an encrypted field
+      href: ../../docs/operations/search.md
     - name: Migration
       href: ../../docs/operations/migration.md
     - name: Giving data to a partner

@@ -113,9 +113,11 @@ start() {
   {
     docker exec "$container" "$cli" secrets enable transit
     docker exec "$container" "$cli" write -f transit/keys/profile
+    docker exec "$container" "$cli" write transit/keys/profile-email-index type=hmac key_size=32
     docker exec -i "$container" "$cli" policy write keyshift-app - << EOF
 path "transit/encrypt/profile" { capabilities = ["update"] }
 path "transit/decrypt/profile" { capabilities = ["update"] }
+path "transit/hmac/profile-email-index" { capabilities = ["update"] }
 EOF
   } >> "$work/setup.log" 2>&1
   (umask 077 && docker exec "$container" "$cli" token create -policy=keyshift-app -no-default-policy -ttl=1h -field=token \

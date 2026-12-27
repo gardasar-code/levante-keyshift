@@ -22,6 +22,8 @@ path "transit/decrypt/profile" { capabilities = ["update"] }
 
 Do not grant `create`: with it, `encrypt` silently creates a key if the name has a typo.
 
+A [search index](search.md) needs its own key of type `hmac` and `update` on `transit/hmac/<key>`.
+
 The migration job runs under a separate role with `EnableRewrap = true`. Its permissions depend on `ContextBinding`:
 
 | Binding | Migration role permissions | How the wrapping is updated |

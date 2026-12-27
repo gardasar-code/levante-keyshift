@@ -16,6 +16,7 @@ tenant.** Do not put settings of your own into this section.
 | `Policies:n:Write` | — | The single write route. It can always be read as well |
 | `Policies:n:Read` | empty | Additional read routes |
 | `Policies:n:MaxPlaintextSize` | 16 MiB | Maximum data size on write, 0–16 MiB |
+| `Policies:n:Indexes` | empty | Experimental. `Name`, `ProviderId` and `KeyId` of each [search index](../operations/search.md) |
 | `Policies:n:Tenants:Mode` | `Any` | `List` — only `Allowed`, `KeyTemplate` — a separate key per tenant |
 
 A route is a `ProviderId`, `KeyId` and `AlgorithmId`: 1 is AES-256-GCM (default), 2 is ChaCha20-Poly1305. It is compared as a whole: two
@@ -29,6 +30,9 @@ In `KeyTemplate` mode, write `KeyId` as `profile-{tenant}`. The marker is replac
 A route whose `KeyId` is not in `Keys` of the Transit adapter is a policy error (`LKS5219`), both in `Write` and in `Read`.
 For a template it is enough that at least one tenant has a key. The KMS is not called, so the check does not prove that the
 key exists on the server or that the token has access to it.
+
+The key of a search index follows stricter rules: no route and no other index may use it (`LKS5223`), and in `KeyTemplate` mode it must
+contain `{tenant}` (`LKS5222`). The mode of the provider does not matter: an index does not wrap data keys.
 
 ## Transit adapter
 

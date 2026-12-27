@@ -33,6 +33,9 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 старом KMS, считает и `keyshift.batch.records{operation="decrypt_batch", route="read"}`. В `keyshift.vault.request.duration` пакет —
 один запрос, и `status="400"` там может означать, что неудачна только часть элементов.
 
+[Поисковый индекс](../operations/search.ru.md) измеряется с `operation`, равным `index` или `index_batch`, и без `route`: маршрутов
+чтения и записи у него нет. В метриках адаптера Vault его запросы называются `hmac`.
+
 `status` — код HTTP этой попытки, а если ответа не было — `connection_error`, `timeout` (истёк срок операции) или `canceled`
 (отменил вызывающий код).
 
@@ -55,7 +58,7 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 
 Каждый успешный ответ Vault или OpenBao добавляет в спан SDK событие `keyshift.vault.response` с двумя атрибутами:
 
-- `keyshift.vault.operation`: `encrypt`, `decrypt` или `rewrap`;
+- `keyshift.vault.operation`: `encrypt`, `decrypt`, `rewrap` или `hmac`;
 - `keyshift.vault.request_id`: идентификатор запроса. В журнале KMS это `request.id`.
 
 У одной операции может быть несколько событий: миграция обращается к KMS больше одного раза. Приложение записывает

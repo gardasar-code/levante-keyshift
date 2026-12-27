@@ -25,6 +25,8 @@ SDK для .NET 10 и .NET 11: envelope encryption с ротацией ключ�
 - Данные связаны с арендатором, назначением и объектом. Чужой контекст запись не прочитает.
 - До 128 записей с одним ключом читаются или переносятся в другой KMS [одним пакетом](docs/architecture/overview.ru.md#много-записей-сразу):
   один запрос к KMS на шаг вместо запроса на каждую запись. С версии 0.2.0 пакетом можно и шифровать.
+- Экспериментально, с версии 0.2.0: [поиск по точному значению](docs/operations/search.ru.md) и уникальность зашифрованного поля через индекс,
+  ключ которого остаётся в KMS. По индексу видно, какие записи равны, поэтому он подходит не каждому полю.
 - Запись с неразрешённым маршрутом отклоняется до обращения к сети.
 
 ## Что охватывает проект
@@ -138,7 +140,7 @@ Native AOT поддерживается, кроме `Levante.Keyshift.Vault.Stri
 
 - [Начало работы](docs/getting-started.ru.md): первая зашифрованная запись с локальным Vault, по шагам. [Тестирование приложения](docs/testing.ru.md)
 - [Устройство](docs/architecture/overview.ru.md) и [решения](docs/architecture/decisions/README.ru.md)
-- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md)
+- До первой записи: [выбор контекста](docs/operations/context.ru.md), [шифрование существующих данных](docs/operations/plaintext.ru.md), [поиск по зашифрованному полю](docs/operations/search.ru.md)
 - [Настройки](docs/reference/configuration.ru.md), [ошибки](docs/reference/errors.ru.md), [телеметрия](docs/reference/telemetry.ru.md), [формат](docs/reference/format.ru.md), [совместимость](docs/reference/compatibility.ru.md)
 - [Настройка Vault](docs/operations/vault.ru.md), [Kubernetes с Vault Agent](docs/operations/kubernetes.ru.md), [проверка доступности KMS](docs/operations/health.ru.md), [миграция](docs/operations/migration.ru.md), [безопасность и ограничения](docs/operations/security.ru.md), [модель угроз](docs/architecture/threat-model.ru.md)
 - [Приёмка](docs/development/acceptance.ru.md), [производительность](docs/development/performance.ru.md), [участие](CONTRIBUTING.ru.md), [кодекс поведения](CODE_OF_CONDUCT.ru.md)

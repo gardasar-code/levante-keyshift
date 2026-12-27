@@ -22,6 +22,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Tests of adapters:** `TestSecretKey` in `Levante.Keyshift.Testing` creates data keys, so your tests can call `WrapAsync` and
   `UnwrapAsync` of an adapter directly. `KeyWrappingProviderContract.VerifyWrapIsRandomizedAsync` finds an adapter whose wraps of one
   key are the same. Call it if your encryption needs a new nonce each time (#159).
+- **Search on an encrypted field, experimental (`LKS9003`):** `ISearchIndexer` calculates an index of 32 bytes that is the same for equal
+  values of one tenant and purpose, so a database can search by an exact value and keep it unique. The key stays in the KMS. Off until a
+  policy has `Indexes`. **An index discloses which records are equal:** read [when it must not be used](docs/operations/search.md). For
+  adapters: `IIndexKeyProvider`, `ProviderCapabilities.SearchIndex` and `KeyWrappingProviderContract.VerifySearchIndexAsync` (#151).
 
 ### Changed
 

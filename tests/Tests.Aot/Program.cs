@@ -22,6 +22,8 @@ await RequireRefusalAsync("LKS5416", ("Providers:vault-a:CertificateRevocationMo
 await RequireRefusalAsync("LKS5206", ("Keyshift:Policies:0:Write:ProviderId", second));
 await RequireRefusalAsync("LKS5211", ("Keyshift:Policies:0:Tenants:Mode", "Any"));
 await RequireRefusalAsync("LKS5219", ("Keyshift:Policies:0:Read:1:KeyId", "other-key"));
+await RequireRefusalAsync("LKS5223", ("Keyshift:Policies:0:Indexes:0:KeyId", "profile-key"));
+await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Indexes:0:Key", "email-index"));
 await RequireRefusalAsync("LKS5419", ("Providers:openbao-b:AllowInsecureHttp", "true"));
 await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Tenant:Mode", "List"));
 await RequireRefusalAsync("LKS5217", ("Keyshift:Policies:0:Tenants", "List"));
@@ -79,6 +81,23 @@ var repeated = await migrator.MigrateAsync(single.Envelope, records[0].Context);
 Require(repeated.Action == MigrationAction.Unchanged, "A repeated migration changed the record.");
 Console.WriteLine($"5. {migrated.Count} records migrated to {second} and read.");
 
+var indexer = host.Services.GetRequiredService<ISearchIndexer>();
+foreach (var name in (string[])["v1", "v2"])
+{
+    var index = await indexer.ComputeStringAsync("user@example.invalid", CreateIndexContext(tenants[0], name));
+    var indexes = await indexer.ComputeBatchAsync(
+    [
+        new SearchIndexItem(Encoding.UTF8.GetBytes("user@example.invalid"), CreateIndexContext(tenants[0], name)),
+        new SearchIndexItem(Encoding.UTF8.GetBytes("user@example.invalid"), CreateIndexContext(tenants[1], name)),
+    ]);
+    Require(index.Length == 32 && indexes[0].Index is { } same && same.Span.SequenceEqual(index), "Equal values gave different indexes.");
+    Require(indexes[1].Index is { } other && !other.Span.SequenceEqual(index), "Two tenants have the same index.");
+}
+
+await RequireErrorAsync(
+    KeyshiftErrorCode.PolicyViolation, () => indexer.ComputeAsync(new byte[1], CreateIndexContext(Guid.NewGuid(), "v1")));
+Console.WriteLine($"6. Search indexes calculated by {first} and {second}.");
+
 await host.StopAsync();
 Console.WriteLine($"Native AOT works: {RuntimeInformation.FrameworkDescription}, {RuntimeInformation.RuntimeIdentifier}.");
 
@@ -106,6 +125,8 @@ void Reload((string Key, string Value) change)
 }
 
 EncryptionContext CreateContext(Guid tenant, int index) => EncryptionContext.Create(tenant, "profile.email", $"profile-{index}");
+
+SearchIndexContext CreateIndexContext(Guid tenant, string name) => SearchIndexContext.Create(tenant, "profile.email", name);
 
 async Task<EnvelopeBatchItem> WriteAsync(int index)
 {

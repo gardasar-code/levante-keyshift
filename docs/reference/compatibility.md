@@ -47,6 +47,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0:
   comes as a separate optional interface, also before 1.0.
 - `Levante.Keyshift.Testing` may get stricter checks in a minor version, so an adapter that passed may stop passing.
 - `Levante.Keyshift.Vault.StrictTls` is experimental (`LKS9001`): it may change or disappear in any version.
+- The [search index](../operations/search.md) is experimental (`LKS9003`): its API may change in any version. The
+  [bytes of the index](format.md#search-index) do not change, so stored indexes stay valid.
 - Update all `Levante.Keyshift*` packages together.
 
 Only the latest version gets fixes, see the [security policy](../../SECURITY.md).

@@ -33,6 +33,9 @@ of each record are in `keyshift.batch.records`, so if you use batches, look at b
 to the old KMS are also counted by `keyshift.batch.records{operation="decrypt_batch", route="read"}`. In
 `keyshift.vault.request.duration` a batch is one request, and `status="400"` there may mean that only some of its items failed.
 
+A [search index](../operations/search.md) is measured with `operation` `index` or `index_batch` and without `route`: it has no read or
+write routes. In the metrics of the Vault adapter its requests are `hmac`.
+
 `status` is the HTTP status code of the attempt, or `connection_error`, `timeout` (the operation deadline has passed) or
 `canceled` (canceled by the caller) if there was no response.
 
@@ -56,7 +59,7 @@ get into telemetry. The adapter's HTTP spans are disabled on purpose: the reques
 
 Each successful response of Vault or OpenBao adds a `keyshift.vault.response` event to the SDK span, with two attributes:
 
-- `keyshift.vault.operation`: `encrypt`, `decrypt` or `rewrap`;
+- `keyshift.vault.operation`: `encrypt`, `decrypt`, `rewrap` or `hmac`;
 - `keyshift.vault.request_id`: the identifier of the request. In the KMS audit log it is `request.id`.
 
 One operation can have several events: a migration calls the KMS more than once. The application records the user and the

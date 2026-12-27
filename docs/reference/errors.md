@@ -32,8 +32,10 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 |---|---|---|
 | 5001–5004 | `ArgumentException` | Context |
 | 5005–5006 | `ArgumentException` | Batch limits: 128 records, 32 MiB |
+| 5007–5008 | `ArgumentException` | Context of a [search index](../operations/search.md) |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
-| 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
+| 5106 | `ArgumentException` | A string for a search index with an unpaired surrogate |
+| 5200–5217, 5219–5223 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
 | 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
 | 5401–5413 | `OptionsValidationException` | Transit adapter |
