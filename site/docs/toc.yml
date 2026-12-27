@@ -96,6 +96,8 @@
       href: ../../docs/operations/context.md
     - name: Encrypting existing data
       href: ../../docs/operations/plaintext.md
+    - name: Entity Framework Core
+      href: ../../docs/operations/ef-core.md
     - name: Moving from another library
       href: ../../docs/operations/from-another-library.md
     - name: Migration
