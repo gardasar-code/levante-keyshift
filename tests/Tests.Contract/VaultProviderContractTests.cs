@@ -20,6 +20,7 @@ public sealed class VaultProviderContractTests
 
         var contract = new KeyWrappingProviderContract(fixture.Provider, TransitFixture.KeyId, "missing");
         await contract.VerifyAllAsync(ct);
+        await contract.VerifyWrapIsRandomizedAsync(ct);
         await contract.VerifyRewrapAsync(
             _ =>
             {

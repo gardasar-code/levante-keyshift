@@ -15,9 +15,14 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Batches:** `IEnvelopeEncryptor.EncryptBatchAsync` encrypts up to 128 records with one KMS request per key and returns an envelope or
   an error for each. With 8 callers and groups of 128 it is 11–15 times faster than single calls, for one record there is no gain. Your own
   implementations of the interface keep compiling, there the method throws `NotSupportedException` (`LKS5105`) (#149).
+- **Tests of adapters:** `TestSecretKey` in `Levante.Keyshift.Testing` creates data keys, so your tests can call `WrapAsync` and
+  `UnwrapAsync` of an adapter directly. `KeyWrappingProviderContract.VerifyWrapIsRandomizedAsync` finds an adapter whose wraps of one
+  key are the same. Call it if your encryption needs a new nonce each time (#159).
 
 ### Changed
 
+- **Adapter contract:** `VerifyRewrapAsync` with a rotation now also fails for an adapter that keeps wrapping new keys with the old
+  version, single or in a batch. Such an adapter used to pass (#159).
 - **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,
   how two layers break and what a quantum computer changes. The page and the documentation share colors, are light by default and
   remember a switch to dark (#176).
