@@ -33,5 +33,6 @@
 | [025](adr-025-second-kms.md) | Second KMS adapter: AWS KMS | Accepted |
 | [026](adr-026-ef-core.md) | Entity properties in EF Core | Proposed |
 | [026](adr-026-ef-core.md) | Entity properties in EF Core | Accepted |
+| [027](adr-027-key-caching.md) | Fewer KMS calls through key caching | Proposed |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.
