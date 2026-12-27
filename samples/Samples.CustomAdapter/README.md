@@ -81,6 +81,8 @@ All policy settings: [configuration](../../docs/reference/configuration.md).
 8. Test what the contract does not check. `TestSecretKey` from the same package creates data keys, so a test calls `WrapAsync` and
    `UnwrapAsync` directly.
 
+`VerifyWrapIsRandomizedAsync`, `TestSecretKey` and the check of the version of new wraps are available since 0.2.0.
+
 ## What the contract checks and what it does not
 
 | Checked | Not checked: write your own tests |
@@ -91,7 +93,7 @@ All policy settings: [configuration](../../docs/reference/configuration.md).
 | A foreign binding is rejected, if `ContextBinding` is declared | Secrets and key names in messages and logs |
 | After a failure the destination key is empty | Zeroing of your buffers |
 | Rewrap keeps the data key and the binding, a repeated one changes nothing. Only with `VerifyRewrapAsync(rotate)` | Old versions stay readable for as long as you have records |
-| New wraps use the new version after a rotation. Only with `VerifyRewrapAsync(rotate)` | The adapter notices a rotation if it caches the version for a while |
+| New wraps use the new version after a rotation. Only with `VerifyRewrapAsync(rotate)` and if `Rewrap` is declared | How soon the adapter notices a rotation if it caches the version: `rotate` must wait for that |
 | A batch keeps the order and the bindings, a rejected item does not affect the others. If `Batch` is declared | Large batches and the limits of your KMS |
 | A token canceled before the call stops it | Cancellation in the middle of a call, deadlines, retries |
 | 16 concurrent calls do not mix up keys | Behavior under load |
