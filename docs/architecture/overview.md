@@ -60,7 +60,7 @@ for (var i = 0; i < batch.Count; i++)
 - Records with the same KMS and key go in one request. Each of them still has its own data key and context.
 - One damaged record does not hide the others. **Check every result:** the call itself does not throw for a failed record, even when
   the KMS is unavailable.
-- `EncryptBatchAsync` writes many records the same way: every result has either `Envelope` or `Error`. Repeat only the failed ones.
+- `EncryptBatchAsync` (since 0.2.0) writes many records the same way: every result has either `Envelope` or `Error`. Repeat only the failed ones.
 - Limits: 128 records and 32 MiB in one batch, of envelopes or, when encrypting, of data. All decrypted data stays in memory until the batch is disposed.
 - A provider without batch support gets the calls one by one. This works, but gives no gain; neither does a batch of one record.
   [The numbers](../development/performance.md#one-batch-or-many-calls).
