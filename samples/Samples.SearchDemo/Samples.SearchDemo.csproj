@@ -17,6 +17,5 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
-    <InternalsVisibleTo Include="$(Company).Keyshift.Tests.Aspire" />
   </ItemGroup>
 </Project>

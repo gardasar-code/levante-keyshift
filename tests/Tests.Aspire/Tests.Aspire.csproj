@@ -7,8 +7,11 @@
     <NoWarn>$(NoWarn);LKS9001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Not a project reference: its appsettings.json would replace the one of the web demo in the output folder. -->
+    <Compile Include="..\..\samples\Samples.SearchDemo\ProfileDirectory.cs" Link="Samples\ProfileDirectory.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\samples\Samples.AppHost\Samples.AppHost.csproj" />
-    <ProjectReference Include="..\..\samples\Samples.SearchDemo\Samples.SearchDemo.csproj" />
     <ProjectReference Include="..\..\samples\Samples.WebDemo\Samples.WebDemo.csproj" />
     <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
     <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
