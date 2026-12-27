@@ -102,15 +102,23 @@ internal sealed class ProfileDirectory(
             $"SELECT id, revision, email FROM profiles WHERE tenant_id = $1 AND {GetColumn(stage.Searched)} = $2");
         command.Parameters.Add(new() { Value = tenantId });
         command.Parameters.Add(new() { Value = index });
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        while (await reader.ReadAsync(ct))
+        var rows = new List<(Guid Id, long Revision, byte[] Envelope)>();
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                rows.Add((reader.GetGuid(0), reader.GetInt64(1), reader.GetFieldValue<byte[]>(2)));
+            }
+        }
+
+        // The connection is free again: a slow KMS must not hold it.
+        foreach (var (id, revision, envelope) in rows)
         {
             // The index only selects candidates: someone who can write to the database could have moved it to another record.
-            var id = reader.GetGuid(0);
-            var found = await DecryptAsync(tenantId, id, reader.GetFieldValue<byte[]>(2), ct);
+            var found = await DecryptAsync(tenantId, id, envelope, ct);
             if (Normalize(found) == Normalize(email))
             {
-                return new Profile(id, tenantId, reader.GetInt64(1), found);
+                return new Profile(id, tenantId, revision, found);
             }
         }
 
@@ -155,7 +163,7 @@ internal sealed class ProfileDirectory(
 
     private static SearchIndexContext CreateIndexContext(Guid tenantId, string name) => SearchIndexContext.Create(tenantId, Purpose, name);
 
-    private static EncryptionContext CreateContext(Guid tenantId, Guid id) => EncryptionContext.Create(tenantId, Purpose, id.ToString("N"));
+    private static EncryptionContext CreateContext(Guid tenantId, Guid id) => EncryptionContext.Create(tenantId, Purpose, id.ToString("D"));
 
     private static async Task ExecuteAsync(NpgsqlDataSource database, string sql, CancellationToken ct)
     {
@@ -207,18 +215,29 @@ internal sealed class ProfileDirectory(
         await using var command = database.CreateCommand(
             "SELECT id, tenant_id, revision, email, email_index_v2 FROM profiles WHERE id > $1 ORDER BY id LIMIT 128");
         command.Parameters.Add(new() { Value = after });
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        var page = new List<(Profile, byte[])>();
-        while (await reader.ReadAsync(ct))
+        var rows = new List<(Guid Id, Guid TenantId, long Revision, byte[] Envelope, byte[] Index)>();
+        await using (var reader = await command.ExecuteReaderAsync(ct))
         {
-            var (id, tenantId) = (reader.GetGuid(0), reader.GetGuid(1));
-            var email = await DecryptAsync(tenantId, id, reader.GetFieldValue<byte[]>(3), ct);
-            page.Add((
-                new Profile(id, tenantId, reader.GetInt64(2), email),
-                await reader.IsDBNullAsync(4, ct) ? [] : reader.GetFieldValue<byte[]>(4)));
+            while (await reader.ReadAsync(ct))
+            {
+                rows.Add((
+                    reader.GetGuid(0),
+                    reader.GetGuid(1),
+                    reader.GetInt64(2),
+                    reader.GetFieldValue<byte[]>(3),
+                    await reader.IsDBNullAsync(4, ct) ? [] : reader.GetFieldValue<byte[]>(4)));
+            }
         }
 
-        return page;
+        using var emails = await encryptor.DecryptBatchAsync(
+            [.. rows.Select(static x => new EnvelopeBatchItem(x.Envelope, CreateContext(x.TenantId, x.Id)))], ct);
+        return
+        [
+            .. rows.Zip(emails, static (row, item) => (
+                new Profile(
+                    row.Id, row.TenantId, row.Revision, Encoding.UTF8.GetString((item.Plaintext ?? throw item.Error!).Span)),
+                row.Index)),
+        ];
     }
 }
 
