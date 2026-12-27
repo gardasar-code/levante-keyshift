@@ -33,7 +33,7 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5001–5004 | `ArgumentException` | Context |
 | 5005–5006 | `ArgumentException` | Batch limits: 128 records, 32 MiB |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
-| 5106 | `ArgumentException` | `EncryptStringAsync`: an unpaired surrogate. `DecryptStringAsync`: the data is not UTF-8, read it with `DecryptAsync` |
+| 5106 | `ArgumentException` | Since 0.2.0. `EncryptStringAsync`: an unpaired surrogate. `DecryptStringAsync`: the data is not UTF-8, read it with `DecryptAsync` |
 | 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
 | 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |

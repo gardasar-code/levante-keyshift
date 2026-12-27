@@ -115,7 +115,7 @@ the wrapped intermediate key next to each wrapped data key. We built one to chec
 | Moving to another KMS | Works: 100 records were moved in each direction between the two servers, with an intermediate key at the source, at the target and at both. But the migrator's check of the new wrapping is answered from memory, so the decorator itself has to unwrap each new intermediate key in the KMS before the first use |
 | Rotation in one KMS | Transit returns new bytes for each `rewrap`. After the rotation of 1,000 records with one intermediate key, reading them took **1,000 calls instead of 1**. To avoid this, the layout needs an identifier of the key |
 | Records written after a rotation | Until the deadline they still get the **old** version. The migration may start only after it |
-| Key version of a record | The planned reader ([#185](https://github.com/gardasar-code/levante-keyshift/issues/185)) expects `vault:vN:` at the start of `wrapped_dek` and would have to know our layout |
+| Key version of a record | The reader from [ADR-023](adr-023-key-version-in-record.md) expects `vault:vN:` at the start of `wrapped_dek` and would have to know our layout |
 
 **AES-GCM limits.** Many data keys would be wrapped with one key and random 96-bit nonces.
 [NIST SP 800-38D](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf), section 8.3, allows at most 2^32 such

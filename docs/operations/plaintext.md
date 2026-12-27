@@ -213,7 +213,7 @@ not return to an older version: it would make envelopes stale.
 
 ## 6. Delete the plaintext
 
-> **After this step there is no way back.** Before it, make sure that the KMS has a backup and that restoring it has been
+> **After this step there is no way back.** Before it, make sure that the KMS has [a backup](kms-backup.md) and that restoring it has been
 > tested. Without the key the data is lost.
 
 First let the database accept records without plaintext:

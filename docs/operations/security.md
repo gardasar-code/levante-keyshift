@@ -29,7 +29,7 @@ Data keys and decrypted buffers are zeroed when released. This reduces the risk 
 move a data buffer and leave a copy, HTTP and TLS hold their own buffers, the token is stored as a string. Protect memory dumps and
 swap with OS facilities.
 
-A string cannot be cleared: .NET has no safe way to do it. `EncryptStringAsync` and `DecryptStringAsync` clear only their own temporary
+A string cannot be cleared: .NET has no safe way to do it. `EncryptStringAsync` and `DecryptStringAsync` (since 0.2.0) clear only their own temporary
 UTF-8 copy, the string stays until garbage collection. They fit names, addresses and other data that your code already holds as strings. Keep
 keys, passwords and tokens in bytes: `EncryptAsync`, `DecryptAsync` and `SensitiveBuffer`.
 

@@ -75,7 +75,7 @@ Old records can be read without migration. To disable the old version:
 ### Count the records by key version
 
 The migrator calls the KMS even for a record that is already up to date. To see how many old records are left, and to send only them to the
-job, read the version from the record itself. This needs neither the KMS nor the context:
+job, read the version from the record itself (since 0.2.0). This needs neither the KMS nor the context:
 
 ```csharp
 var isOld = !VaultTransitCiphertext.TryReadUnverifiedKeyVersion(
@@ -90,7 +90,10 @@ var isOld = !VaultTransitCiphertext.TryReadUnverifiedKeyVersion(
   vault read -field=latest_version transit/keys/profile-key
   ```
 
-- **A version that was not read means "old".** It may be a record of another KMS or a damaged one: let the migrator decide.
+- **A version that was not read means "old".** It may be a record of another KMS: let the migrator decide. A damaged envelope, or one of a
+  newer format, makes `ReadUnverifiedWrappedKey` throw `EnvelopeFormatException`: catch it for each record and count the record as old.
+- **A version above `latest`** means that the key was rotated after you read `latest`. Read it again. If the version is still above, the record is
+  lost: the KMS was [restored from an old snapshot](kms-backup.md).
 - **Compare versions only within one route** from `EnvelopeFormat.ReadUnverifiedRoute`. With `KeyTemplate` every tenant has its own key and its own
   version numbers.
 - **The count is not a proof.** The version is not authenticated: a record with a changed number looks up to date and is skipped. Only the full pass of

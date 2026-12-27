@@ -16,7 +16,7 @@ OpenBao use `bao` instead of `vault`. Other storages and auto-unseal were not te
 | A snapshot of the raft storage | Contains the Transit keys, encrypted |
 | The unseal keys of the server that made the snapshot | **Without them the snapshot is useless.** The unseal keys of the new server do not open it |
 | A way to log in: a root token or an account that existed when the snapshot was made | Tokens of the new server stop working after the restore |
-| The server configuration, its TLS certificate and key | They are not in the snapshot |
+| The server configuration, its TLS certificate and key, external plugins if you use them | They are not in the snapshot |
 
 Keep the snapshot and the unseal keys in different places with different access: together they are all your keys. Names of keys are
 visible in a snapshot without unsealing. Do not keep the only copy in a system that itself needs this KMS to start.
@@ -28,7 +28,7 @@ With auto-unseal the snapshot depends on the external key that opens the server,
 **After every creation, rotation and change of settings of a key**, before writing data with it. Encryption does not change a Transit key,
 so such a snapshot opens the records written after it too.
 
-- Create or rotate a key, take a snapshot, and only then switch `Write` to it. After a rotation the new version is used at once, so
+- Create a key, take a snapshot, and only then switch `Write` to it. After a rotation the new version is used at once, so
   take the snapshot immediately.
 - With `auto_rotate_period` the key changes without you. Take snapshots on a schedule too: records written between a rotation and the next
   snapshot depend on the server alone.
@@ -103,7 +103,9 @@ A copy of a single key with `transit/backup` is not available: it needs `exporta
 
 In both cases the server returns 400, and the SDK reports it as `ProviderRejected`, not as `KeyUnavailable`.
 
-Before you rotate a key after such a restore, find the lost records. The next rotation gives the **same version number to another key**:
+Before you rotate a key after such a restore, or create a missing one again, find the lost records and write down their ids. Their version,
+read with `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` (since 0.2.0), is above `latest_version` of the restored key, or their key does
+not exist on the server. The next rotation gives the **same version number to another key**:
 the lost records and the new ones both have `vault:v2:`, and the lost ones start to fail with `message authentication failed`. You can no
 longer tell them apart by the number.
 

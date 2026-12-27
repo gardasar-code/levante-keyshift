@@ -69,6 +69,7 @@ The name of the key below is `profile-0a1b…`: the 32 hexadecimal digits are th
    Compare the name with the `TenantId` once more before the second command. All versions of the key are deleted.
 5. **Check the result**, see below.
 6. **Write down the names of the deleted keys outside the KMS.** After restoring the KMS from a copy, delete them again.
+   Take a new snapshot of the KMS now and let the older ones expire: they still contain the key.
 
 ## How to check
 

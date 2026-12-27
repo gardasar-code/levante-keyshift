@@ -87,7 +87,9 @@ index of one value do not conflict. The prototype inserted such a duplicate at o
    have no new key yet, their writes fail: create keys for all tenants first.
 2. When no old instance is left, fill the second column where it is `NULL`: decrypt, calculate, save. An old instance would change the first
    column and leave the second one stale.
-3. Check that nothing is `NULL` in the second column: PostgreSQL accepts many `NULL` values in a unique index.
+3. Go through the whole table: decrypt every record, calculate the new index and compare it with the second column. Where it is `NULL` or
+   differs, write it with a check of the revision. A record changed by both versions during the rollout has a stale value there, not `NULL`.
+   Repeat until nothing differs. PostgreSQL accepts many `NULL` values in a unique index, so the index itself does not show them.
 4. Search by the new column. When no instance uses the old one, stop writing it, drop it and delete the old key.
 
 Uniqueness holds all the time, because all writers fill the old column until step 4. In the prototype six writers inserted values during the
@@ -130,8 +132,8 @@ copy of the KMS returns the key, as with data keys. With one index key for all t
 | Mistakes with Transit | Handled by the SDK and its tests | Handled by the SDK | Every application finds them by itself |
 | Cost for the project | One interface of a provider and one service | The same, a cache and a key store | A page |
 
-- **The key in memory** is faster by one call but brings the questions of [#153](https://github.com/gardasar-code/levante-keyshift/issues/153). If that
-  issue allows long-lived keys, it can be considered again. The indexes would be different, so it is a new index key and not a switch.
+- **The key in memory** is faster by one call but brings the questions of [ADR-027](adr-027-key-caching.md), which rejected
+  long-lived keys. If it is revisited, this can be considered again. The indexes would be different, so it is a new index key and not a switch.
 - **Only a guide** is the fallback if this ADR is rejected. It costs little, but the application would have to use the token and TLS of the
   KMS by itself, past the SDK.
 - **Deterministic encryption** instead of an index discloses the same and changes Wire v1.
@@ -252,5 +254,5 @@ On 27 December 2026 the owner accepted all recommendations below.
 If accepted, the application gets one more column per index, one more KMS call per search and per write, and one more key to create for each tenant and
 purpose. A KMS outage stops searches by this field, as it already stops reading. Whoever gets the database learns more than today.
 
-Revisit when [#153](https://github.com/gardasar-code/levante-keyshift/issues/153) allows keys in memory, when somebody describes a field that needs
+Revisit when [ADR-027](adr-027-key-caching.md) is changed to allow keys in memory, when somebody describes a field that needs
 truncation and no uniqueness, or if nobody uses the experimental version: then remove it.
