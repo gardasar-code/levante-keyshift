@@ -82,7 +82,7 @@ UPDATE profiles SET email = $2, email_envelope = $3, revision = revision + 1 WHE
 CREATE INDEX CONCURRENTLY profiles_unfilled ON profiles (id) WHERE email_envelope IS NULL;
 ```
 
-Задача:
+Задача. `EncryptBatchAsync` есть с версии 0.2.0, в 0.1.x вызывайте `EncryptAsync` для каждой записи:
 
 ```csharp
 async Task FillAsync(int batchSize, CancellationToken ct)

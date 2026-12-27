@@ -23,6 +23,8 @@ Website and documentation: [dargan.org/levante-keyshift](https://dargan.org/leva
 - Each record carries a format version and an algorithm number. The default is AES-256-GCM. ChaCha20-Poly1305 can be used for a
   [second layer with another cipher](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/two-ciphers.md).
 - Data is bound to the tenant, the purpose and the object. A record cannot be read in someone else's context.
+- Up to 128 records with one key are read or moved to another KMS [in one batch](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md#many-records-at-once),
+  with one KMS request per step instead of one per record. From 0.2.0 they can be encrypted in a batch too.
 - A write with an unresolved route is rejected before any network call.
 
 ## Quick start

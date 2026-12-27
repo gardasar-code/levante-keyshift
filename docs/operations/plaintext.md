@@ -81,7 +81,7 @@ An index makes the search for remaining records fast. Create it outside a transa
 CREATE INDEX CONCURRENTLY profiles_unfilled ON profiles (id) WHERE email_envelope IS NULL;
 ```
 
-The job:
+The job. `EncryptBatchAsync` is available since 0.2.0; with 0.1.x call `EncryptAsync` for each record:
 
 ```csharp
 async Task FillAsync(int batchSize, CancellationToken ct)
