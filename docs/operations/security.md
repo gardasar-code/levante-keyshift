@@ -29,6 +29,58 @@ Data keys and decrypted buffers are zeroed when released. This reduces the risk 
 move a data buffer and leave a copy, HTTP and TLS hold their own buffers, the token is stored as a string. Protect memory dumps and
 swap with OS facilities.
 
+### Forbid memory dumps
+
+A dump holds everything the process had in memory: data keys, decrypted data and the KMS token. A dump is made in several ways, and
+**no single setting closes them all**:
+
+| Way | What closes it |
+|---|---|
+| `dotnet-dump`, `dotnet-trace` and other tools through the diagnostic socket, a debugger, a profiler | `DOTNET_EnableDiagnostics=0` in the environment of the process |
+| The dump that .NET itself writes on a crash | Do not set `DOTNET_DbgEnableMiniDump=1`. It is off by default. **`DOTNET_EnableDiagnostics=0` and `ulimit -c 0` do not turn it off** |
+| The core file that the Linux kernel writes on a crash | `ulimit -c 0`; in Docker `--ulimit core=0`, in systemd `LimitCORE=0` |
+| A core dump that the kernel passes to a program | The kernel [ignores the limit](https://man7.org/linux/man-pages/man5/core.5.html) if `/proc/sys/kernel/core_pattern` starts with `\|`. Configure that program: for `systemd-coredump` it is `Storage=none` and `ProcessSizeMax=0` |
+| Swap | Turn it off or encrypt it. In Docker give `--memory-swap` the same value as `--memory` |
+
+Check a running process on Linux, where `<pid>` is its number:
+
+```bash
+tr '\0' '\n' < /proc/<pid>/environ | grep -E 'EnableDiagnostics|DbgEnableMiniDump'
+grep 'core file' /proc/<pid>/limits
+cat /proc/sys/kernel/core_pattern
+```
+
+**Kubernetes.** The variable is set in the [example](kubernetes.md). A pod has no field for `ulimit`, and in the test cluster the limit was
+`unlimited`. Set it in the container runtime of the node or start the application through a shell:
+`sh -c 'ulimit -c 0; exec dotnet App.dll'`. An image without a shell leaves only the first way. `core_pattern` is common to the whole node.
+With a read-only file system there is nowhere to write the socket or a dump, but a volume mounted for writing, such as `/tmp`, brings this
+back. By default the kubelet gives pods no swap; if the node uses `LimitedSwap`, encrypt the swap.
+
+**The cost.** The debugger, the profiler, `dotnet-dump`, `dotnet-trace`, `dotnet-counters` and `dotnet-gcdump` stop working for this process, and
+so do monitoring agents that load as a profiler. The variable is read at startup: to investigate a failure you have to restart the process
+without it. Do that on a copy without real data. [Metrics and traces of the SDK](../reference/telemetry.md) keep working.
+
+**The limits.** The settings prevent accidental dumps and files left on a disk. They do not stop:
+
+- `root` on the machine or the node: it reads the memory directly.
+- Another process of the same user, if the system lets it read the memory. In our test `createdump`, which is a part of the .NET runtime, saved the
+  memory of a process with `DOTNET_EnableDiagnostics=0`. Do not run anything else under the user of the application and limit `kubectl exec`.
+- Code inside the process itself.
+- A snapshot of a virtual machine and hibernation.
+
+**What was checked** on 27 December 2026 in Linux containers, arm64, on .NET 10.0.15 and 11.0.1 with a program that holds a fake secret:
+
+- Without protection the secret was found in the output of `dotnet-dump`, in the crash dump of .NET and in the core file.
+- With `DOTNET_EnableDiagnostics=0` `dotnet-dump` and `dotnet-trace` cannot connect. With the limit 0 there is no core file.
+- With `--memory-swap` equal to `--memory` the swap limit of the container is 0.
+- In Kubernetes 1.37.0 (kind) the example works with the variable. With `/tmp` open for writing the socket appears without the variable and
+  does not appear with it.
+
+Not checked: Windows, macOS, x64, systemd, a core dump passed to a program, encrypted swap, a debugger, a profiler, `dotnet-counters` and
+`dotnet-gcdump`. What is said about them comes from the documentation. Microsoft describes the variable in
+[Diagnostic port](https://learn.microsoft.com/dotnet/core/diagnostics/diagnostic-port) and the crash dumps in
+[Collect dumps on crash](https://learn.microsoft.com/dotnet/core/diagnostics/collect-dumps-crash).
+
 ## Limits
 
 - The data key is single-use, so reuse of a "key and nonce" pair across records is ruled out.
