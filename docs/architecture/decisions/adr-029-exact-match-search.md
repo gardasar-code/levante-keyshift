@@ -2,7 +2,7 @@
 
 # ADR-029. Search by exact match on encrypted fields
 
-Status: proposed, [#151](https://github.com/gardasar-code/levante-keyshift/issues/151). No code until it is accepted.
+Status: accepted, [#151](https://github.com/gardasar-code/levante-keyshift/issues/151).
 
 ## Context
 
@@ -236,6 +236,8 @@ version" fit that, but it was not tried.
 - No value, digest or index in logs, metrics, spans and errors.
 
 ## Questions for the owner
+
+On 27 December 2026 the owner accepted all recommendations below.
 
 1. **Go or a guide only?** Recommended: go, because the mistakes above are silent. If demand matters more, publish the guide first and wait for the
    first request.
