@@ -82,6 +82,9 @@ without the package can be read with it, and the other way round.
 | The context has a transaction, or there is a `TransactionScope` | An error before the KMS call: a slow KMS would hold locks. To read, decrypt and write, use a concurrency token. A transaction on another connection is not noticed |
 | Plaintext in the envelope property or in a query parameter | An error in `SaveChanges`, `ExecuteUpdate` or the query. A value computed in the database and raw SQL are stopped only by the constraint |
 | The tenant of a saved entity is changed | An error in `SaveChanges`, but not in `ExecuteUpdate`. [How to move a record](context.md#if-the-context-has-to-change) |
+| A detached entity with your tenant and the id of another tenant is saved with `Update` or `Remove` | `DbUpdateConcurrencyException`: `HasEnvelope` makes the tenant a concurrency token, and the row stays as it was. `ExecuteUpdate`, `ExecuteDelete` and raw SQL need the tenant in their condition |
+| The key is `0`, or `Guid.Empty` | An error before the KMS call: EF Core takes this value for a key that is not set. Use the core for such a row |
+| The KMS fails while a long list is read | The remaining parts get the same error without a call, so you wait for one timeout and not for each part |
 | A projection, `Select(x => x.EmailEnvelope)` | Returns the envelope. Decrypt it with `IEnvelopeEncryptor` |
 | Filtering or sorting by the data | Impossible: equal values have different envelopes |
 | Owned and complex types, JSON columns, a context rule of your own | Not supported. Use the core |

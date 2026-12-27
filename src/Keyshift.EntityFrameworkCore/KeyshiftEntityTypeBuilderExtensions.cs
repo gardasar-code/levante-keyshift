@@ -23,7 +23,10 @@ public static class KeyshiftEntityTypeBuilderExtensions
     /// Data purpose, it selects the policy. Every envelope property of the model needs its own one. It is a part of the context:
     /// after a change old records cannot be read.
     /// </param>
-    /// <param name="tenant">Property with the tenant. It can no longer be changed in a saved entity.</param>
+    /// <param name="tenant">
+    /// Property with the tenant. It can no longer be changed in a saved entity and becomes a concurrency token: <c>SaveChanges</c>
+    /// updates and deletes a row only if its tenant is the one of the entity.
+    /// </param>
     /// <returns>Builder of the envelope property, for the column name, the maximum length and so on.</returns>
     /// <exception cref="ArgumentException">The purpose is invalid or is already used by another property.</exception>
     /// <exception cref="InvalidOperationException">
@@ -55,6 +58,10 @@ public static class KeyshiftEntityTypeBuilderExtensions
 
         var owner = builder.Property(tenant).Metadata;
         owner.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
+
+        // DbContext.Update leaves the tenant out of the statement without an error. With the tenant in its condition, a detached
+        // entity with the id of another tenant cannot overwrite the row of that tenant.
+        owner.IsConcurrencyToken = true;
         EnvelopeBinding.Set(property.Metadata, purpose, owner);
 
         // Lambdas and not a converter class: the generated code of a compiled model works with them under Native AOT as well.

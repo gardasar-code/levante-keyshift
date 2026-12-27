@@ -24,7 +24,9 @@ internal sealed class EntityEncryptor(IEnvelopeEncryptor encryptor) : IEntityEnc
         for (var i = 0; i < requests.Length; i++)
         {
             (properties[i], var binding) = GetProperty(context, items[i].Entity, envelope, tenantId);
-            requests[i] = new EncryptBatchItem(items[i].Plaintext, binding);
+            // Data over the limit of an envelope gets the error of the core. Uncut, it could exceed the limit of the whole batch.
+            var plaintext = items[i].Plaintext;
+            requests[i] = new EncryptBatchItem(plaintext[..Math.Min(plaintext.Length, EnvelopeFormat.MaxPlaintextSize + 1)], binding);
         }
 
         var envelopes = new List<byte[]>(requests.Length);
@@ -71,15 +73,46 @@ internal sealed class EntityEncryptor(IEnvelopeEncryptor encryptor) : IEntityEnc
         try
         {
             var done = 0;
+            var outages = new Dictionary<string, KeyshiftException>(StringComparer.Ordinal);
             foreach (var chunk in Split([.. requests], static x => x.Envelope.Length))
             {
-                // Not disposed here: its buffers now belong to the results.
-                foreach (var item in await encryptor.DecryptBatchAsync(chunk, cancellationToken).ConfigureAwait(false))
+                var start = done;
+                done += chunk.Count;
+                var sent = new List<int>(chunk.Count);
+                for (var i = 0; i < chunk.Count; i++)
                 {
-                    var position = positions[done++];
-                    results[position] = item.IsSuccess
-                        ? new DecryptedEntity<TEntity>(results[position].Entity, item.Plaintext)
-                        : new DecryptedEntity<TEntity>(results[position].Entity, item.Error);
+                    if (outages.Count > 0 && GetProviderId(chunk[i]) is { } id && outages.TryGetValue(id, out var outage))
+                    {
+                        SetError(start + i, outage);
+                    }
+                    else
+                    {
+                        sent.Add(i);
+                    }
+                }
+
+                if (sent.Count == 0)
+                {
+                    continue;
+                }
+
+                // Not disposed here: its buffers now belong to the results.
+                var items = await encryptor.DecryptBatchAsync([.. sent.Select(i => chunk[i])], cancellationToken).ConfigureAwait(false);
+                for (var i = 0; i < sent.Count; i++)
+                {
+                    if (items[i].IsSuccess)
+                    {
+                        var position = positions[start + sent[i]];
+                        results[position] = new DecryptedEntity<TEntity>(results[position].Entity, items[i].Plaintext);
+                        continue;
+                    }
+
+                    var error = items[i].Error!;
+                    SetError(start + sent[i], error);
+                    if (error.IsTransient && GetProviderId(chunk[sent[i]]) is { } id)
+                    {
+                        outages[id] = error;
+                    }
                 }
             }
 
@@ -93,6 +126,23 @@ internal sealed class EntityEncryptor(IEnvelopeEncryptor encryptor) : IEntityEnc
             }
 
             throw;
+        }
+
+        void SetError(int request, KeyshiftException error) => results[positions[request]] = new(results[positions[request]].Entity, error);
+    }
+
+    /// <summary>
+    /// The core stops calling an unavailable KMS only within one batch. Without this a long list would wait for its timeout in every part.
+    /// </summary>
+    private static string? GetProviderId(EnvelopeBatchItem item)
+    {
+        try
+        {
+            return EnvelopeFormat.ReadUnverifiedRoute(item.Envelope.Span).ProviderId;
+        }
+        catch (EnvelopeFormatException)
+        {
+            return null;
         }
     }
 

@@ -79,4 +79,5 @@ match the same name are an error (`LKS5420`): `p-{tenant}a` and `p-a{tenant}` bo
 ## Native AOT
 
 `AddKeyshift(section)` and `AddKeyshiftVaultTransit(id, section)` work in an application published with Native AOT, without extra
-settings. [What is checked](../development/acceptance.md#native-aot). `Levante.Keyshift.Vault.StrictTls` does not declare AOT compatibility.
+settings. [What is checked](../development/acceptance.md#native-aot). `Levante.Keyshift.Vault.StrictTls` and `Levante.Keyshift.EntityFrameworkCore`
+do not declare AOT compatibility.
