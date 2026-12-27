@@ -63,6 +63,10 @@ KMS независимы. Правила ведения журнала — в [C
 
 - **Новое руководство:** [переход с F23, Asherah или Vellum](docs/operations/from-another-library.ru.md) без остановки приложения: порядок,
   фоновая задача, которая не теряет обновления, и что нужно каждой библиотеке до конца перехода. Проверено с настоящими пакетами (#196).
+### Документация
+
+- **Сравнение:** [страница](docs/comparison.ru.md) сравнивает Keyshift с Vault Transit, Data Protection, AWS Encryption SDK, Asherah,
+  F23.EnvelopeEncryption и Vellum и говорит, когда Keyshift не подходит (#201).
 
 ## [0.1.0] - 2026-12-26
 
