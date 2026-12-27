@@ -54,7 +54,8 @@ Add the pair `email-index` and `profile-email-index` to `Keys` of the adapter. I
 `{tenant}` too: `email-index-{tenant}`. Otherwise deleting the keys of one tenant would leave a way to check guesses about its data.
 
 At startup the SDK refuses an index whose key is also used by a route or by another index (`LKS5223`). It compares logical names. Do not give two of them the
-same `TransitKeyName`: the SDK does not see that.
+same `TransitKeyName`: the SDK does not see that. Do not change `KeyId` under the same `Name` either: stored indexes would no longer be found,
+without an error. [Replace the key](#replacing-the-key) instead.
 
 ## 3. Write and search
 
@@ -85,6 +86,7 @@ SELECT id, revision, email FROM profiles WHERE tenant_id = $1 AND email_index = 
   many `NULL` in a unique index.
 - **After a search, decrypt the record and compare the value.** The index is not authenticated: whoever can change the database can put the
   index of one record on another.
+- **If the field is empty, store `NULL` and do not calculate an index.** An empty value has an index too, so all such records would be equal.
 - **Store all 32 bytes.** With a shortened index different values collide, and a unique index refuses them.
 - **Do not log the index** and do not give it to the outside: it is the same for equal values.
 

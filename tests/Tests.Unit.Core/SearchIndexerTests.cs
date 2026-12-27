@@ -6,6 +6,7 @@ using Levante.Keyshift.Testing;
 using Levante.Keyshift.Tests.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
+using NSubstitute;
 
 namespace Levante.Keyshift.Tests.Unit.Core;
 
@@ -264,6 +265,36 @@ public sealed class SearchIndexerTests
             await stand.Indexer.ComputeStringAsync("\u00e9", Context, Ct),
             await stand.Indexer.ComputeStringAsync("e\u0301", Context, Ct));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_Clear_Temporary_Copy_When_Calculation_Ends(bool isSuccess)
+    {
+        ReadOnlyMemory<byte> copy = default;
+        byte[] seen = [];
+        var indexer = Substitute.For<ISearchIndexer>();
+        indexer.ComputeAsync(default, default, Ct).ReturnsForAnyArgs(async call =>
+        {
+            copy = call.Arg<ReadOnlyMemory<byte>>();
+            seen = copy.ToArray();
+            await Task.Yield();
+            return isSuccess ? new byte[32] : throw new KeyshiftPolicyException("test");
+        });
+
+        var exception = await Record.ExceptionAsync(() => indexer.ComputeStringAsync("secret", Context, Ct));
+
+        Assert.Equal(isSuccess, exception is null);
+        Assert.Equal("secret"u8.ToArray(), seen);
+        Assert.Equal(new byte[6], copy.ToArray());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    [InlineData(33)]
+    public void Should_Refuse_Result_When_Index_Has_Wrong_Length(int length) =>
+        Assert.Throws<ArgumentOutOfRangeException>("index", () => new SearchIndexResult(new byte[length]));
 
     [Fact]
     public async Task Should_Refuse_String_Without_Its_Characters_When_It_Is_Not_Valid_Unicode()

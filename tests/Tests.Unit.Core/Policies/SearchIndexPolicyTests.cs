@@ -61,6 +61,14 @@ public sealed class SearchIndexPolicyTests
         { "LKS5223: Policies[1].Indexes[0]", static x => x.Policies.Add(CreateTemplatePolicy("data-{tenant}", $"data-{TenantName}")) },
         { "LKS5223: Policies[1].Indexes[0]", static x => x.Policies.Add(CreateTemplatePolicy("data-{tenant}", "data-{tenant}")) },
         { "LKS5223: Policies[1].Indexes[0]", static x => x.Policies.Add(CreateTemplatePolicy("data-a{tenant}", "data-{tenant}a")) },
+        {
+            "LKS5223: Policies[1].Indexes[0]",
+            static x =>
+            {
+                x.Policies[0].Write!.KeyId = $"data-{TenantName}";
+                x.Policies.Add(CreateTemplatePolicy("search-{tenant}", "data-{tenant}"));
+            }
+        },
     };
 
     [Theory]

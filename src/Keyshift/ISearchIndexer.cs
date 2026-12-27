@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 
 namespace Levante.Keyshift;
 
@@ -11,6 +12,8 @@ namespace Levante.Keyshift;
 /// a city: they can be guessed from the frequencies without any key.</para>
 /// <para>The SDK does not normalize values: <c>User@example.com</c> and <c>user@example.com</c> give different indexes, and a search by the wrong form
 /// finds nothing without an error. Use one function for writing and for searching.</para>
+/// <para>An empty value has an index too, and a <see langword="null"/> array counts as an empty value. If the field is missing, do not calculate an
+/// index: otherwise all such records are equal.</para>
 /// <para>An index is not authenticated. After a search decrypt the record and compare the value.</para>
 /// </remarks>
 [Experimental(SearchIndexDiagnostics.ExperimentalId)]
@@ -48,8 +51,12 @@ public readonly record struct SearchIndexItem(ReadOnlyMemory<byte> Value, Search
 public sealed class SearchIndexResult
 {
     /// <summary>Creates the result of a processed value.</summary>
-    /// <param name="index">Index.</param>
-    public SearchIndexResult(ReadOnlyMemory<byte> index) => Index = index;
+    /// <param name="index">Index, 32 bytes.</param>
+    public SearchIndexResult(ReadOnlyMemory<byte> index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(index.Length, HMACSHA256.HashSizeInBytes, nameof(index));
+        Index = index;
+    }
 
     /// <summary>Creates the result of a failed value.</summary>
     /// <param name="error">Why the value failed.</param>
