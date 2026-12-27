@@ -91,7 +91,8 @@ index of one value do not conflict. The prototype inserted such a duplicate at o
 3. Go through the whole table: decrypt every record, calculate the new index and compare it with the second column. Where it is `NULL` or
    differs, write it with a check of the revision. A record changed by both versions during the rollout has a stale value there, not `NULL`.
    Repeat until nothing differs. PostgreSQL accepts many `NULL` values in a unique index, so the index itself does not show them.
-4. Search by the new column. When no instance uses the old one, stop writing it, drop it and delete the old key.
+4. Search by the new column. When no instance searches by the old one, drop its unique index, and only then deploy a version that writes only
+   the new column. When no instance uses the old column, drop it and delete the old key.
 
 Uniqueness holds all the time, because all writers fill the old column until step 4. In the prototype six writers inserted values during the
 filling: 600 possible values, no duplicates in either column, 2,299–2,746 attempts refused by the database. A replacement of the KMS is the same
