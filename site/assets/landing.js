@@ -39,7 +39,7 @@ function view(s) {
   return {
     modeName: s.dark ? TEXT.theme.light : TEXT.theme.dark,
     holdName: s.held ? TEXT.hold.start : TEXT.hold.stop,
-    walkName: s.walk ? TEXT.walk.stop : TEXT.walk.start,
+    walkName: s.walk && !s.held ? TEXT.walk.stop : TEXT.walk.start,
     copyName: TEXT.copy[s.copied],
     eyeName: TEXT.reader[reader].name,
     eyeSay: TEXT.reader[reader].does,
@@ -55,6 +55,7 @@ function view(s) {
     k1Box: box(s.who === 's2'),
     recodeTitle,
     recodeText,
+    replaced: TEXT.bytes(BYTES.filter(b => swapped.includes(b.f)).length),
     kept: TEXT.bytes(BYTES.filter(b => !swapped.includes(b.f)).length),
     sumClass: s.full ? 'c-fresh' : 'c-new',
     layerTitle,
@@ -148,9 +149,13 @@ function start() {
     },
   };
 
+  const path = document.querySelector('#keys .say');
+
   function show() {
     const s = self.state,
       v = view(s);
+    // Steps are read aloud when the reader moves through them, not when they go by themselves.
+    path.setAttribute('aria-live', s.walk && !s.held ? 'off' : 'polite');
     page.classList.toggle('ks-dark', s.dark);
     document.querySelector('meta[name=theme-color]').content = s.dark ? '#000000' : '#ffffff';
     const put = {
@@ -185,19 +190,28 @@ function start() {
       const again = self.state[name] === value && (name === 'who' || name === 'field');
       self.setState({ ...along[name]?.(), [name]: again ? null : value });
     });
+  let copied = 0;
+  async function copy(text) {
+    let result = 'done';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      result = 'fail'; // Without permission or HTTPS there is no clipboard.
+    }
+    self.setState({ copied: result });
+    clearTimeout(copied);
+    copied = setTimeout(() => self.setState({ copied: 'idle' }), 1800);
+  }
   const acts = {
     theme: s => {
       store('theme', s.dark ? 'light' : 'dark');
       return { dark: !s.dark };
     },
     hold: s => ({ held: !s.held }),
-    walk: s => (s.walk ? { walk: false } : { walk: true, held: false, stop: s.stop === 5 ? 0 : s.stop }),
+    walk: s => (s.walk && !s.held ? { walk: false } : { walk: true, held: false, stop: s.stop === 5 ? 0 : s.stop }),
     next: s => ({ walk: false, stop: (s.stop + 1) % 6 }),
     copy: s => {
-      navigator.clipboard.writeText(panes[s.tab].querySelector('code').textContent).then(
-        () => self.setState({ copied: 'done' }),
-        () => self.setState({ copied: 'fail' }),
-      );
+      copy(panes[s.tab].querySelector('code').textContent);
     },
   };
   all('[data-do]').forEach(el =>
@@ -206,6 +220,12 @@ function start() {
       if (change) self.setState(change);
     }),
   );
+
+  // The menu closes when a section is chosen.
+  const menu = document.querySelector('.menu');
+  menu.addEventListener('click', event => {
+    if (event.target.closest('a')) menu.open = false;
+  });
 
   // The language chosen here is the one the site opens in next time.
   all('a[hreflang]').forEach(link => link.addEventListener('click', () => store('keyshift-lang', link.hreflang)));

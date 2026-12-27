@@ -13,7 +13,7 @@ const TEXT = {
   },
   read: {
     thief: [
-      'The thief could read only the names vault-a and profile-key',
+      'The thief could read the names vault-a and profile-key, but not the data',
       'Letters show what is visible without a key, the rest is bytes. The record key is right here too, but only the KMS can unwrap it.',
     ],
     owner: [
@@ -76,7 +76,7 @@ const TEXT = {
     ],
     full: [
       'A new data key and new ciphertext',
-      'You need this if the key may have been stolen. The application reads the record and writes it again. It does not protect a copy that has already been taken.',
+      'You need this if the data key may have been stolen. The application reads the record and writes it again. It does not protect a copy that has already been taken.',
     ],
   },
   layers: {
@@ -124,9 +124,9 @@ const TEXT = {
     },
     hybrid: {
       title: 'Recorded traffic stays closed',
-      text: 'Opening a hybrid exchange takes breaking both X25519 and ML-KEM. You turn it on in the platform and in the KMS. By default Keyshift does not require it. The experimental package Levante.Keyshift.Vault.StrictTls does so for one provider.',
-      verdict: 'Holds: both exchanges must be broken',
-      computer: 'has opened nothing',
+      text: 'Opening a hybrid exchange takes breaking both X25519 and ML-KEM. X25519MLKEM768 is chosen by itself where both the platform and the KMS support it, for example Linux with OpenSSL 3.5. Otherwise the connection silently falls back to an ordinary group: Keyshift does not check it by default.',
+      verdict: 'Recorded traffic holds',
+      computer: 'has not opened the recorded traffic',
       tap: 'gets what cannot be opened',
     },
   },
