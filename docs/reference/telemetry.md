@@ -55,6 +55,39 @@ the problem stays, every check adds one more `failed`.
 An operation creates a `keyshift.{operation}` span with the same attributes. Tenant, purpose, resource and key names do not
 get into telemetry. The adapter's HTTP spans are disabled on purpose: the request URL contains the key name.
 
+## Zero or no data
+
+A metric appears in the monitoring system only after its first measurement with these attributes. So until somebody reads from the old route,
+`route="read"` is not zero, it is absent. A query over it returns nothing, exactly as it does when the application is stopped or its metrics
+are not delivered.
+
+This query for Prometheus tells the cases apart. Replace `7d` with a period in which your data is normally read:
+
+```promql
+(
+  (sum(increase(keyshift_operation_duration_seconds_count{operation="decrypt",route="read"}[7d])) or vector(0))
+  +
+  (sum(
+    last_over_time(keyshift_operation_duration_seconds_count{operation="decrypt",route="read"}[7d])
+    unless keyshift_operation_duration_seconds_count{operation="decrypt",route="read"} offset 7d
+  ) or vector(0))
+)
+and on()
+(sum(increase(keyshift_operation_duration_seconds_count{operation="decrypt",outcome="success"}[7d])) > 0)
+```
+
+| Result | Meaning |
+|---|---|
+| Above zero | There were reads from the old route. The number is an estimate: look only at whether it is zero |
+| `0` | Data was read, but not from the old route |
+| Nothing | There were no successful reads, or no data. This says nothing about the old route |
+
+The second part of the sum is needed because `increase` does not see the first read of a new instance: its series starts at 1 at once.
+If you use batches, run the same query for `keyshift_batch_records_total` with `operation="decrypt_batch"`.
+
+Checked on 27 December 2026 with OpenTelemetry for .NET 1.22.0 and Prometheus 3.13.1, metrics sent through OTLP, with a period of 12 seconds. In another system
+the names and functions differ, so repeat the check there: read one record from the old route and make sure that the query shows it.
+
 ## Link to the KMS audit log
 
 Each successful response of Vault or OpenBao adds a `keyshift.vault.response` event to the SDK span, with two attributes:

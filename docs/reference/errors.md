@@ -15,7 +15,7 @@ The message starts with an `LKS####` code. It contains no context values, key na
 | 3001 | `KeyUnavailable` | No | Token permissions, key name, `Keys` list |
 | 3002 | `ProviderUnavailable` | Yes | KMS, network, TLS, token file |
 | 3003 | `ProviderTimeout` | Yes | KMS load, `OperationTimeout` |
-| 3004 | `ProviderRejected` | No | Revoked key version, foreign wrapping, `ContextBinding` |
+| 3004 | `ProviderRejected` | No | Revoked key version, deleted key, foreign wrapping, `ContextBinding` |
 | 4001 | `Overloaded` | Yes | `MaxConcurrency`, `MaxQueueLength`, load |
 
 Decide whether to retry based on `IsTransient`: the adapter has already retried the request itself, so add only infrequent
@@ -34,7 +34,7 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5005–5006 | `ArgumentException` | Batch limits: 128 records, 32 MiB |
 | 5007–5008 | `ArgumentException` | Context of a [search index](../operations/search.md) |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Data key, provider capabilities |
-| 5106 | `ArgumentException` | A string for a search index with an unpaired surrogate |
+| 5106 | `ArgumentException` | Since 0.2.0. `EncryptStringAsync` and `ComputeStringAsync`: an unpaired surrogate. `DecryptStringAsync`: the data is not UTF-8, read it with `DecryptAsync`. `catch (KeyshiftException)` does not catch it |
 | 5200–5217, 5219–5223 | `OptionsValidationException`, `PlatformNotSupportedException` | Policies |
 | 5218 | `InvalidOperationException` | Repeated call to `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Test KMS |
@@ -45,3 +45,10 @@ Transit responds with `400` to tampering, to a foreign context and to a revoked 
 | 5420 | `OptionsValidationException` | Transit adapter, overlapping templates in `Keys` |
 | 5421 | `OptionsValidationException` | Transit adapter, strict TLS together with `AllowInsecureHttp` |
 | 5422 | `OptionsValidationException` | Transit adapter, a setting with an unknown name or a wrong value |
+| 5501 | `ArgumentException` | EF Core: the property is not mapped with `HasEnvelope` |
+| 5502 | `InvalidOperationException` | EF Core: unsupported primary key |
+| 5503 | `ArgumentException` | EF Core: the purpose in `HasEnvelope` is invalid or already used |
+| 5504 | `InvalidOperationException` | EF Core: a call inside a transaction |
+| 5505 | `InvalidOperationException` | EF Core: the key of the entity is not known yet |
+| 5506 | `InvalidOperationException` | EF Core: the entity belongs to another tenant |
+| 5507 | `InvalidOperationException` | EF Core: plaintext in place of an envelope |

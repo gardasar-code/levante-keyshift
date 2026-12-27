@@ -62,6 +62,7 @@ public sealed class SearchIndexTests(StandFixture stand)
         await app.Indexer.ComputeAsync(value, context, Ct);
         var before = await app.Indexer.ComputeAsync(value, otherContext, Ct);
 
+        await app.Admin.AllowKeyDeletionAsync(app.GetKeyName($"index-v1-{Tenant:N}"), Ct);
         await app.Admin.DeleteKeyAsync(app.GetKeyName($"index-v1-{Tenant:N}"), Ct);
 
         await Assert.ThrowsAsync<KeyProviderException>(() => app.Indexer.ComputeAsync(value, context, Ct));

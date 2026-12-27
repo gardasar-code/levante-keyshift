@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -54,20 +55,40 @@ internal sealed class TransitAdmin : IDisposable
     public Task CreateIndexKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}", new { type = "hmac", key_size = 32 }, cancellationToken);
 
-    /// <summary>Destroys a key and everything that was made with it.</summary>
-    public async Task DeleteKeyAsync(string name, CancellationToken cancellationToken)
-    {
-        await PostAsync($"transit/keys/{name}/config", new { deletion_allowed = true }, cancellationToken);
-        using var response = await _http.DeleteAsync(new Uri($"v1/transit/keys/{name}", UriKind.Relative), cancellationToken);
-        response.EnsureSuccessStatusCode();
-    }
-
     public Task RotateKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/rotate", new { }, cancellationToken);
+
+    /// <summary>The version that new wraps use. An application role has no permission to read it.</summary>
+    public async Task<int> GetLatestKeyVersionAsync(string name, CancellationToken cancellationToken) =>
+        (await GetAsync($"transit/keys/{name}", cancellationToken)).GetProperty("data").GetProperty("latest_version").GetInt32();
 
     /// <summary>Forbids decrypting key versions below the specified one.</summary>
     public Task SetMinDecryptionVersionAsync(string name, int version, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/config", new { min_decryption_version = version }, cancellationToken);
+
+    /// <summary>Tells whether the key exists.</summary>
+    public async Task<bool> KeyExistsAsync(string name, CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync(new Uri($"v1/transit/keys/{name}", UriKind.Relative), cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    /// <summary>Permits deleting the key. By default the server refuses it.</summary>
+    public Task AllowKeyDeletionAsync(string name, CancellationToken cancellationToken) =>
+        PostAsync($"transit/keys/{name}/config", new { deletion_allowed = true }, cancellationToken);
+
+    /// <summary>Deletes all versions of the key. This cannot be undone.</summary>
+    public async Task DeleteKeyAsync(string name, CancellationToken cancellationToken)
+    {
+        using var response = await _http.DeleteAsync(new Uri($"v1/transit/keys/{name}", UriKind.Relative), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     public Task WritePolicyAsync(string name, string policy, CancellationToken cancellationToken) =>
         PostAsync($"sys/policies/acl/{name}", new { policy }, cancellationToken);

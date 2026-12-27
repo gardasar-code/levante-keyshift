@@ -26,6 +26,12 @@
 | [020](adr-020-archive-for-recipient.md) | Archives for a recipient without access to the KMS | Accepted, refined in ADR-022 |
 | [021](adr-021-compatibility.md) | Compatibility from the first stable version | Accepted |
 | [022](adr-022-data-for-outside-recipient.md) | Data for a recipient outside the KMS | Accepted |
+| [023](adr-023-key-version-in-record.md) | Key version of a record without the KMS | Accepted |
+| [024](adr-024-kms-loss.md) | Reading data when the KMS is lost | Accepted |
+| [025](adr-025-second-kms.md) | Second KMS adapter: AWS KMS | Accepted |
+| [026](adr-026-ef-core.md) | Entity properties in EF Core | Accepted |
+| [027](adr-027-key-caching.md) | Fewer KMS calls through key caching | Accepted |
+| [028](adr-028-large-objects.md) | Objects larger than 16 MiB | Accepted |
 | [029](adr-029-exact-match-search.md) | Search by exact match on encrypted fields | Accepted |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.

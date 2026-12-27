@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Experimental. Encrypted properties in Entity Framework Core for Levante.Keyshift: the model holds envelopes, a page of entities is encrypted or decrypted with one KMS call, every envelope is bound to its tenant and primary key.</Description>
+    <PackageTags>$(PackageTags);entity-framework-core;efcore;ef-core</PackageTags>
+    <!-- EF Core itself does not support Native AOT in production (ADR-026). -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <!-- The package is not on nuget.org yet. Remove this line after its first release. -->
+    <PackageValidationBaselineVersion />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)../../README.md" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keyshift\Keyshift.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+</Project>

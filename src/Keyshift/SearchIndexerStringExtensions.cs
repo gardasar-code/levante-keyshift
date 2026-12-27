@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace Levante.Keyshift;
 
@@ -27,7 +26,7 @@ public static class SearchIndexerStringExtensions
         ArgumentNullException.ThrowIfNull(indexer);
         ArgumentNullException.ThrowIfNull(value);
 
-        var bytes = Encode(value);
+        var bytes = EnvelopeEncryptorStringExtensions.Encode(value, nameof(value));
         try
         {
             return await indexer.ComputeAsync(bytes, context, cancellationToken).ConfigureAwait(false);
@@ -35,22 +34,6 @@ public static class SearchIndexerStringExtensions
         finally
         {
             CryptographicOperations.ZeroMemory(bytes);
-        }
-    }
-
-    private static byte[] Encode(string value)
-    {
-        try
-        {
-            // The first pass checks the whole string, so the second one cannot fail and leave a partly filled array.
-            var bytes = new byte[EncryptionContext.GetByteCount(value)];
-            EncryptionContext.GetBytes(value, bytes);
-            return bytes;
-        }
-        catch (EncoderFallbackException)
-        {
-            // The original exception holds a character of the data, so it is not passed on.
-            throw new ArgumentException("LKS5106: the string has an unpaired surrogate.", nameof(value));
         }
     }
 }

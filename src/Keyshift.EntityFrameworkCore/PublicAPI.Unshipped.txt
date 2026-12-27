@@ -1,0 +1,37 @@
+#nullable enable
+Levante.Keyshift.EntityFrameworkCore.EnvelopeColumn
+static Levante.Keyshift.EntityFrameworkCore.EnvelopeColumn.Check(byte[]! value) -> byte[]!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>.Count.get -> int
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>.DecryptedEntities(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity!>!>! items) -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>.Dispose() -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>.GetEnumerator() -> System.Collections.Generic.IEnumerator<Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity!>!>!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity>.this[int index].get -> Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity!>!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.DecryptedEntity(TEntity! entity, Levante.Keyshift.KeyshiftException! error) -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.DecryptedEntity(TEntity! entity, Levante.Keyshift.SensitiveBuffer? plaintext) -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.Entity.get -> TEntity!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.Error.get -> Levante.Keyshift.KeyshiftException?
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.IsSuccess.get -> bool
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.DecryptedEntity<TEntity>.Plaintext.get -> Levante.Keyshift.SensitiveBuffer?
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Deconstruct(out TEntity! Entity, out System.ReadOnlyMemory<byte> Plaintext) -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Entity.get -> TEntity!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Entity.init -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.EntityPlaintext() -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.EntityPlaintext(TEntity! Entity, System.ReadOnlyMemory<byte> Plaintext) -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Plaintext.get -> System.ReadOnlyMemory<byte>
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Plaintext.init -> void
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.IEntityEncryptor
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.IEntityEncryptor.DecryptAsync<TEntity>(Microsoft.EntityFrameworkCore.DbContext! context, System.Collections.Generic.IReadOnlyList<TEntity!>! entities, System.Linq.Expressions.Expression<System.Func<TEntity!, byte[]?>!>! envelope, System.Guid tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.EntityFrameworkCore.DecryptedEntities<TEntity!>!>!
+[LKS9002]Levante.Keyshift.EntityFrameworkCore.IEntityEncryptor.EncryptAsync<TEntity>(Microsoft.EntityFrameworkCore.DbContext! context, System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity!>>! items, System.Linq.Expressions.Expression<System.Func<TEntity!, byte[]?>!>! envelope, System.Guid tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[LKS9002]Microsoft.EntityFrameworkCore.KeyshiftEntityTypeBuilderExtensions
+[LKS9002]Microsoft.Extensions.DependencyInjection.KeyshiftEntityFrameworkCoreServiceCollectionExtensions
+[LKS9002]override Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.GetHashCode() -> int
+[LKS9002]static Microsoft.EntityFrameworkCore.KeyshiftEntityTypeBuilderExtensions.HasEnvelope<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, byte[]?>!>! envelope, string! purpose, System.Linq.Expressions.Expression<System.Func<TEntity!, System.Guid>!>! tenant) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<byte[]?>!
+[LKS9002]static Microsoft.Extensions.DependencyInjection.KeyshiftEntityFrameworkCoreServiceCollectionExtensions.AddKeyshiftEntityFrameworkCore(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~[LKS9002]Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Equals(Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity> other) -> bool
+~[LKS9002]override Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.Equals(object obj) -> bool
+~[LKS9002]override Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.ToString() -> string
+~[LKS9002]static Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.operator !=(Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity> left, Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity> right) -> bool
+~[LKS9002]static Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity>.operator ==(Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity> left, Levante.Keyshift.EntityFrameworkCore.EntityPlaintext<TEntity> right) -> bool

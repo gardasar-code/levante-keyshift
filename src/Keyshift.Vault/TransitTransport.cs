@@ -18,6 +18,11 @@ internal sealed class TransitTransport : IDisposable
     /// <summary>The handler accepts no shorter one.</summary>
     private static readonly TimeSpan MinPingInterval = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// When a request ends, .NET gives its unfinished connection this much more time, unless ConnectTimeout is shorter.
+    /// </summary>
+    private static readonly TimeSpan PlatformConnectionGrace = TimeSpan.FromSeconds(5);
+
     private readonly Lock _gate = new();
     private readonly VaultTransitOptions _options;
     private readonly TimeProvider _timeProvider;
@@ -112,7 +117,7 @@ internal sealed class TransitTransport : IDisposable
             MaxConnectionsPerServer = _options.MaxConcurrency,
 
             // Without a limit, a handshake that is never answered holds all requests: they wait for one shared connection.
-            ConnectTimeout = _options.OperationTimeout,
+            ConnectTimeout = GetConnectTimeout(_options.OperationTimeout),
 
             // All requests share one HTTP/2 connection. A timeout does not close it, so only a ping finds out that nothing
             // passes through it any more.
@@ -135,6 +140,13 @@ internal sealed class TransitTransport : IDisposable
         return handler;
     }
 
+    /// <summary>
+    /// The connection has to end before the operation, or .NET prolongs it. A fixed limit below the grace period would not do: a
+    /// slow CRL or OCSP response is a part of the handshake, and a longer OperationTimeout leaves time for it.
+    /// </summary>
+    private static TimeSpan GetConnectTimeout(TimeSpan operationTimeout) =>
+        operationTimeout < PlatformConnectionGrace ? operationTimeout : operationTimeout - TimeSpan.FromMilliseconds(100);
+
     /// <summary>Always connects to the address from the options, whatever address the handler asks for.</summary>
     private async ValueTask<Stream> ConnectAsync(
         ITlsConnector connector,
@@ -146,9 +158,18 @@ internal sealed class TransitTransport : IDisposable
         request.Options.TryGetValue(RequestCancellation, out var requestCancellation);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, requestCancellation);
         var address = _options.Address!;
-        var connection = await connector.ConnectAsync(address.IdnHost, address.Port, tls, linked.Token).ConfigureAwait(false);
-        _telemetry.RecordTlsGroup(connection.Group);
-        return connection.Stream;
+        try
+        {
+            var connection = await connector.ConnectAsync(address.IdnHost, address.Port, tls, linked.Token).ConfigureAwait(false);
+            _telemetry.RecordTlsGroup(connection.Group);
+            return connection.Stream;
+        }
+        catch (OperationCanceledException)
+        {
+            // The handler sees a timeout only in its own token. With the linked one it reports a connection failure, which is retried.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw;
+        }
     }
 
     private ClientCertificate? LoadCertificate(ClientCertificate? current) => _options.ClientCertificateFile is { } file

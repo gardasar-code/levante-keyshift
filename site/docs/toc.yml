@@ -2,6 +2,8 @@
   href: ../../docs/getting-started.md
 - name: Testing your application
   href: ../../docs/testing.md
+- name: Comparison with others
+  href: ../../docs/comparison.md
 - name: Architecture
   expanded: true
   items:
@@ -56,6 +58,18 @@
           name: "ADR-021. Compatibility from the first stable version"
         - href: ../../docs/architecture/decisions/adr-022-data-for-outside-recipient.md
           name: "ADR-022. Data for a recipient outside the KMS"
+        - href: ../../docs/architecture/decisions/adr-023-key-version-in-record.md
+          name: "ADR-023. Key version of a record without the KMS"
+        - href: ../../docs/architecture/decisions/adr-024-kms-loss.md
+          name: "ADR-024. Reading data when the KMS is lost"
+        - href: ../../docs/architecture/decisions/adr-025-second-kms.md
+          name: "ADR-025. Second KMS adapter: AWS KMS"
+        - href: ../../docs/architecture/decisions/adr-026-ef-core.md
+          name: "ADR-026. Entity properties in EF Core"
+        - href: ../../docs/architecture/decisions/adr-027-key-caching.md
+          name: "ADR-027. Fewer KMS calls through key caching"
+        - href: ../../docs/architecture/decisions/adr-028-large-objects.md
+          name: "ADR-028. Objects larger than 16 MiB"
         - href: ../../docs/architecture/decisions/adr-029-exact-match-search.md
           name: "ADR-029. Search by exact match on encrypted fields"
 - name: Reference
@@ -82,10 +96,18 @@
       href: ../../docs/operations/context.md
     - name: Encrypting existing data
       href: ../../docs/operations/plaintext.md
+    - name: Entity Framework Core
+      href: ../../docs/operations/ef-core.md
+    - name: Moving from another library
+      href: ../../docs/operations/from-another-library.md
     - name: Search on an encrypted field
       href: ../../docs/operations/search.md
     - name: Migration
       href: ../../docs/operations/migration.md
+    - name: Deleting the data of a tenant
+      href: ../../docs/operations/tenant-deletion.md
+    - name: KMS backup and restore
+      href: ../../docs/operations/kms-backup.md
     - name: Giving data to a partner
       href: ../../docs/operations/exchange.md
     - name: Health check of the KMS

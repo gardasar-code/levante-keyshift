@@ -5,8 +5,8 @@ namespace Levante.Keyshift.Tests.Package;
 
 public sealed partial class ErrorReferenceTests
 {
-    /// <summary>Identifiers from here on are compiler diagnostics of experimental API, not errors of the SDK.</summary>
-    private const int FirstExperimentalId = 9001;
+    /// <summary>Compiler diagnostics for experimental API, not errors of the SDK.</summary>
+    private static readonly int[] ExperimentalIds = [9001, 9002, 9003];
 
     [Theory]
     [InlineData("errors.md")]
@@ -33,7 +33,7 @@ public sealed partial class ErrorReferenceTests
             File.ReadAllText(Path.Combine(source, "Keyshift.Abstractions", "KeyshiftErrorCode.cs")));
         return texts.Concat(values)
             .Select(static x => Parse(x.Groups[1].Value))
-            .Where(static x => x < FirstExperimentalId)
+            .Where(static x => !ExperimentalIds.Contains(x))
             .Distinct()
             .Order();
     }

@@ -15,6 +15,7 @@
 | Операции | `src/Keyshift/EnvelopeEncryptor.cs`, `EnvelopeMigrator.cs`, `ProviderCalls.cs` | Порядок проверок |
 | Адаптер Vault | `src/Keyshift.Vault` | TLS, токен, разбор ответов KMS |
 | Строгий TLS, экспериментальный | `src/Keyshift.Vault.StrictTls`, [ADR-017](../architecture/decisions/adr-017-strict-hybrid-tls.ru.md) | Собственный клиент TLS 1.3 на Bouncy Castle: группа обмена ключами, сертификаты сервера и клиента |
+| EF Core, экспериментальный | `src/Keyshift.EntityFrameworkCore`, [ADR-026](../architecture/decisions/adr-026-ef-core.ru.md) | Строит контекст по сущности, сравнивает арендатора |
 | Выпуск | `.github/workflows/release.yml`, `build/` | Происхождение пакетов |
 
 Вне объёма: `samples/`, `docs/design/original/`, серверная часть Vault и OpenBao. `Levante.Keyshift.Testing` не

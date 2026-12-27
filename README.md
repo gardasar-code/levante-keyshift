@@ -89,6 +89,8 @@ public sealed class EmailProtector(IEnvelopeEncryptor encryptor)
 }
 ```
 
+From 0.2.0 `EncryptStringAsync` and `DecryptStringAsync` do the conversion: they clear their temporary copy and reject a damaged string.
+
 Register the class in DI and store the envelope instead of the email. Take the context from a trusted source, not from the request: the SDK does not perform authorization.
 
 ## See it running
@@ -124,7 +126,7 @@ The packages target `net10.0` (LTS) and `net11.0`. `Microsoft.Extensions.*` depe
 for .NET 10, 11.0.x for .NET 11. In .NET 11 some of them (`Options`, `DependencyInjection.Abstractions`,
 `Logging.Abstractions`) are part of the platform itself, so the packages do not pull them for `net11.0`.
 
-Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is checked](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md#native-aot).
+Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls` and `Levante.Keyshift.EntityFrameworkCore`: [what is checked](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md#native-aot).
 
 ## Packages
 
@@ -133,16 +135,18 @@ Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is 
 | `Levante.Keyshift` | Encryption, migration, policies |
 | `Levante.Keyshift.Vault` | Transit adapter |
 | `Levante.Keyshift.Vault.StrictTls` | Experimental. Refuses a connection to the KMS without the hybrid group `X25519MLKEM768` |
+| `Levante.Keyshift.EntityFrameworkCore` | Experimental, from 0.2.0. Encrypts [properties of EF Core entities](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/ef-core.md) in batches |
 | `Levante.Keyshift.Abstractions` | Contracts for your own adapters |
 | `Levante.Keyshift.Testing` | In-memory KMS and adapter contract checks. Tests only |
 
 ## Documentation
 
 - [Getting started](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/getting-started.md): the first encrypted record with a local Vault, step by step. [Testing your application](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/testing.md)
+- [Comparison](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/comparison.md) with Vault Transit, Data Protection, AWS Encryption SDK, Asherah, F23 and Vellum
 - [Architecture](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md) and [decisions](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/decisions/README.md)
-- Before the first write: [choosing the context](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/context.md), [encrypting existing data](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/plaintext.md), [search on an encrypted field](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/search.md)
+- Before the first write: [choosing the context](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/context.md), [encrypting existing data](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/plaintext.md), [moving from another library](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/from-another-library.md), [Entity Framework Core](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/ef-core.md), [search on an encrypted field](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/search.md)
 - [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md), [compatibility](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/compatibility.md)
-- [Vault setup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md), [Kubernetes with Vault Agent](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/kubernetes.md), [health check](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/health.md), [migration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/migration.md), [security and limits](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md), [threat model](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/threat-model.md)
+- [Vault setup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/vault.md), [Kubernetes with Vault Agent](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/kubernetes.md), [health check](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/health.md), [migration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/migration.md), [KMS backup](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/kms-backup.md), [deleting the data of a tenant](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/tenant-deletion.md), [security and limits](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/security.md), [threat model](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/threat-model.md)
 - [Acceptance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/acceptance.md), [performance](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/development/performance.md), [contributing](https://github.com/gardasar-code/levante-keyshift/blob/main/CONTRIBUTING.md), [code of conduct](https://github.com/gardasar-code/levante-keyshift/blob/main/CODE_OF_CONDUCT.md)
 
 Every document has a Russian version next to it (`*.ru.md`).

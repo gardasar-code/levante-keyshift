@@ -1,3 +1,6 @@
+using System.Text;
+using Levante.Keyshift.Wire.V1;
+
 namespace Levante.Keyshift.Tests.Unit.Core.Format;
 
 public sealed class EnvelopeRouteTests
@@ -59,5 +62,46 @@ public sealed class EnvelopeRouteTests
         EnvelopeRoute route = default;
 
         Assert.Equal((string.Empty, string.Empty, 0), (route.ProviderId, route.KeyId, route.AlgorithmId));
+    }
+
+    [Fact]
+    public async Task Should_Return_Wrapped_Key_Without_Kms_Call_When_Envelope_Is_Valid()
+    {
+        using var keyshift = new TestKeyshift();
+        var envelope = await keyshift.Encryptor.EncryptAsync(new byte[] { 1 }, TestKeyshift.Context, Ct);
+        var calls = keyshift.KmsA.Calls;
+
+        var isPartOfEnvelope = envelope.AsSpan().Overlaps(EnvelopeFormat.ReadUnverifiedWrappedKey(envelope));
+
+        Assert.True(isPartOfEnvelope);
+        Assert.Equal(
+            Envelope.Parser.ParseFrom(envelope, 4, envelope.Length - 4).WrappedDek.ToByteArray(),
+            EnvelopeFormat.ReadUnverifiedWrappedKey(envelope).ToArray());
+        Assert.Equal(calls, keyshift.KmsA.Calls);
+    }
+
+    [Theory]
+    [InlineData(KeyshiftErrorCode.InvalidEnvelope)]
+    [InlineData(KeyshiftErrorCode.UnsupportedFormat)]
+    public void Should_Not_Show_Wrapped_Key_When_Envelope_Is_Rejected(KeyshiftErrorCode code)
+    {
+        var envelope = TestVector.Current.Samples[0].Envelope.ToArray();
+        var wrappedKey = EnvelopeFormat.ReadUnverifiedWrappedKey(envelope).ToArray();
+        if (code == KeyshiftErrorCode.UnsupportedFormat)
+        {
+            envelope[2]++;
+        }
+        else
+        {
+            envelope = envelope[..^1];
+        }
+
+        var error = Assert.Throws<EnvelopeFormatException>(() => EnvelopeFormat.ReadUnverifiedWrappedKey(envelope).Length);
+
+        Assert.Equal(code, error.Code);
+        Assert.Null(error.InnerException);
+        Assert.DoesNotContain(Encoding.Latin1.GetString(wrappedKey), error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Convert.ToBase64String(wrappedKey), error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Convert.ToHexString(wrappedKey), error.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 }

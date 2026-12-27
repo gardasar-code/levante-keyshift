@@ -10,6 +10,8 @@ dotnet restore Levante.Keyshift.slnx
 dotnet build Levante.Keyshift.slnx -c Release
 dotnet test --solution Levante.Keyshift.Tests.slnf -c Release   # fast, no Docker
 dotnet test --project tests/Tests.Aspire -c Release             # Vault and OpenBao in containers
+dotnet tool restore
+dotnet test --project tests/Tests.EntityFrameworkCore -c Release  # EF Core 10 and 11 with PostgreSQL in a container
 tests/Tests.Unit.Vault/tls-groups.sh                            # TLS key exchange group and strict TLS, in containers
 tests/Tests.Aot/native-aot.sh                                   # Native AOT with Vault and OpenBao; needs OpenSSL 3 and clang or Xcode tools
 dotnet pack Levante.Keyshift.slnx -c Release -o artifacts

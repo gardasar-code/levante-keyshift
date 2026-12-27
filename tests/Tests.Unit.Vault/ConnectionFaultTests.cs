@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
@@ -37,36 +38,40 @@ public sealed class ConnectionFaultTests : IDisposable
     [Fact]
     public async Task Should_Open_New_Connection_When_Shared_One_Goes_Silent()
     {
-        var protocols = new List<string>();
+        var protocols = new ConcurrentQueue<string>();
         await using var stand = await StartAsync(TimeSpan.FromSeconds(1));
         stand.Fixture.Server.Override = context =>
         {
-            protocols.Add(context.Request.Protocol);
+            protocols.Enqueue(context.Request.Protocol);
             return Task.FromResult(false);
         };
-        await WrapAsync(stand.Fixture);
-        Assert.Equal(["HTTP/2"], protocols);
+        await WrapUntilSuccessAsync(stand.Fixture);
+        Assert.All(protocols, static x => Assert.Equal("HTTP/2", x));
+        var accepted = stand.Proxy.Accepted;
 
         stand.Proxy.Break(ConnectionFault.Silent);
-        var clock = Stopwatch.StartNew();
-        Exception? error;
-        do
-        {
-            error = await Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
-        }
-        while (error is KeyProviderException { IsTransient: true } && clock.Elapsed < TimeSpan.FromSeconds(20));
+        await WrapUntilSuccessAsync(stand.Fixture);
 
-        Assert.Null(error);
-        Assert.Equal(2, stand.Proxy.Accepted);
+        // Not exactly one more: on a loaded machine a handshake may not fit into the timeout, and the next attempt opens another one.
+        Assert.True(stand.Proxy.Accepted > accepted);
     }
 
     [Fact]
     public async Task Should_Serve_Other_Operations_When_One_Handshake_Is_Never_Answered()
     {
-        await using var stand = await StartAsync(TimeSpan.FromSeconds(3), ConnectionFault.Silent);
+        // The first TLS connection of a process is much slower than the next ones. It must not take the time of the second operation.
+        await using (var warmUp = await StartAsync(TimeSpan.FromMinutes(1)))
+        {
+            await WrapAsync(warmUp.Fixture);
+        }
+
+        await using var stand = await StartAsync(TimeSpan.FromSeconds(4.5), ConnectionFault.Silent);
 
         var first = Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
-        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+
+        // The handshake is given up after 4.5 seconds, so the second operation has 3.5 more for its own connection. Without that limit
+        // .NET gives up 5 seconds after the first operation ends, which is too late for the second one. So do not repeat it here.
+        await Task.Delay(TimeSpan.FromSeconds(3.5), Ct);
         await WrapAsync(stand.Fixture);
 
         Assert.Equal(KeyshiftErrorCode.ProviderTimeout, Assert.IsType<KeyProviderException>(await first).Code);
@@ -117,6 +122,41 @@ public sealed class ConnectionFaultTests : IDisposable
         // The age makes the pool look up the address of the server again.
         Assert.Equal(7, connections.Handler.MaxConnectionsPerServer);
         Assert.Equal(TimeSpan.FromMinutes(5), connections.Handler.PooledConnectionLifetime);
+    }
+
+    /// <summary>.NET prolongs an unfinished connection of an ended request, unless its limit is below 5 seconds.</summary>
+    [Theory]
+    [InlineData(1000, 1000)]
+    [InlineData(4999, 4999)]
+    [InlineData(5000, 4900)]
+    [InlineData(60_000, 59_900)]
+    public void Should_Give_Up_Connection_Before_Operation_When_Platform_Could_Prolong_It(int operation, int connection)
+    {
+        var options = new VaultTransitOptions
+        {
+            Address = new Uri("https://127.0.0.1:1"),
+            OperationTimeout = TimeSpan.FromMilliseconds(operation),
+        };
+        using var telemetry = new VaultTelemetry("vault-a", null);
+        using var transport = new TransitTransport(options, telemetry, TimeProvider.System, connector: null);
+
+        using var connections = transport.Acquire();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(connection), connections.Handler.ConnectTimeout);
+    }
+
+    [Fact]
+    public async Task Should_Replace_Silent_Handshake_In_Time_When_Timeout_Is_Default()
+    {
+        await using var stand = await StartAsync(new VaultTransitOptions().OperationTimeout, ConnectionFault.Silent);
+
+        var first = Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
+        await Task.Delay(TimeSpan.FromSeconds(3.5), Ct);
+
+        // Its deadline is 8.5 seconds after the start. A prolonged handshake would hold it for 10.
+        await WrapAsync(stand.Fixture);
+
+        Assert.Equal(KeyshiftErrorCode.ProviderTimeout, Assert.IsType<KeyProviderException>(await first).Code);
     }
 
     [Fact]
@@ -252,6 +292,24 @@ public sealed class ConnectionFaultTests : IDisposable
     {
         using var key = SecretKey.Generate();
         await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+    }
+
+    /// <summary>Repeats temporary failures, as an application does. How many there are depends on the load of the machine.</summary>
+    private static async Task WrapUntilSuccessAsync(TransitFixture fixture)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                await WrapAsync(fixture);
+                return;
+            }
+            catch (KeyProviderException exception) when (exception.IsTransient && clock.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                // The next attempt.
+            }
+        }
     }
 
     private sealed class UnusedConnector : ITlsConnector

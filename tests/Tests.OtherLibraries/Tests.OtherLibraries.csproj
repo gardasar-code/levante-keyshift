@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The only project that references other encryption libraries: it checks docs/operations/from-another-library.md. -->
+  <PropertyGroup>
+    <!-- These packages are not a part of ours: a vulnerability in one of them is a warning here and must not stop a release. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keyshift\Keyshift.csproj" />
+    <ProjectReference Include="..\..\src\Keyshift.Testing\Keyshift.Testing.csproj" />
+    <PackageReference Include="F23.EnvelopeEncryption" />
+    <PackageReference Include="GoDaddy.Asherah.AppEncryption" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Vellum.Core" />
+    <PackageReference Include="Vellum.InMemory" />
+    <PackageReference Include="Vellum.Static" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>

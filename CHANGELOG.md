@@ -22,6 +22,17 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Tests of adapters:** `TestSecretKey` in `Levante.Keyshift.Testing` creates data keys, so your tests can call `WrapAsync` and
   `UnwrapAsync` of an adapter directly. `KeyWrappingProviderContract.VerifyWrapIsRandomizedAsync` finds an adapter whose wraps of one
   key are the same. Call it if your encryption needs a new nonce each time (#159).
+- **Key rotation:** `EnvelopeFormat.ReadUnverifiedWrappedKey` and `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` show the Transit key
+  version of a record without the KMS: [count the records left on an old version and migrate only
+  them](docs/operations/migration.md#count-the-records-by-key-version). The value is not authenticated, so a full pass still decides
+  whether `min_decryption_version` may be raised (#185).
+- **Strings:** `EncryptStringAsync` and `DecryptStringAsync` for `IEnvelopeEncryptor`. They clear their temporary UTF-8 copy and reject a damaged
+  string or data that is not UTF-8 with `LKS5106` instead of replacing characters. The records are the same as from the byte methods.
+  A string itself cannot be cleared, so keep keys and passwords in bytes (#195).
+- **EF Core, experimental:** the new package `Levante.Keyshift.EntityFrameworkCore` encrypts and decrypts properties of entities in batches:
+  a page of 100 rows is one KMS call. Every envelope is bound to the tenant and the primary key, plaintext stays out of the change
+  tracker, the log and the database, and a query without a tenant filter gives an error and not the data of others:
+  [guide](docs/operations/ef-core.md) (#148).
 - **Search on an encrypted field, experimental (`LKS9003`):** `ISearchIndexer` calculates an index of 32 bytes that is the same for equal
   values of one tenant and purpose, so a database can search by an exact value and keep it unique. The key stays in the KMS. Off until a
   policy has `Indexes`. **An index discloses which records are equal:** read [when it must not be used](docs/operations/search.md). For
@@ -39,6 +50,26 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
+
+### Fixed
+
+- **Vault adapter:** with the default `OperationTimeout`, a TLS handshake that the server never answered failed all operations started in
+  the next 5 seconds. The connection is now replaced after 5 seconds, not 10 (#192).
+
+### Documentation
+
+- **Security:** [how to forbid memory dumps](docs/operations/security.md#forbid-memory-dumps) of a process with keys: which setting closes which
+  way, the cost and the limits. The Kubernetes sample sets `DOTNET_EnableDiagnostics=0` (#194).
+- **Telemetry:** a Prometheus query that tells "nobody reads from the old route" from
+  ["there is no data"](docs/reference/telemetry.md#zero-or-no-data) (#185).
+- **New guide:** [deleting the data of a tenant](docs/operations/tenant-deletion.md) by deleting its key: the order of steps, a reversible
+  rehearsal, what stays readable (#188).
+- **New guide:** [moving from F23, Asherah or Vellum](docs/operations/from-another-library.md) without stopping the application: the
+  order, a background job that does not lose updates, and what each library needs until the end. Checked with the real packages (#196).
+- **Comparison:** [a page](docs/comparison.md) compares Keyshift with Vault Transit, Data Protection, AWS Encryption SDK, Asherah,
+  F23.EnvelopeEncryption and Vellum, and says when Keyshift does not fit (#201).
+- **KMS backup and restore:** a new [guide](docs/operations/kms-backup.md) with steps checked on Vault and OpenBao: what to keep, when to
+  take a snapshot, how to restore on a new server and which records a stale snapshot loses (#197).
 
 ## [0.1.0] - 2026-12-26
 

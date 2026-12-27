@@ -9,6 +9,7 @@ OpenBao 2.7.4 в контейнерах.
 |---|---|---|---|
 | Быстрые | `dotnet test --solution Levante.Keyshift.Tests.slnf -c Release` | Нет | Ни один тест не упал на `net10.0` и `net11.0`. Пропущенный тест называет причину: например, macOS не читает CRL |
 | Интеграция | `dotnet test --project tests/Tests.Aspire -c Release` | Да | Ни один тест не упал |
+| EF Core | `dotnet tool restore`, затем `dotnet test --project tests/Tests.EntityFrameworkCore -c Release` | Да | Ни один тест не упал на `net10.0` и `net11.0` |
 | Пакеты | `dotnet test --project tests/Tests.Package -c Release` | Нет | Ни один тест не упал |
 | Мутации | `dotnet stryker` в `tests/Tests.Unit.Core` | Нет | Не меньше 90 % для формата, криптографии и политик |
 
@@ -46,6 +47,7 @@ OpenBao 2.7.4 в контейнерах.
 | Клиентский сертификат (mTLS): соединение, отказ без него и с сертификатом чужого CA; замена файлов без перезапуска | `TlsTests` на реальных серверах; `ClientCertificateTests` на сервере в процессе |
 | Группа обмена ключами TLS: `X25519MLKEM768` с сервером, который предлагает только её или вместе с другими, `X25519` с сервером без неё; `net10.0` и `net11.0` с OpenSSL 3.5 | `TlsGroupTests` в контейнерах, `tests/Tests.Unit.Vault/tls-groups.sh`; в быстром наборе пропускаются, если OpenSSL старее или его нет |
 | Строгий TLS (ADR-017): предлагаются и подтверждаются только `X25519MLKEM768` и TLS 1.3; сервер без группы, с неверным сертификатом или с прерванным handshake не получает ни запроса, ни второй попытки; прокси, перенаправление, отмена на каждом этапе, изоляция от других соединений | `Tests.Unit.StrictTls` с сервером Bouncy Castle в процессе на каждой ОС из CI; всё это без пропусков и с сервером OpenSSL в `tests/Tests.Unit.Vault/tls-groups.sh`; `TlsTests` на реальных серверах |
+| EF Core (ADR-026): один вызов KMS на страницу, нет открытых данных в базе, трекере и журнале, чужой и перенесённый контейнер не читается, отказы до вызова KMS, повтор и конфликт без нового вызова; то же со скомпилированной моделью | `Tests.Unit.EntityFrameworkCore` без базы; `Tests.EntityFrameworkCore` на PostgreSQL с EF Core 10 и 11; `DemoTests` с Vault и OpenBao |
 | Vault Agent входит по AppRole, заменяет истёкший токен, SDK продолжает читать | `AgentTests` |
 | `request_id` из спана SDK находит запись в журнале KMS | `AuditTests` на реальных серверах |
 | Память на операцию ядра не выходит за предел на обеих платформах | `CoreAllocationTests` |
@@ -65,6 +67,7 @@ OpenBao 2.7.4 в контейнерах.
 16 MiB, производительность. Приложение использует проекты репозитория, а не пакеты. Компилируется только
 тот код, который использует это приложение. Остальные публичные методы проверяют анализаторы при сборке пакетов.
 `Levante.Keyshift.Vault.StrictTls` не заявляет совместимость с AOT, потому что её не заявляет Bouncy Castle, и не проверяется.
+`Levante.Keyshift.EntityFrameworkCore` тоже её не заявляет, причина — сам EF Core.
 `Levante.Keyshift.Testing` тоже не проверяется.
 
 ## Границы проверки

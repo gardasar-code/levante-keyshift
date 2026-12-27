@@ -6,6 +6,7 @@ public sealed class DemoTests(StandFixture stand)
 {
     [Theory]
     [InlineData("demo")]
+    [InlineData("entity-demo")]
     [InlineData("search-demo")]
     public async Task Should_Finish_Successfully_When_Demo_Uses_Real_Servers(string demo)
     {
