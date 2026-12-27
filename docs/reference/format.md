@@ -44,8 +44,8 @@ is rejected. Unicode is **not normalized**: the composed and decomposed forms of
 must pass the same form.
 
 The route and `wrapped_dek` are not part of the AAD, so changing the KMS does not change the data.
-`EnvelopeFormat.ReadUnverifiedRoute` returns the route without the KMS, and `EnvelopeFormat.ReadUnverifiedWrappedKey` returns `wrapped_dek` as it is.
-Neither is authenticated. For Transit, `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` reads the number `N` from `vault:vN:…`
+`EnvelopeFormat.ReadUnverifiedRoute` returns the route without the KMS, and `EnvelopeFormat.ReadUnverifiedWrappedKey` (since 0.2.0) returns `wrapped_dek`
+as it is. Neither is authenticated. For Transit, `VaultTransitCiphertext.TryReadUnverifiedKeyVersion` (since 0.2.0) reads the number `N` from `vault:vN:…`
 ([ADR-023](../architecture/decisions/adr-023-key-version-in-record.md)).
 
 ## Binding in the KMS

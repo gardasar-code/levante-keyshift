@@ -69,7 +69,7 @@ to 10 s. To limit the whole call, pass a `CancellationToken` with a deadline.
 
 If the server accepts a connection but does not answer the TLS handshake, other operations wait for it too. The adapter gives the
 connection up after `OperationTimeout`, or 0.1 s earlier from 5 s on, and opens a new one. If `OperationTimeout` is above 5 s and the connection was
-opened on a retry, .NET may keep it for up to 5 s more.
+opened on a retry, .NET may keep it for up to 5 s more. In 0.1.0 this happened with the default 5 s too.
 
 An entry in `Keys` with an exact name takes priority over a template that also matches it, in any order. Two templates that can
 match the same name are an error (`LKS5420`): `p-{tenant}a` and `p-a{tenant}` both match `p-` followed by 33 letters `a`.

@@ -77,7 +77,7 @@ the core does. The names may change in the implementation; the behavior is what 
 | Ids created by the database | The helper refuses a temporary or empty id before the KMS call. Use an id known before the save: a `Guid` created by EF Core, or HiLo. An identity column needs two saves, the first with an empty envelope |
 | Synchronous `SaveChanges` | Works, because it does not call the KMS |
 | Projections | A projection returns the envelope. Decrypt it with the core and your own context |
-| Filters and sorting | Comparing with plaintext throws. Sorting by an envelope has no meaning. Search is a separate question, [#151](https://github.com/gardasar-code/levante-keyshift/issues/151) |
+| Filters and sorting | Comparing with plaintext throws. Sorting by an envelope has no meaning. Search is a separate feature, [ADR-029](adr-029-exact-match-search.md) |
 | `ExecuteUpdate` | Plaintext as a parameter throws. A value computed in the database is not checked, and neither is a changed tenant |
 | Raw SQL | Bypasses the package. A `CHECK` constraint on the first four bytes stops plaintext there; the documentation and the sample show it for PostgreSQL |
 | `dotnet ef` | All settings are in `OnModelCreating`, so the tool sees them. There are no options that exist only at startup |
@@ -131,7 +131,7 @@ in-memory provider of `Levante.Keyshift.Testing` with a call counter.
 | Interceptors for saving and materialization | Convenient code, but one blocking KMS call per row, and the losses listed above. A batch is impossible: the interceptor sees one entity at a time |
 | Value converters | The same calls, plaintext in the tracker, and no tenant or id in the context. That breaks [ADR-008](adr-008-context-in-aad.md) |
 | Only a sample, no package | The cheapest, and the fallback if this ADR is rejected. But every application then writes the checks again, and a missed one makes data unreadable |
-| Transparent reading with cached keys | Needs keys in memory ([#153](https://github.com/gardasar-code/levante-keyshift/issues/153)) and a synchronous path in the core. Plaintext in the tracker stays |
+| Transparent reading with cached keys | Needs keys in memory, which [ADR-027](adr-027-key-caching.md) rejected, and a synchronous path in the core. Plaintext in the tracker stays |
 
 ## Impact
 
@@ -180,5 +180,5 @@ One more package has to follow the versions of EF Core, with a container in its 
 
 Not checked: other databases, entity inheritance, load, a real KMS under the prototype, demand from real users.
 
-Revisit when EF Core gets asynchronous materialization, when #153 is decided, or when nobody has used the preview after two minor
+Revisit when EF Core gets asynchronous materialization, when [ADR-027](adr-027-key-caching.md) is revisited, or when nobody has used the preview after two minor
 releases: then leave the sample and drop the package.

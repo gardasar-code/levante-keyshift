@@ -33,7 +33,7 @@ Transit отвечает `400` и на подмену, и на чужой кон
 | 5001–5004 | `ArgumentException` | Контекст |
 | 5005–5006 | `ArgumentException` | Пределы пакета: 128 записей, 32 MiB |
 | 5101–5105 | `ArgumentException`, `InvalidOperationException`, `NotSupportedException` | Ключ данных, возможности провайдера |
-| 5106 | `ArgumentException` | `EncryptStringAsync`: одиночный суррогат. `DecryptStringAsync`: данные не в UTF-8, читайте их через `DecryptAsync` |
+| 5106 | `ArgumentException` | Начиная с 0.2.0. `EncryptStringAsync`: одиночный суррогат. `DecryptStringAsync`: данные не в UTF-8, читайте их через `DecryptAsync` |
 | 5200–5217, 5219 | `OptionsValidationException`, `PlatformNotSupportedException` | Политики |
 | 5218 | `InvalidOperationException` | Повторный вызов `AddKeyshift` |
 | 5301–5303 | `ArgumentException`, `KeyNotFoundException` | Тестовые KMS |
