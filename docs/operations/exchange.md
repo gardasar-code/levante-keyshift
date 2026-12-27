@@ -10,7 +10,7 @@ public keys, so the application decrypts the records and encrypts the export for
 
 | The partner has | What to do |
 |---|---|
-| Keyshift and their own Vault or OpenBao, reachable from your application | Copies of the selected records, [migrated](migration.md) to their KMS by a separate job with its own policy: they stay encrypted, only the wrapping of their keys changes. Give the context of each record too. **Do not change the policy of the application itself:** new records would be protected by the partner's KMS |
+| Keyshift and their own Vault or OpenBao, reachable from your application | Copies of the selected records, [migrated](migration.md) to their KMS by a separate job with its own policy: they stay encrypted, only the wrapping of their keys changes. Give the context of each record too, and agree on `ProviderId` and `KeyId`: the partner registers their KMS under the same names. **Do not change the policy of the application itself:** new records would be protected by the partner's KMS |
 | Nothing special | [age](https://age-encryption.org) with a hybrid key, as described below |
 | OpenPGP, and cannot use anything else | A file for their OpenPGP key. Ask which algorithms their program supports: most keys in use are not post-quantum. We have not tested this way |
 
@@ -66,7 +66,8 @@ where the partner knows it is you, for example SFTP or HTTPS with a login, or si
 ssh-keygen -Y sign -f sender_key -n export export.age
 ```
 
-The partner has your public key in `senders.txt`, received and checked like theirs. It is one line with your name before the key:
+The partner has your public key in `senders.txt`, received and checked like theirs. It is one line with your name before
+the key, the same name as after `-I` below:
 
 ```text
 sender@example.com ssh-ed25519 AAAA...

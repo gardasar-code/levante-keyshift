@@ -172,9 +172,10 @@ internal sealed class PartnerExporter(IEnvelopeEncryptor encryptor, AgeProgram a
     {
         try
         {
-            process.Kill();
+            // With the children: a launcher in the place of age would leave one that holds the pipes, and the export would hang.
+            process.Kill(entireProcessTree: true);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException)
         {
             // It has already exited or is exiting.
         }

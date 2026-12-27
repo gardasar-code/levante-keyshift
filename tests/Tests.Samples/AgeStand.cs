@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Formats.Tar;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Levante.Keyshift.Samples.PartnerExport;
@@ -20,6 +21,7 @@ internal sealed class AgeStand : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("keyshift-age-");
     private readonly string _name = $"age{Guid.NewGuid():N}"[..12];
     private readonly ServiceProvider _services;
+    private string? _script;
 
     public AgeStand()
     {
@@ -87,8 +89,8 @@ internal sealed class AgeStand : IDisposable
     public PartnerExporter CreateExporter(string script)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Not verified on Windows: the program is replaced with a shell script.");
-        var path = GetPath("script");
-        File.WriteAllText(path, $"#!/bin/sh\n{script}\n");
+        var path = _script = GetPath("script");
+        File.WriteAllText(path, $"#!/bin/sh\necho $$ > \"$0.pid\"\n{script}\n");
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -136,6 +138,11 @@ internal sealed class AgeStand : IDisposable
     {
         Assert.Empty(Directory.GetFileSystemEntries(Path.GetDirectoryName(Destination)!));
         Assert.Empty(Process.GetProcessesByName(_name));
+        if (_script is not null)
+        {
+            var id = int.Parse(File.ReadAllText(_script + ".pid"), CultureInfo.InvariantCulture);
+            Assert.Throws<ArgumentException>(() => Process.GetProcessById(id));
+        }
     }
 
     public void Dispose()

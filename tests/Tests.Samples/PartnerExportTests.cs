@@ -238,19 +238,28 @@ public sealed class PartnerExportTests
         stand.AssertNothingIsLeft();
     }
 
-    /// <summary>The program does not read its input: the pipe is full, and the write itself waits.</summary>
+    /// <summary>
+    /// The program does not read its input: the pipe is full, and the write itself waits. Its child holds the pipes, so both must be
+    /// stopped.
+    /// </summary>
     [Fact]
     public async Task Should_Leave_Nothing_When_Canceled_While_Age_Is_Stuck()
     {
         using var stand = new AgeStand();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stand.CreateExporter("exec sleep 60").ExportAsync(
-                ReadAsync(stand), stand.CreateRecipient(), ExportId, stand.Destination, cancellation.Token)
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stand.CreateExporter("sleep 60\n:").ExportAsync(
+                ReadAndCancelAsync(), stand.CreateRecipient(), ExportId, stand.Destination, cancellation.Token)
             .WaitAsync(TimeSpan.FromSeconds(20), Ct));
 
         stand.AssertNothingIsLeft();
+
+        async IAsyncEnumerable<ExportRecord> ReadAndCancelAsync()
+        {
+            var record = await stand.CreateRecordAsync("first", new byte[3_000_000]);
+            cancellation.CancelAfter(TimeSpan.FromMilliseconds(500));
+            yield return record;
+        }
     }
 
     [Fact]
