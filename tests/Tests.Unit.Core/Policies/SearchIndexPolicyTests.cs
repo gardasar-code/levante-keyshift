@@ -146,6 +146,23 @@ public sealed class SearchIndexPolicyTests
         Assert.NotNull(PolicySnapshot.TryCreate(CreateOptions(), [provider], out _));
     }
 
+    /// <summary>Its addresses may be anything: it has not promised to report them.</summary>
+    [Fact]
+    public void Should_Not_Ask_For_Addresses_When_Provider_Does_Not_Declare_Search_Indexes()
+    {
+        var options = CreateOptions();
+        options.Policies[0].Read.Add(new RouteOptions { ProviderId = "kms-b", KeyId = "old" });
+        var other = new RecordingProvider(new InMemoryKeyWrappingProvider("kms-b").AddKey("old"))
+        {
+            Capabilities = ProviderCapabilities.None,
+            ChangeAddresses = static _ => throw new InvalidOperationException(),
+        };
+
+        var provider = new InMemoryKeyWrappingProvider("kms-a").AddKey(TestKeyshift.Key).AddKey("index");
+
+        Assert.NotNull(PolicySnapshot.TryCreate(options, [provider, other], out _));
+    }
+
     /// <summary>Without an index there is nothing to compare, and two names of one data key are allowed.</summary>
     [Fact]
     public void Should_Not_Ask_For_Addresses_When_Policy_Has_No_Indexes()
