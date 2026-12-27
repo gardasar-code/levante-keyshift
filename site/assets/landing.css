@@ -304,6 +304,10 @@ body {
   border-radius: var(--ks-radius-floating);
   box-shadow: var(--ks-shadow-floating);
 }
+/* A shadow is not visible on black. The accent layer also differs from the cards under the menu. */
+.ks-dark .menu div {
+  background: var(--ks-layer-accent);
+}
 
 .hero {
   display: grid;
