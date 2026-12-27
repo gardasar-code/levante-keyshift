@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Levante.Keyshift.Samples.WebDemo;
 
 /// <summary>
@@ -28,8 +25,7 @@ internal sealed class ProfileService(IEnvelopeEncryptor encryptor, ProfileReposi
             return null;
         }
 
-        using var email = await encryptor.DecryptAsync(envelope, CreateContext(tenantId, id), cancellationToken);
-        return Encoding.UTF8.GetString(email.Span);
+        return await encryptor.DecryptStringAsync(envelope, CreateContext(tenantId, id), cancellationToken);
     }
 
     /// <returns><see langword="false"/> if this tenant has no such profile.</returns>
@@ -45,17 +41,7 @@ internal sealed class ProfileService(IEnvelopeEncryptor encryptor, ProfileReposi
         return await repository.UpdateAsync(id, tenantId, envelope, cancellationToken);
     }
 
-    private async Task<byte[]> EncryptAsync(Guid tenantId, Guid id, string email, CancellationToken cancellationToken)
-    {
-        var plaintext = Encoding.UTF8.GetBytes(email);
-        try
-        {
-            return await encryptor.EncryptAsync(plaintext, CreateContext(tenantId, id), cancellationToken);
-        }
-        finally
-        {
-            // Only this copy: the string and the buffers of the request and the response stay until garbage collection.
-            CryptographicOperations.ZeroMemory(plaintext);
-        }
-    }
+    // The string and the buffers of the request and the response stay in memory until garbage collection.
+    private Task<byte[]> EncryptAsync(Guid tenantId, Guid id, string email, CancellationToken cancellationToken) =>
+        encryptor.EncryptStringAsync(email, CreateContext(tenantId, id), cancellationToken);
 }

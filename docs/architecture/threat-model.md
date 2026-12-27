@@ -88,8 +88,8 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I1 | Theft of storage or a backup (B3) | Data cannot be read without the KMS. The length of the data, the provider and the logical key name are visible | Closed, except for metadata |
 | I2 | Secrets in logs, metrics, spans and error messages | Constant messages without values, no HTTP spans. `TelemetryTests`, `LeakTests` | Closed |
 | I3 | The KMS host and port in a log | The SDK message has no address, but the inner .NET exception does, and loggers print it. A third-party adapter may put anything there | Partial, R5 |
-| I4 | Keys and data in a memory dump or swap | The DEK is in pinned memory and is zeroed. The garbage collector, HTTP and TLS may leave copies; the token is a string | Partial, R6 |
-| I5 | The caller forgets to release `SensitiveBuffer` | None: there is no finalizer, the data stays until garbage collection | Accepted |
+| I4 | Keys and data in a memory dump or swap | The DEK is in pinned memory and is zeroed. The garbage collector, HTTP and TLS may leave copies; the token is a string. The string methods clear their UTF-8 copy, but not the string | Partial, R6 |
+| I5 | The caller forgets to release `SensitiveBuffer` | None: there is no finalizer, the data stays until garbage collection. `DecryptStringAsync` releases the buffer itself, but its string cannot be cleared | Accepted |
 | I6 | A proxy reads the traffic (B5) | The system proxy is used, including from `HTTPS_PROXY`. With HTTPS it sees only the KMS name. **With `AllowInsecureHttp` it sees the token and the DEK** | Partial, R7 |
 | I7 | Learning the reason of a refusal from the error (B1) | All authentication failures look the same. The codes for format, policy and KMS differ: do not return them to an external user | Partial |
 | I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |

@@ -14,9 +14,12 @@ Levante.Keyshift.EncryptItemResult.EncryptItemResult(System.ReadOnlyMemory<byte>
 Levante.Keyshift.EncryptItemResult.Envelope.get -> System.ReadOnlyMemory<byte>?
 Levante.Keyshift.EncryptItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
 Levante.Keyshift.EncryptItemResult.IsSuccess.get -> bool
+Levante.Keyshift.EnvelopeEncryptorStringExtensions
 Levante.Keyshift.IEnvelopeEncryptor.EncryptBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptItemResult!>!>!
 override Levante.Keyshift.EncryptBatchItem.GetHashCode() -> int
 static Levante.Keyshift.EncryptBatchItem.operator !=(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
 static Levante.Keyshift.EncryptBatchItem.operator ==(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
+static Levante.Keyshift.EnvelopeEncryptorStringExtensions.DecryptStringAsync(this Levante.Keyshift.IEnvelopeEncryptor! encryptor, System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static Levante.Keyshift.EnvelopeEncryptorStringExtensions.EncryptStringAsync(this Levante.Keyshift.IEnvelopeEncryptor! encryptor, string! text, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
 ~override Levante.Keyshift.EncryptBatchItem.Equals(object obj) -> bool
 ~override Levante.Keyshift.EncryptBatchItem.ToString() -> string
