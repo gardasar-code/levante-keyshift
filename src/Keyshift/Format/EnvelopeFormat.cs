@@ -52,6 +52,20 @@ public static class EnvelopeFormat
             layout.AlgorithmId);
     }
 
+    /// <summary>
+    /// Returns the wrapped data key of an envelope as it is, without a KMS call and without a policy, for example to read the key
+    /// version that the KMS has written into it.
+    /// </summary>
+    /// <param name="envelope">The whole envelope. It is checked as strictly as before decryption.</param>
+    /// <returns>A part of <paramref name="envelope"/>, 1–16384 bytes. Its contents depend on the KMS.</returns>
+    /// <remarks>
+    /// The value is not authenticated: whoever can change the record can change it. Use it for counting and for selecting records, not
+    /// to decide that a record is intact. Do not log it: whoever may decrypt in the KMS gets the data key from it.
+    /// </remarks>
+    /// <exception cref="EnvelopeFormatException">The envelope is invalid, or its version or algorithm is not supported.</exception>
+    public static ReadOnlySpan<byte> ReadUnverifiedWrappedKey(ReadOnlySpan<byte> envelope) =>
+        envelope[EnvelopeReader.Read(envelope).WrappedKey];
+
     /// <summary>Whether this version of the SDK knows the algorithm. The platform may still not support it.</summary>
     internal static bool IsKnownAlgorithm(uint algorithmId) => algorithmId is Aes256Gcm or ChaCha20Poly1305;
 
