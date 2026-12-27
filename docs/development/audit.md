@@ -39,7 +39,7 @@ A violation of any of them is a vulnerability.
 | 10 | Migration to another key does not change the data, nonce, tag or commitment | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
 | 11 | Migration to another key returns a result only if the new wrapped key gives the DEK of the same record | `EnvelopeMigrator` | `EnvelopeMigratorTests` |
 | 12 | A search index depends on the tenant, the purpose and the whole value; the KMS never receives the value itself | `SearchIndexInput`, `SearchIndexer` | `SearchIndexerTests` |
-| 13 | The key of a search index is not used by a route or by another index of the policy | `PolicySnapshot` | `SearchIndexPolicyTests` |
+| 13 | The logical key of a search index is not used by a route or by another index of any policy. Two logical names with one key in the KMS are not detected | `PolicySnapshot` | `SearchIndexPolicyTests` |
 
 The caller must not change the passed buffers until the operation completes.
 

@@ -44,6 +44,10 @@ while (await profiles.RebuildAsync(ct) > 0)
 await ProfileDirectory.CreateSecondIndexAsync(database, ct);
 Console.WriteLine($"3. The index has a new key, passes over the table: {passes}.");
 
+profiles = At(IndexStage.Switched);
+Require((await profiles.FindAsync(tenant, "third@example.invalid", ct)) is not null, "The new index does not find the profile.");
+await ProfileDirectory.DropFirstIndexAsync(database, ct);
+
 profiles = At(IndexStage.Second);
 await ProfileDirectory.DropFirstColumnAsync(database, ct);
 Require((await profiles.FindAsync(tenant, "user@example.invalid", ct))?.Id == id, "The profile was lost.");

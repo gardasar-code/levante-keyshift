@@ -14,8 +14,8 @@ In the code below `encryptor` is `IEnvelopeEncryptor`, `store` runs the SQL show
 ## Before you start
 
 - **Search stops working.** Every encryption gives a different result, so search, sorting, joins and unique indexes on the
-  encrypted column are useless. Find such queries first. For a search by an exact value and for uniqueness there is a
-  [search index](search.md), but it does not suit every field. A plain hash of an email or a phone number is easy to guess.
+  encrypted column are useless. Find such queries first. For a search by an exact value and for uniqueness there is an
+  experimental [search index](search.md) (since 0.2.0), but it does not suit every field. A plain hash of an email or a phone number is easy to guess.
 - **The context must be known before the write.** It includes the record id, so the application creates the id, not the
   database. The context must be the same for writing, filling and reading:
 
