@@ -17,7 +17,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageTags>encryption;envelope-encryption;cryptography;security;aes-gcm;key-management;key-rotation;crypto-agility;kms;hashicorp-vault;vault;openbao;transit</PackageTags>
+    <PackageTags>encryption;envelope-encryption;field-encryption;dek;kek;cryptography;security;aes-gcm;key-management;key-rotation;crypto-agility;kms;hashicorp-vault;vault;vault-transit;openbao;transit</PackageTags>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>

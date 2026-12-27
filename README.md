@@ -8,8 +8,8 @@
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/18684?label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/18684)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/gardasar-code/levante-keyshift/blob/main/LICENSE)
 
-Envelope encryption SDK for .NET 10 and .NET 11 in which the KMS and the key change through configuration, not by
-rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
+Envelope encryption SDK for .NET 10 and .NET 11 with key rotation and crypto agility: the KMS and the key change through
+configuration, not by rewriting business code. The first adapter is Transit in HashiCorp Vault and OpenBao.
 
 > **No independent audit has been done.** Do not protect production data with it without your own review.
 
