@@ -59,10 +59,19 @@ public sealed class ConnectionFaultTests : IDisposable
     [Fact]
     public async Task Should_Serve_Other_Operations_When_One_Handshake_Is_Never_Answered()
     {
-        await using var stand = await StartAsync(TimeSpan.FromSeconds(3), ConnectionFault.Silent);
+        // The first TLS connection of a process is much slower than the next ones. It must not take the time of the second operation.
+        await using (var warmUp = await StartAsync(TimeSpan.FromMinutes(1)))
+        {
+            await WrapAsync(warmUp.Fixture);
+        }
+
+        await using var stand = await StartAsync(TimeSpan.FromSeconds(4.5), ConnectionFault.Silent);
 
         var first = Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
-        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+
+        // The handshake is given up after 4.5 seconds, so the second operation has 3.5 more for its own connection. Without that limit
+        // .NET gives up 5 seconds after the first operation ends, which is too late for the second one. So do not repeat it here.
+        await Task.Delay(TimeSpan.FromSeconds(3.5), Ct);
         await WrapAsync(stand.Fixture);
 
         Assert.Equal(KeyshiftErrorCode.ProviderTimeout, Assert.IsType<KeyProviderException>(await first).Code);
