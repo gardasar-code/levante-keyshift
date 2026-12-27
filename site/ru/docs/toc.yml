@@ -1,3 +1,7 @@
+- name: Начало работы
+  href: ../../../docs/getting-started.ru.md
+- name: Тестирование приложения
+  href: ../../../docs/testing.ru.md
 - name: Архитектура
   expanded: true
   items:

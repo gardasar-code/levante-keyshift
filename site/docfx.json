@@ -29,6 +29,7 @@
         "src": "../docs",
         "dest": "docs",
         "files": [
+          "*.md",
           "architecture/**.md",
           "development/*.md",
           "operations/*.md",

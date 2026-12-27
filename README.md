@@ -122,6 +122,7 @@ Native AOT is supported, except in `Levante.Keyshift.Vault.StrictTls`: [what is 
 
 ## Documentation
 
+- [Getting started](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/getting-started.md): the first encrypted record with a local Vault, step by step. [Testing your application](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/testing.md)
 - [Architecture](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/overview.md) and [decisions](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/architecture/decisions/README.md)
 - Before the first write: [choosing the context](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/context.md), [encrypting existing data](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/operations/plaintext.md)
 - [Configuration](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/configuration.md), [errors](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/errors.md), [telemetry](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/telemetry.md), [format](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/format.md), [compatibility](https://github.com/gardasar-code/levante-keyshift/blob/main/docs/reference/compatibility.md)

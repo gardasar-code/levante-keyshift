@@ -12,6 +12,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ### Added
 
+- **Documentation:** [getting started](docs/getting-started.md) with a local Vault and [testing your application](docs/testing.md) with
+  and without a KMS (#165).
 - **Batches:** `IEnvelopeEncryptor.EncryptBatchAsync` encrypts up to 128 records with one KMS request per key and returns an envelope or
   an error for each. With 8 callers and groups of 128 it is 11–15 times faster than single calls, for one record there is no gain. Your own
   implementations of the interface keep compiling, there the method throws `NotSupportedException` (`LKS5105`) (#149).
