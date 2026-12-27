@@ -2,6 +2,8 @@
   href: ../../../docs/getting-started.ru.md
 - name: Тестирование приложения
   href: ../../../docs/testing.ru.md
+- name: Сравнение с другими решениями
+  href: ../../../docs/comparison.ru.md
 - name: Архитектура
   expanded: true
   items:
@@ -56,6 +58,20 @@
           name: "ADR-021. Совместимость начиная с первой стабильной версии"
         - href: ../../../docs/architecture/decisions/adr-022-data-for-outside-recipient.ru.md
           name: "ADR-022. Данные для получателя вне KMS"
+        - href: ../../../docs/architecture/decisions/adr-023-key-version-in-record.ru.md
+          name: "ADR-023. Версия ключа в записи без обращения к KMS"
+        - href: ../../../docs/architecture/decisions/adr-024-kms-loss.ru.md
+          name: "ADR-024. Чтение данных при потере KMS"
+        - href: ../../../docs/architecture/decisions/adr-025-second-kms.ru.md
+          name: "ADR-025. Второй адаптер KMS: AWS KMS"
+        - href: ../../../docs/architecture/decisions/adr-026-ef-core.ru.md
+          name: "ADR-026. Свойства сущностей в EF Core"
+        - href: ../../../docs/architecture/decisions/adr-027-key-caching.ru.md
+          name: "ADR-027. Меньше вызовов KMS за счёт кеша ключей"
+        - href: ../../../docs/architecture/decisions/adr-028-large-objects.ru.md
+          name: "ADR-028. Объекты больше 16 MiB"
+        - href: ../../../docs/architecture/decisions/adr-029-exact-match-search.ru.md
+          name: "ADR-029. Поиск по точному совпадению в зашифрованных полях"
 - name: Справочник
   expanded: true
   items:
@@ -80,8 +96,14 @@
       href: ../../../docs/operations/context.ru.md
     - name: Шифрование существующих данных
       href: ../../../docs/operations/plaintext.ru.md
+    - name: Переход с другой библиотеки
+      href: ../../../docs/operations/from-another-library.ru.md
     - name: Миграция
       href: ../../../docs/operations/migration.ru.md
+    - name: Удаление данных арендатора
+      href: ../../../docs/operations/tenant-deletion.ru.md
+    - name: Резервные копии KMS
+      href: ../../../docs/operations/kms-backup.ru.md
     - name: Передача данных партнёру
       href: ../../../docs/operations/exchange.ru.md
     - name: Проверка доступности KMS
