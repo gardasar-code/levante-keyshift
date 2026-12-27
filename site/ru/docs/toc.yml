@@ -50,6 +50,8 @@
           name: "ADR-020. Архивы для получателя без доступа к KMS"
         - href: ../../../docs/architecture/decisions/adr-021-compatibility.ru.md
           name: "ADR-021. Совместимость начиная с первой стабильной версии"
+        - href: ../../../docs/architecture/decisions/adr-022-data-for-outside-recipient.ru.md
+          name: "ADR-022. Данные для получателя вне KMS"
 - name: Справочник
   expanded: true
   items:

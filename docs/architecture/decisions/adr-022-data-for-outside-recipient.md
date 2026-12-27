@@ -1,0 +1,68 @@
+[Русский](adr-022-data-for-outside-recipient.ru.md) | **English**
+
+# ADR-022. Data for a recipient outside the KMS
+
+Status: accepted, [#161](https://github.com/gardasar-code/levante-keyshift/issues/161).
+
+## Context
+
+A partner without access to our KMS needs a part of the data. [ADR-020](adr-020-archive-for-recipient.md) says to encrypt such an
+export with a complete tool, but does not say how to do it safely. On 26 December 2026 the owner accepted data exchange as a
+direction of the project.
+
+ADR-020 is revisited only when both of its conditions are true. Checked on 27 December 2026:
+
+1. **An archive for which exporting is not enough: no.** Nobody has described one. A partner who receives an export needs the data,
+   not our records encrypted separately.
+2. **A standard hybrid scheme in .NET or a maintained library: not yet.** There are parts of it, but none is ready:
+   - `EnvelopedCms` in .NET 11 supports [ML-KEM without a hybrid](https://www.rfc-editor.org/rfc/rfc9936.html), and
+     [not on Windows](https://github.com/dotnet/core/blob/main/release-notes/11.0/preview/rc2/libraries.md). On macOS .NET has no
+     ML-KEM. The method for hybrid keys exists, but in 11.0.1 it always throws `PlatformNotSupportedException`;
+   - the hybrid for CMS is approved, but
+     [not published as an RFC](https://datatracker.ietf.org/doc/draft-ietf-lamps-cms-composite-kem/). Its support is
+     [merged for .NET 12](https://github.com/dotnet/runtime/pull/134449);
+   - post-quantum HPKE is [still a draft](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/). `Hpke` in .NET 11 is experimental and
+     supports only classical keys;
+   - hybrid OpenPGP became a standard in June 2026, [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html). The .NET library we found
+     with it, [OneCrypto](https://github.com/recursive-ai-oss/onecrypto-csharp), is two months old and has had no independent audit;
+   - [AgeSharp](https://github.com/pscheid92/AgeSharp) reads and writes `age` with hybrid keys. Only previews are published, its
+     constructions have not been audited, and `age` is not an IETF standard.
+
+So the decision of ADR-020 stays: no recipients with public keys in the KMS port or in Wire v1.
+
+## Decision
+
+1. An export for a partner is one file in the format of another project. Keyshift does not define a format for exchange.
+2. The recommended format is [age](https://c2sp.org/age) with hybrid recipients `age1pq1` (ML-KEM-768 and X25519). The file is made by
+   the original `age` of a pinned version. Classical recipients are not used.
+3. The project gives a guide and a sample, not a package ([#162](https://github.com/gardasar-code/levante-keyshift/issues/162)). The
+   sample decrypts records one by one and passes them to `age` through stdin, so the plaintext is not written to disk.
+4. If the partner has their own Vault or OpenBao, ordinary migration remains the first choice.
+5. A package is considered only when all of this is true:
+   - somebody describes a case where running a separate program is impossible;
+   - a library has a stable version, a suitable licence and maintenance, and supports a hybrid scheme;
+   - its files are opened by the original tool of that format, and the other way round, on every system we support;
+   - it is a separate package: the core and the Vault adapter get no new dependencies.
+
+The public API, Wire v1 and the dependencies do not change.
+
+## Alternatives
+
+| Option | Why not |
+|---|---|
+| CMS with ML-KEM from .NET 11 | Not hybrid, not on Windows and macOS. `EnvelopedCms` keeps the whole export in memory and does not detect a changed file: in our check one changed bit gave other data without an error |
+| OpenPGP with RFC 9980 | A standard, but the partner's program must support it too. The guide may name it for a partner who already uses OpenPGP, without a promise of post-quantum protection |
+| A package on AgeSharp now | A dependency on previews of a library with one author, for a task that a separate program solves |
+| Our own format on `Hpke` or ML-KEM | Our own cryptographic protocol, and the partner would need our software |
+| Recipients with public keys in Keyshift | Rejected in ADR-020, its conditions are not met |
+
+## Consequences and revisit condition
+
+The application sees the plaintext of the whole export, and the binding of each record to its tenant and object ends there. `age` does
+not say who made the file, does not limit its lifetime and cannot revoke it. The sender must be confirmed with a signature or an
+authenticated channel. The partner's key must be checked through another channel before the first export.
+
+`age` becomes one more program to install, pin and update. The guide has to keep up with its versions.
+
+Revisit when both conditions of ADR-020 are true, or when all conditions of point 5 are. Check the second condition again when .NET 12
+is released, when the hybrid for CMS becomes an RFC, or when AgeSharp has a stable version.
