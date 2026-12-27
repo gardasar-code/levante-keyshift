@@ -18,5 +18,6 @@ Levante.Keyshift.IEnvelopeEncryptor.EncryptBatchAsync(System.Collections.Generic
 override Levante.Keyshift.EncryptBatchItem.GetHashCode() -> int
 static Levante.Keyshift.EncryptBatchItem.operator !=(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
 static Levante.Keyshift.EncryptBatchItem.operator ==(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
+static Levante.Keyshift.EnvelopeFormat.ReadUnverifiedWrappedKey(System.ReadOnlySpan<byte> envelope) -> System.ReadOnlySpan<byte>
 ~override Levante.Keyshift.EncryptBatchItem.Equals(object obj) -> bool
 ~override Levante.Keyshift.EncryptBatchItem.ToString() -> string

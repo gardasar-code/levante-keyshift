@@ -1,4 +1,5 @@
 using Levante.Keyshift.Format;
+using Levante.Keyshift.Vault;
 
 namespace Levante.Keyshift.Tests.Aspire;
 
@@ -70,6 +71,76 @@ public sealed class MigrationTests(StandFixture stand)
         ));
         Assert.Equal(Plaintext, await reader.ReadAsync(migrated.Envelope, Ct));
         await Assert.ThrowsAsync<KeyProviderException>(() => reader.ReadAsync(original, Ct));
+    }
+
+    [Theory]
+    [InlineData("vault", true)]
+    [InlineData("vault", false)]
+    [InlineData("openbao", true)]
+    [InlineData("openbao", false)]
+    public async Task Should_Select_Only_Old_Records_When_Key_Is_Rotated(string server, bool contextBinding)
+    {
+        using var role = await TransitRole.CreateAsync(
+            stand, server, Ct, contextBinding, operations: ["encrypt", contextBinding ? "decrypt" : "rewrap"]);
+        await using var host = new KeyshiftHost(("kms", role.ConfigureForMigration));
+        byte[][] records =
+        [
+            await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct),
+            await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct),
+        ];
+        Assert.Equal([1, 1], records.Select(ReadVersion));
+
+        await role.Admin.RotateKeyAsync(role.KeyName, Ct);
+        records = [.. records, await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct)];
+        var latest = await role.Admin.GetLatestKeyVersionAsync(role.KeyName, Ct);
+        Assert.Equal(2, latest);
+        Assert.Equal([1, 1, 2], records.Select(ReadVersion));
+
+        for (var i = 0; i < records.Length; i++)
+        {
+            if (ReadVersion(records[i]) < latest)
+            {
+                var result = await host.Migrator.MigrateAsync(records[i], KeyshiftHost.Context, Ct);
+                Assert.Equal(MigrationAction.Rewrapped, result.Action);
+                records[i] = result.Envelope.ToArray();
+            }
+        }
+
+        // The full pass confirms what the versions have shown.
+        Assert.Equal([2, 2, 2], records.Select(ReadVersion));
+        foreach (var record in records)
+        {
+            Assert.Equal(MigrationAction.Unchanged, (await host.Migrator.MigrateAsync(record, KeyshiftHost.Context, Ct)).Action);
+        }
+    }
+
+    [Theory]
+    [InlineData("vault", true)]
+    [InlineData("vault", false)]
+    [InlineData("openbao", true)]
+    [InlineData("openbao", false)]
+    public async Task Should_Find_Record_Only_In_Full_Pass_When_Its_Version_Is_Forged(string server, bool contextBinding)
+    {
+        using var role = await TransitRole.CreateAsync(
+            stand, server, Ct, contextBinding, operations: ["encrypt", contextBinding ? "decrypt" : "rewrap"]);
+        await using var host = new KeyshiftHost(("kms", role.ConfigureForMigration));
+        var record = await host.Encryptor.EncryptAsync(Plaintext, KeyshiftHost.Context, Ct);
+        await role.Admin.RotateKeyAsync(role.KeyName, Ct);
+
+        record[record.AsSpan().IndexOf("vault:v1:"u8) + "vault:v".Length] = (byte)'2';
+
+        // The selection would skip the record as an up-to-date one.
+        Assert.Equal(await role.Admin.GetLatestKeyVersionAsync(role.KeyName, Ct), ReadVersion(record));
+        var error = await Assert.ThrowsAsync<KeyProviderException>(
+            () => host.Migrator.MigrateAsync(record, KeyshiftHost.Context, Ct));
+        Assert.Equal(KeyshiftErrorCode.ProviderRejected, error.Code);
+    }
+
+    private static int ReadVersion(byte[] envelope)
+    {
+        Assert.True(VaultTransitCiphertext.TryReadUnverifiedKeyVersion(
+            EnvelopeFormat.ReadUnverifiedWrappedKey(envelope), out var version));
+        return version;
     }
 
     private static void AssertSamePayload(byte[] expected, byte[] actual)

@@ -53,6 +53,10 @@ internal sealed class TransitAdmin : IDisposable
     public Task RotateKeyAsync(string name, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/rotate", new { }, cancellationToken);
 
+    /// <summary>The version that new wraps use. An application role has no permission to read it.</summary>
+    public async Task<int> GetLatestKeyVersionAsync(string name, CancellationToken cancellationToken) =>
+        (await GetAsync($"transit/keys/{name}", cancellationToken)).GetProperty("data").GetProperty("latest_version").GetInt32();
+
     /// <summary>Forbids decrypting key versions below the specified one.</summary>
     public Task SetMinDecryptionVersionAsync(string name, int version, CancellationToken cancellationToken) =>
         PostAsync($"transit/keys/{name}/config", new { min_decryption_version = version }, cancellationToken);

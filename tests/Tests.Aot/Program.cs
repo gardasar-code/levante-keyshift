@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Levante.Keyshift;
+using Levante.Keyshift.Vault;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -42,6 +43,7 @@ for (var i = 0; i < 4; i++)
 }
 
 Require(records.TrueForAll(static x => IsRoutedTo(x, first)), "The records were not written through the first provider.");
+Require(records.TrueForAll(static x => IsFirstVersion(x)), "The key version was not read from a record.");
 await CheckAsync(records);
 Console.WriteLine($"2. {records.Count} records written through {first}, read one by one and as a batch.");
 
@@ -161,6 +163,10 @@ static byte[] CreateData(int index) => Encoding.UTF8.GetBytes($"user-{index}@exa
 // The names of the route are stored in the envelope as plain text.
 static bool IsRoutedTo(EnvelopeBatchItem item, string provider) =>
     item.Envelope.Span.IndexOf(Encoding.UTF8.GetBytes(provider)) >= 0;
+
+static bool IsFirstVersion(EnvelopeBatchItem item) =>
+    VaultTransitCiphertext.TryReadUnverifiedKeyVersion(EnvelopeFormat.ReadUnverifiedWrappedKey(item.Envelope.Span), out var version)
+    && version == 1;
 
 static void Require(bool condition, string error)
 {
