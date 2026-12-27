@@ -59,6 +59,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 - **New guide:** [deleting the data of a tenant](docs/operations/tenant-deletion.md) by deleting its key: the order of steps, a reversible
   rehearsal, what stays readable (#188).
+### Documentation
+
+- **New guide:** [moving from F23, Asherah or Vellum](docs/operations/from-another-library.md) without stopping the application: the
+  order, a background job that does not lose updates, and what each library needs until the end. Checked with the real packages (#196).
 
 ## [0.1.0] - 2026-12-26
 
