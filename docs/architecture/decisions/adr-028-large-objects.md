@@ -2,7 +2,7 @@
 
 # ADR-028. Objects larger than 16 MiB
 
-Status: proposed, [#152](https://github.com/gardasar-code/levante-keyshift/issues/152).
+Status: accepted, [#152](https://github.com/gardasar-code/levante-keyshift/issues/152).
 
 ## Context
 
@@ -224,6 +224,8 @@ without data. `DecryptToFileAsync` keeps this. `OpenIncompleteAsync` does not: b
 owner must accept this openly.
 
 ## Questions for the owner
+
+On 27 December 2026 the owner accepted all recommendations below. The guide is a separate issue, [#209](https://github.com/gardasar-code/levante-keyshift/issues/209).
 
 1. Is there a real application with objects above 16 MiB? Recommendation: without one, accept the no-go.
 2. Should the parts with a manifest become a guide with a tested sample? Recommendation: yes. Otherwise everyone invents the protocol, and
