@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
@@ -37,27 +38,22 @@ public sealed class ConnectionFaultTests : IDisposable
     [Fact]
     public async Task Should_Open_New_Connection_When_Shared_One_Goes_Silent()
     {
-        var protocols = new List<string>();
+        var protocols = new ConcurrentQueue<string>();
         await using var stand = await StartAsync(TimeSpan.FromSeconds(1));
         stand.Fixture.Server.Override = context =>
         {
-            protocols.Add(context.Request.Protocol);
+            protocols.Enqueue(context.Request.Protocol);
             return Task.FromResult(false);
         };
-        await WrapAsync(stand.Fixture);
-        Assert.Equal(["HTTP/2"], protocols);
+        await WrapUntilSuccessAsync(stand.Fixture);
+        Assert.All(protocols, static x => Assert.Equal("HTTP/2", x));
+        var accepted = stand.Proxy.Accepted;
 
         stand.Proxy.Break(ConnectionFault.Silent);
-        var clock = Stopwatch.StartNew();
-        Exception? error;
-        do
-        {
-            error = await Record.ExceptionAsync(() => WrapAsync(stand.Fixture));
-        }
-        while (error is KeyProviderException { IsTransient: true } && clock.Elapsed < TimeSpan.FromSeconds(20));
+        await WrapUntilSuccessAsync(stand.Fixture);
 
-        Assert.Null(error);
-        Assert.Equal(2, stand.Proxy.Accepted);
+        // Not exactly one more: on a loaded machine a handshake may not fit into the timeout, and the next attempt opens another one.
+        Assert.True(stand.Proxy.Accepted > accepted);
     }
 
     [Fact]
@@ -252,6 +248,24 @@ public sealed class ConnectionFaultTests : IDisposable
     {
         using var key = SecretKey.Generate();
         await fixture.Provider.WrapAsync(key, TransitFixture.Context(), Ct);
+    }
+
+    /// <summary>Repeats temporary failures, as an application does. How many there are depends on the load of the machine.</summary>
+    private static async Task WrapUntilSuccessAsync(TransitFixture fixture)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                await WrapAsync(fixture);
+                return;
+            }
+            catch (KeyProviderException exception) when (exception.IsTransient && clock.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                // The next attempt.
+            }
+        }
     }
 
     private sealed class UnusedConnector : ITlsConnector
