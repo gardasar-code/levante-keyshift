@@ -1,1 +1,22 @@
 #nullable enable
+Levante.Keyshift.EncryptBatchItem
+Levante.Keyshift.EncryptBatchItem.Context.get -> Levante.Keyshift.EncryptionContext
+Levante.Keyshift.EncryptBatchItem.Context.init -> void
+Levante.Keyshift.EncryptBatchItem.Deconstruct(out System.ReadOnlyMemory<byte> Plaintext, out Levante.Keyshift.EncryptionContext Context) -> void
+Levante.Keyshift.EncryptBatchItem.EncryptBatchItem() -> void
+Levante.Keyshift.EncryptBatchItem.EncryptBatchItem(System.ReadOnlyMemory<byte> Plaintext, Levante.Keyshift.EncryptionContext Context) -> void
+Levante.Keyshift.EncryptBatchItem.Equals(Levante.Keyshift.EncryptBatchItem other) -> bool
+Levante.Keyshift.EncryptBatchItem.Plaintext.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.EncryptBatchItem.Plaintext.init -> void
+Levante.Keyshift.EncryptItemResult
+Levante.Keyshift.EncryptItemResult.EncryptItemResult(Levante.Keyshift.KeyshiftException! error) -> void
+Levante.Keyshift.EncryptItemResult.EncryptItemResult(System.ReadOnlyMemory<byte> envelope) -> void
+Levante.Keyshift.EncryptItemResult.Envelope.get -> System.ReadOnlyMemory<byte>?
+Levante.Keyshift.EncryptItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
+Levante.Keyshift.EncryptItemResult.IsSuccess.get -> bool
+Levante.Keyshift.IEnvelopeEncryptor.EncryptBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptItemResult!>!>!
+override Levante.Keyshift.EncryptBatchItem.GetHashCode() -> int
+static Levante.Keyshift.EncryptBatchItem.operator !=(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
+static Levante.Keyshift.EncryptBatchItem.operator ==(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
+~override Levante.Keyshift.EncryptBatchItem.Equals(object obj) -> bool
+~override Levante.Keyshift.EncryptBatchItem.ToString() -> string

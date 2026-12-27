@@ -27,8 +27,8 @@ SDK использует `System.Diagnostics` и от OpenTelemetry не зав�
 не читает, в нём не видны, поэтому для [завершения миграции](../operations/migration.ru.md#закончена-ли-миграция) его
 недостаточно.
 
-Пакет — это одно измерение `keyshift.operation.duration` с `operation`, равным `decrypt_batch` или `migrate_batch`, без
-провайдера и маршрута: их может быть несколько. Если хотя бы одна запись неудачна, `outcome` равен `failed_records`. Результат и
+Пакет — это одно измерение `keyshift.operation.duration` с `operation`, равным `encrypt_batch`, `decrypt_batch` или
+`migrate_batch`, без провайдера и маршрута: их может быть несколько. Если хотя бы одна запись неудачна, `outcome` равен `failed_records`. Результат и
 маршрут каждой записи — в `keyshift.batch.records`, поэтому с пакетами смотрите обе метрики: например, чтения, которые остаются на
 старом KMS, считает и `keyshift.batch.records{operation="decrypt_batch", route="read"}`. В `keyshift.vault.request.duration` пакет —
 один запрос, и `status="400"` там может означать, что неудачна только часть элементов.

@@ -86,19 +86,18 @@ The job:
 ```csharp
 async Task FillAsync(int batchSize, CancellationToken ct)
 {
-    var options = new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct };
     while (await store.ReadUnfilledAsync(batchSize, ct) is { Count: > 0 } batch)
     {
-        await Parallel.ForEachAsync(batch, options, async (profile, token) => await EncryptAsync(profile, token));
-    }
-}
+        var results = await encryptor.EncryptBatchAsync(
+            [.. batch.Select(x => new EncryptBatchItem(Encoding.UTF8.GetBytes(x.Email), CreateContext(x.Id, x.TenantId)))], ct);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var envelope = results[i].Envelope?.ToArray() ?? throw results[i].Error!;
 
-// If the revision has changed, nothing is written: the application has already saved a newer value.
-async Task EncryptAsync(Profile profile, CancellationToken ct)
-{
-    var envelope = await encryptor.EncryptAsync(
-        Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
-    await store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
+            // If the revision has changed, nothing is written: the application has already saved a newer value.
+            await store.TryFillAsync(batch[i].Id, batch[i].Revision, envelope, ct);
+        }
+    }
 }
 ```
 
@@ -116,7 +115,9 @@ UPDATE profiles SET email_envelope = $3, revision = revision + 1 WHERE id = $1 A
   `REPEATABLE READ` and `SERIALIZABLE` a conflict arrives as error `40001`: read the record again.
 - **The job can be stopped at any moment.** Progress is stored in the data itself: the next run takes only records without an
   envelope. Two jobs at once are safe but waste KMS calls.
-- **An error stops the job.** Run it again if `IsTransient` is `true`; otherwise fix the cause first, see
+- **One request to the KMS per batch.** `batchSize` is at most 128 and the texts of a batch take at most 32 MiB. The number of KMS
+  requests and the time are in [performance](../development/performance.md#one-batch-or-many-calls).
+- **An error stops the job.** Records of the same batch before the failed one are saved. Run it again if `IsTransient` is `true`; otherwise fix the cause first, see
   [errors](../reference/errors.md).
 
 **Check:** the query returns zero.
@@ -152,6 +153,13 @@ async Task<int> CheckAsync(int batchSize, CancellationToken ct)
     }
 
     return mismatches;
+}
+
+async Task EncryptAsync(Profile profile, CancellationToken ct)
+{
+    var envelope = await encryptor.EncryptAsync(
+        Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
+    await store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
 }
 
 async Task<bool> IsMatchAsync(Profile profile, CancellationToken ct)

@@ -34,6 +34,22 @@ public interface IEnvelopeEncryptor
         IBufferWriter<byte> destination,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Encrypts many records, each with its own data key. Records with the same KMS and key go in one request if the provider
+    /// supports <see cref="ProviderCapabilities.Batch"/>; otherwise the calls are made one by one.
+    /// </summary>
+    /// <param name="items">
+    /// Data, each with its own context. The data must not change until the operation completes. Limits: <see cref="EnvelopeBatch"/>.
+    /// </param>
+    /// <param name="cancellationToken">Cancellation token. After cancellation there are no partial results.</param>
+    /// <returns>An envelope or an error for each record, in the order of <paramref name="items"/>.</returns>
+    /// <remarks>Repeat only the records with an error: the others are done.</remarks>
+    /// <exception cref="ArgumentException">The batch exceeds a limit, or a context was not created by its factory.</exception>
+    /// <exception cref="NotSupportedException">This implementation does not support batches.</exception>
+    Task<IReadOnlyList<EncryptItemResult>> EncryptBatchAsync(
+        IReadOnlyList<EncryptBatchItem> items, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("LKS5105: this implementation does not support batches.");
+
     /// <summary>Verifies and decrypts an envelope.</summary>
     /// <param name="envelope">Envelope.</param>
     /// <param name="context">The same context as used for writing.</param>

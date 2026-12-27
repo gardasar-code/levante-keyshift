@@ -10,8 +10,11 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
 {
     private SecretKey? _key;
 
-    /// <summary>Envelope of the caller, or the new one after <see cref="FinishReencryption"/>.</summary>
+    /// <summary>Envelope of the caller, or the new one after encryption.</summary>
     public ReadOnlyMemory<byte> Envelope { get; private set; } = item.Envelope;
+
+    /// <summary>Data of the caller that has no envelope yet.</summary>
+    public ReadOnlyMemory<byte> NewData { get; init; }
 
     public EnvelopeLayout Layout { get; private set; }
 
@@ -62,6 +65,24 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
         }
     }
 
+    /// <summary>Finds the write route of <see cref="NewData"/> and creates its data key. No KMS calls.</summary>
+    /// <exception cref="ArgumentException">The context was created bypassing the factory.</exception>
+    public void PrepareNew(PolicySnapshot policy)
+    {
+        try
+        {
+            var target = policy.ResolveWrite(item.Context, NewData.Length);
+            AssociatedData = AssociatedData.Create(item.Context, target.AlgorithmId);
+            Source = Target = target;
+            IsWriteRoute = true;
+            Key = SecretKey.Generate();
+        }
+        catch (KeyshiftException exception)
+        {
+            Fail(exception);
+        }
+    }
+
     /// <summary>Whether the target uses another data algorithm, so replacing the wrapped key is not enough.</summary>
     public bool ChangesAlgorithm => Target!.AlgorithmId != Layout.AlgorithmId;
 
@@ -84,11 +105,12 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
     /// </summary>
     public void FinishReencryption()
     {
-        (Envelope, Layout) = EnvelopeEncryptor.Seal(
-            Target!, Key, NewWrappedKey.Span, AssociatedData, Plaintext!.Span);
-        Dispose();
+        Seal(Plaintext!.Span);
         IsReencrypted = true;
     }
+
+    /// <summary>Encrypts <see cref="NewData"/> with the data key, already wrapped by the target, and zeroes the key.</summary>
+    public void Encrypt() => Seal(NewData.Span);
 
     public void Fail(KeyshiftException error)
     {
@@ -101,5 +123,11 @@ internal sealed class BatchEntry(EnvelopeBatchItem item) : IDisposable
     {
         _key?.Dispose();
         Plaintext?.Dispose();
+    }
+
+    private void Seal(ReadOnlySpan<byte> plaintext)
+    {
+        (Envelope, Layout) = EnvelopeEncryptor.Seal(Target!, Key, NewWrappedKey.Span, AssociatedData, plaintext);
+        Dispose();
     }
 }

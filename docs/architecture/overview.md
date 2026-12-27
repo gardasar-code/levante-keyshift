@@ -36,7 +36,7 @@ The optional `Levante.Keyshift.Vault.StrictTls` replaces the TLS of the Transit 
 2. The KMS unwraps the data key.
 3. `key_commitment` and the tag are verified. Only after that does the calling code receive the data.
 
-Encrypting or decrypting one record makes one KMS call. Each operation works with one policy snapshot. Data keys are not cached.
+Encrypting or decrypting one record makes one KMS call; [a batch](#many-records-at-once) needs fewer. Each operation works with one policy snapshot. Data keys are not cached.
 
 ## Many records at once
 
@@ -60,7 +60,8 @@ for (var i = 0; i < batch.Count; i++)
 - Records with the same KMS and key go in one request. Each of them still has its own data key and context.
 - One damaged record does not hide the others. **Check every result:** the call itself does not throw for a failed record, even when
   the KMS is unavailable.
-- Limits: 128 records and 32 MiB of envelopes in one batch. All decrypted data stays in memory until the batch is disposed.
+- `EncryptBatchAsync` writes many records the same way: every result has either `Envelope` or `Error`. Repeat only the failed ones.
+- Limits: 128 records and 32 MiB in one batch, of envelopes or, when encrypting, of data. All decrypted data stays in memory until the batch is disposed.
 - A provider without batch support gets the calls one by one. This works, but gives no gain; neither does a batch of one record.
   [The numbers](../development/performance.md#one-batch-or-many-calls).
 - Moving records to another KMS works the same way: [migration](../operations/migration.md#many-records-in-one-batch).

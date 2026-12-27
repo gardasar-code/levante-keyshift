@@ -46,6 +46,30 @@ public sealed class BatchTests(StandFixture stand)
     }
 
     [Theory]
+    [InlineData("vault", true)]
+    [InlineData("openbao", true)]
+    [InlineData("vault", false)]
+    [InlineData("openbao", false)]
+    public async Task Should_Encrypt_Batch_That_Single_And_Batch_Reads_Accept(string server, bool contextBinding)
+    {
+        using var role = await TransitRole.CreateAsync(stand, server, Ct, contextBinding);
+        await using var host = new KeyshiftHost(("kms", role.Configure));
+        EncryptBatchItem[] items = [.. Enumerable.Range(0, 128).Select(static i => new EncryptBatchItem(
+            Data(i), EncryptionContext.Create(Guid.NewGuid(), KeyshiftHost.Context.Purpose, $"profile-{i}")))];
+
+        var written = await host.Encryptor.EncryptBatchAsync(items, Ct);
+        await role.SetOperationsAsync(Ct, "decrypt");
+        var forbidden = await host.Encryptor.EncryptBatchAsync(items, Ct);
+        using var read = await host.Encryptor.DecryptBatchAsync(
+            [.. written.Select((x, i) => new EnvelopeBatchItem(x.Envelope!.Value, items[i].Context))], Ct);
+        using var single = await host.Encryptor.DecryptAsync(written[127].Envelope!.Value, items[127].Context, Ct);
+
+        Assert.All(read, static (x, i) => Assert.Equal(Data(i), x.Plaintext!.Span.ToArray()));
+        Assert.Equal(Data(127), single.Span.ToArray());
+        Assert.All(forbidden, static x => Assert.Equal(KeyshiftErrorCode.KeyUnavailable, x.Error?.Code));
+    }
+
+    [Theory]
     [InlineData("vault")]
     [InlineData("openbao")]
     public async Task Should_Report_Every_Record_When_All_Fail_Or_Key_Is_Unavailable(string server)

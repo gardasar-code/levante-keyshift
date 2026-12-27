@@ -137,6 +137,26 @@ is the only limit.
 Not measured: a server with storage and an audit log, other clients on the same server, records of different keys in one batch, and
 batches where some records fail.
 
+**Writing.** `EncryptBatchAsync` was measured separately on 27.12.2026 with the same method: records of 4 KiB, Vault 2.2.3, the median
+of six passes, load average 3–9. Compare the columns with each other, not with the tables above: the servers and the delays differ
+slightly. [Raw results](../../tests/Tests.Benchmarks/results/2026-12-27-batch-write.txt).
+
+| Records in a group | Callers | 0.2 ms, single | 0.2 ms, batch | 5 ms, single | 5 ms, batch | 12 ms, single | 12 ms, batch |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 3,900 | 4,200 (×1.1) | 130 | 130 (×1.0) | 67 | 66 (×1.0) |
+| 1 | 8 | 10,000 | 10,000 (×1.0) | 970 | 960 (×1.0) | 510 | 510 (×1.0) |
+| 8 | 1 | 9,200 | 30,000 (×3.3) | 910 | 990 (×1.1) | 500 | 520 (×1.0) |
+| 8 | 8 | 14,000 | 63,000 (×4.4) | 6,100 | 7,100 (×1.2) | 3,600 | 4,000 (×1.1) |
+| 32 | 1 | 13,000 | 65,000 (×5.1) | 2,700 | 3,600 (×1.3) | 1,700 | 2,000 (×1.2) |
+| 32 | 8 | 14,000 | 140,000 (×9.7) | 7,500 | 25,000 (×3.4) | 4,000 | 15,000 (×3.7) |
+| 128 | 1 | 15,000 | 41,000 (×2.8) | 5,800 | 12,000 (×2.0) | 3,300 | 7,400 (×2.2) |
+| 128 | 8 | 14,000 | 210,000 (×15) | 7,500 | 85,000 (×11) | 4,000 | 49,000 (×12) |
+
+One record gains nothing. For 8 callers the gain is 3–10 times with 32 records and 11–15 times with 128. One caller at 5 and 12 ms gains
+about 2 times with 128 records and nothing noticeable with fewer. One caller with 128 records and no delay is unstable: 35,000–66,000
+records per second. `MaxConcurrency = 256` without batches gives 16,000, 14,000 and 13,000 records per second for 8 callers with 128
+records each. Memory per record is about half from 8 records on.
+
 ## Strict TLS and the usual one
 
 [Strict TLS](../operations/vault.md#requiring-the-group-for-one-provider) against the TLS of the platform, writes of 256 bytes to Vault

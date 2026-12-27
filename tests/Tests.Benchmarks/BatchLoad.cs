@@ -10,7 +10,7 @@ namespace Levante.Keyshift.Tests.Benchmarks;
 
 /// <summary>
 /// Batch operations of the SDK against parallel single ones, for groups of the same number of records of 4 KiB:
-/// reading them and moving them to another KMS. A caller starts the next group when the whole previous one is done.
+/// writing them, reading them and moving them to another KMS. A caller starts the next group when the whole previous one is done.
 /// </summary>
 internal static class BatchLoad
 {
@@ -26,11 +26,16 @@ internal static class BatchLoad
     private static readonly EncryptionContext[] Contexts =
         [.. Enumerable.Range(0, RecordCount).Select(static i => EncryptionContext.Create(Guid.NewGuid(), Purpose, $"profile-{i}"))];
 
+    private static readonly byte[] Plaintext = RandomNumberGenerator.GetBytes(4096);
+
     private delegate Task RecordOperation(IServiceProvider services, int record);
 
     private delegate Task BatchOperation(IServiceProvider services, IReadOnlyList<int> records);
 
-    public static async Task RunAsync(TransitServer source, TransitServer target)
+    /// <param name="source">KMS that the records are moved from.</param>
+    /// <param name="target">KMS for writing and reading, and the one that the records are moved to.</param>
+    /// <param name="onlyScenario"><c>write</c>, <c>read</c> or <c>migrate</c>. Without it all three run.</param>
+    public static async Task RunAsync(TransitServer source, TransitServer target, string? onlyScenario)
     {
         Console.WriteLine($"{RuntimeInformation.FrameworkDescription}, {RuntimeInformation.OSDescription}");
         Console.WriteLine($"Source: {await source.DescribeAsync()}");
@@ -41,6 +46,16 @@ internal static class BatchLoad
 
         var atTarget = await EncryptAsync(Target, target);
         var atSource = await EncryptAsync(Source, source);
+        await RunScenarioAsync(
+            "write",
+            static async (services, i) =>
+                await services.GetRequiredService<IEnvelopeEncryptor>().EncryptAsync(Plaintext, Contexts[i]),
+            static async (services, records) =>
+            {
+                var result = await services.GetRequiredService<IEnvelopeEncryptor>()
+                    .EncryptBatchAsync([.. records.Select(static i => new EncryptBatchItem(Plaintext, Contexts[i]))]);
+                Check(result.All(static x => x.IsSuccess));
+            });
         await RunScenarioAsync(
             "read",
             async (services, i) =>
@@ -77,6 +92,11 @@ internal static class BatchLoad
 
         async Task RunScenarioAsync(string scenario, RecordOperation single, BatchOperation batch)
         {
+            if (onlyScenario is not null && onlyScenario != scenario)
+            {
+                return;
+            }
+
             foreach (var size in new[] { 1, 8, 32, 128 })
             {
                 foreach (var callers in new[] { 1, 8 })

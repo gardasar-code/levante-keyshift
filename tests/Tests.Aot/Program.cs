@@ -45,6 +45,10 @@ Require(records.TrueForAll(static x => IsRoutedTo(x, first)), "The records were 
 await CheckAsync(records);
 Console.WriteLine($"2. {records.Count} records written through {first}, read one by one and as a batch.");
 
+var written = await encryptor.EncryptBatchAsync([.. records.Select((x, i) => new EncryptBatchItem(CreateData(i), x.Context))]);
+Require(written.All(static x => x.IsSuccess), "A record of the batch was not written.");
+await CheckAsync([.. written.Select((x, i) => records[i] with { Envelope = x.Envelope!.Value })]);
+
 await RequireErrorAsync(
     KeyshiftErrorCode.PolicyViolation, () => encryptor.EncryptAsync(new byte[1], CreateContext(Guid.NewGuid(), 0)));
 await RequireErrorAsync(

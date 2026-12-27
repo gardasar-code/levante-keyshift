@@ -169,19 +169,18 @@ public sealed class PlaintextMigrationTests(StandFixture stand) : IAsyncLifetime
 
     private async Task FillAsync(int batchSize, CancellationToken ct)
     {
-        var options = new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct };
         while (await _store.ReadUnfilledAsync(batchSize, ct) is { Count: > 0 } batch)
         {
-            await Parallel.ForEachAsync(batch, options, async (profile, token) => await EncryptAsync(profile, token));
-        }
-    }
+            var results = await _host.Encryptor.EncryptBatchAsync(
+                [.. batch.Select(x => new EncryptBatchItem(Encoding.UTF8.GetBytes(x.Email), CreateContext(x.Id, x.TenantId)))], ct);
+            for (var i = 0; i < batch.Count; i++)
+            {
+                var envelope = results[i].Envelope?.ToArray() ?? throw results[i].Error!;
 
-    // If the revision has changed, nothing is written: the application has already saved a newer value.
-    private async Task EncryptAsync(Profile profile, CancellationToken ct)
-    {
-        var envelope = await _host.Encryptor.EncryptAsync(
-            Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
-        await _store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
+                // If the revision has changed, nothing is written: the application has already saved a newer value.
+                await _store.TryFillAsync(batch[i].Id, batch[i].Revision, envelope, ct);
+            }
+        }
     }
 
     private async Task<int> CheckAsync(int batchSize, CancellationToken ct)
@@ -203,6 +202,13 @@ public sealed class PlaintextMigrationTests(StandFixture stand) : IAsyncLifetime
         }
 
         return mismatches;
+    }
+
+    private async Task EncryptAsync(Profile profile, CancellationToken ct)
+    {
+        var envelope = await _host.Encryptor.EncryptAsync(
+            Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
+        await _store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
     }
 
     private async Task<bool> IsMatchAsync(Profile profile, CancellationToken ct)

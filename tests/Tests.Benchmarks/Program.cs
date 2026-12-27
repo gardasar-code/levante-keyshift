@@ -14,11 +14,12 @@ if (args is ["tls", var mode, var tlsAddress, var tlsTokenFile, var tlsCaFile])
     return;
 }
 
-if (args is ["batch", var sourceAddress, var sourceTokenFile, var targetAddress, var targetTokenFile, var caFile])
+if (args is ["batch", var sourceAddress, var sourceTokenFile, var targetAddress, var targetTokenFile, var caFile, .. var scenario])
 {
     await BatchLoad.RunAsync(
         new TransitServer(new Uri(sourceAddress), sourceTokenFile, caFile),
-        new TransitServer(new Uri(targetAddress), targetTokenFile, caFile));
+        new TransitServer(new Uri(targetAddress), targetTokenFile, caFile),
+        scenario.FirstOrDefault());
     return;
 }
 
