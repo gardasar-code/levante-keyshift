@@ -21,6 +21,7 @@ path "transit/decrypt/profile" { capabilities = ["update"] }
 ```
 
 Do not grant `create`: with it, `encrypt` silently creates a key if the name has a typo.
+With a key per tenant, it also creates a new key for a [deleted tenant](tenant-deletion.md).
 
 The migration job runs under a separate role with `EnableRewrap = true`. Its permissions depend on `ContextBinding`:
 

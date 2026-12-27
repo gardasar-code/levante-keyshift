@@ -98,6 +98,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | I7 | Learning the reason of a refusal from the error (B1) | All authentication failures look the same. The codes for format, policy and KMS differ: do not return them to an external user | Partial |
 | I8 | The token or the client certificate key is readable by other users of the host (B4) | The SDK does not check file permissions | Accepted |
 | I9 | Exported data is read later or by others (B7) | None after the export: there is no expiry, revocation or link to the tenant and object. The plaintext passes through the memory of `age`, which is not cleared | Accepted |
+| I10 | Data of a tenant is readable after its key was deleted (B3, B5) | The SDK keeps no copy of the key or of the data key outside the record, and the role without `create` does not create the key again. `TenantDeletionTests`. A copy of the KMS, a record under a shared key and decrypted data stay readable: [what remains](../operations/tenant-deletion.md#what-remains) | Partial |
 
 ### D. Denial of service
 
