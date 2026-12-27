@@ -22,7 +22,8 @@ if [[ "${actual%% *}" != "$hash" ]]; then
 fi
 
 case "$file" in
-  *.zip) unzip -q "$archive" -d "$1" ;;
+  # Git Bash on GitHub has no unzip, and its own tar does not read zip. The tar of Windows does.
+  *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$1" ;;
   *) tar -xzf "$archive" -C "$1" ;;
 esac
 echo "$1/age"
