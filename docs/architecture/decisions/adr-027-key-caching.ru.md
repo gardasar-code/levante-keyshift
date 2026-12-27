@@ -2,7 +2,7 @@
 
 # ADR-027. Меньше вызовов KMS за счёт кеша ключей
 
-Статус: предложено, [#153](https://github.com/gardasar-code/levante-keyshift/issues/153).
+Статус: принято, [#153](https://github.com/gardasar-code/levante-keyshift/issues/153).
 
 ## Контекст
 
