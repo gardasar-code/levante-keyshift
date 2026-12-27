@@ -597,7 +597,7 @@ body {
 .read {
   min-height: 8rem;
 }
-.read h2,
+.read h3,
 .say h3 {
   font: var(--ks-text-h3);
   letter-spacing: 0;
@@ -1804,5 +1804,21 @@ html:not(.js) .targets li {
   }
   .targets .seg button {
     padding-inline: var(--ks-space-03);
+  }
+}
+
+/* Read aloud, not shown. */
+.ks .aside {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The system already asked for stillness: there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+  .ks :is([data-do='hold'], [data-do='walk']) {
+    display: none;
   }
 }
