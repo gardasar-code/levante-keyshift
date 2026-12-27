@@ -23,6 +23,22 @@ public sealed class FakeProviderContractTests
     }
 
     [Fact]
+    public async Task Should_Satisfy_Search_Index_Contract_When_Key_Is_Rotated()
+    {
+        var provider = new InMemoryKeyWrappingProvider("kms-a").AddKey("index").AddKey("other-index");
+
+        await new KeyWrappingProviderContract(provider, "key", "missing").VerifySearchIndexAsync(
+            "index",
+            "other-index",
+            _ =>
+            {
+                provider.RotateKey("index");
+                return Task.CompletedTask;
+            },
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task Should_Satisfy_Contract_When_Provider_Is_Minimal()
     {
         var provider = new KeyWrapPaddedProvider("kms-b").AddKey("key");

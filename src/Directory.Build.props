@@ -6,6 +6,8 @@
     <RootNamespace>$(AssemblyName)</RootNamespace>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- LKS9003: the packages implement the experimental search index. The mark is for their users. -->
+    <NoWarn>$(NoWarn);LKS9003</NoWarn>
   </PropertyGroup>
 
   <!-- NuGet metadata, SourceLink and symbols. -->

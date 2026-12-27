@@ -1,7 +1,7 @@
 namespace Levante.Keyshift.Tests.Shared;
 
 /// <summary>Provider decorator: counts calls and allows overriding the behavior before each of them.</summary>
-internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappingProvider, IBatchKeyWrappingProvider
+internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappingProvider, IBatchKeyWrappingProvider, IIndexKeyProvider
 {
     private int _calls;
 
@@ -29,6 +29,12 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
 
     /// <summary>Override of the results of a batch unwrap.</summary>
     public Func<IReadOnlyList<UnwrapBatchResult>, IReadOnlyList<UnwrapBatchResult>>? ChangeUnwrappedBatch { get; set; }
+
+    /// <summary>Digests passed to the provider for search indexes. The memory of the core itself, not a copy.</summary>
+    public List<ReadOnlyMemory<byte>> Digests { get; } = [];
+
+    /// <summary>Override of the calculated search indexes.</summary>
+    public Func<IReadOnlyList<IndexKeyResult>, IReadOnlyList<IndexKeyResult>>? ChangeIndexes { get; set; }
 
     /// <summary>Last binding passed to the provider.</summary>
     public byte[] LastBinding { get; private set; } = [];
@@ -94,6 +100,16 @@ internal sealed class RecordingProvider(IKeyWrappingProvider inner) : IKeyWrappi
         var results = await ((IBatchKeyWrappingProvider)inner).UnwrapBatchAsync(keyId, items, cancellationToken);
         AfterBatch?.Invoke();
         return ChangeUnwrappedBatch is { } change ? change(results) : results;
+    }
+
+    public async Task<IReadOnlyList<IndexKeyResult>> ComputeIndexBatchAsync(
+        string keyId, IReadOnlyList<ReadOnlyMemory<byte>> digests, CancellationToken cancellationToken)
+    {
+        Batches.Add(digests.Count);
+        Digests.AddRange(digests);
+        await EnterAsync(new WrapContext(keyId), cancellationToken);
+        var results = await ((IIndexKeyProvider)inner).ComputeIndexBatchAsync(keyId, digests, cancellationToken);
+        return ChangeIndexes is { } change ? change(results) : results;
     }
 
     private async Task EnterAsync(WrapContext context, CancellationToken cancellationToken)

@@ -1,5 +1,6 @@
 using Levante.Keyshift.Testing;
 using Levante.Keyshift.Tests.Shared.Vault;
+using Levante.Keyshift.Vault;
 
 namespace Levante.Keyshift.Tests.Contract;
 
@@ -22,6 +23,25 @@ public sealed class VaultProviderContractTests
         await contract.VerifyAllAsync(ct);
         await contract.VerifyWrapIsRandomizedAsync(ct);
         await contract.VerifyRewrapAsync(
+            _ =>
+            {
+                fixture.Server.RotateKey(TransitFixture.KeyName);
+                return Task.CompletedTask;
+            },
+            ct);
+    }
+
+    [Fact]
+    public async Task Should_Satisfy_Search_Index_Contract_When_Provider_Is_Vault_Transit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var fixture = await TransitFixture.StartAsync(
+            ct, static x => x.Keys.Add(new VaultTransitKeyOptions { KeyId = "other-index", TransitKeyName = "other" }));
+        fixture.Server.AddKey("other");
+
+        await new KeyWrappingProviderContract(fixture.Provider, "unused", "missing").VerifySearchIndexAsync(
+            TransitFixture.KeyId,
+            "other-index",
             _ =>
             {
                 fixture.Server.RotateKey(TransitFixture.KeyName);

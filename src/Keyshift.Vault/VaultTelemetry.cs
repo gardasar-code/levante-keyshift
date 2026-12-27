@@ -61,13 +61,13 @@ internal sealed class VaultTelemetry : IDisposable
     /// <summary>Mode of a provider that uses the TLS of the platform. .NET does not show its group.</summary>
     public static string GetPlatformTlsMode(Uri address) => address.Scheme == Uri.UriSchemeHttps ? SystemDefaultTlsMode : "none";
 
-    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="operation">encrypt, decrypt, rewrap or hmac.</param>
     /// <param name="status">HTTP status code, <c>timeout</c>, <c>canceled</c> or <c>connection_error</c>.</param>
     /// <param name="duration">Attempt duration.</param>
     public void RecordRequest(string operation, string status, TimeSpan duration) =>
         _duration.Record(duration.TotalSeconds, _provider, new("operation", operation), new("status", status));
 
-    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="operation">encrypt, decrypt, rewrap or hmac.</param>
     /// <param name="reason"><c>backoff</c> or <c>token_refresh</c>.</param>
     public void RecordRetry(string operation, string reason) =>
         _retries.Add(1, _provider, new("operation", operation), new("reason", reason));
@@ -87,7 +87,7 @@ internal sealed class VaultTelemetry : IDisposable
     /// Adds an event with the request identifier to the current span if the SDK created it. Other spans belong to the
     /// application and are not changed. The identifier is unique, so it never goes into metrics.
     /// </summary>
-    /// <param name="operation">encrypt, decrypt or rewrap.</param>
+    /// <param name="operation">encrypt, decrypt, rewrap or hmac.</param>
     /// <param name="response">Body of a successful response. It may hold a data key.</param>
     public static void RecordResponse(string operation, ReadOnlySpan<byte> response)
     {

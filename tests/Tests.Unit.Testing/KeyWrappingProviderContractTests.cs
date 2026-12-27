@@ -46,6 +46,47 @@ public sealed class KeyWrappingProviderContractTests
         await Assert.ThrowsAsync<ContractViolationException>(() => Contract(provider).VerifyBatchAsync(Ct));
     }
 
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("undeclared", null)]
+    [InlineData("unimplemented", "not implemented")]
+    [InlineData("random", "equal digests")]
+    [InlineData("truncated", "different digests")]
+    [InlineData("plain", "digest itself")]
+    [InlineData("shared", "different keys")]
+    [InlineData("positional", "depend on the batch")]
+    [InlineData("short", "32 bytes")]
+    [InlineData("unknown", "unknown key")]
+    [InlineData("latest", "rotation of the key")]
+    public async Task Should_Detect_Violation_When_Search_Index_Is_Not_Stable(string violation, string? message)
+    {
+        var inner = new InMemoryKeyWrappingProvider("index").AddKey("index").AddKey("other");
+        IKeyWrappingProvider provider = violation == "unimplemented"
+            ? new ForgetfulWrapper(inner)
+            : new BrokenIndexProvider(inner, violation);
+        var isRotated = false;
+        Task VerifyAsync() => Contract(provider).VerifySearchIndexAsync(
+            "index",
+            "other",
+            _ =>
+            {
+                isRotated = true;
+                (provider as BrokenIndexProvider)?.Rotate();
+                return Task.CompletedTask;
+            },
+            Ct);
+
+        if (message is null)
+        {
+            await VerifyAsync();
+            Assert.Equal(violation.Length == 0, isRotated);
+            return;
+        }
+
+        var error = await Assert.ThrowsAsync<ContractViolationException>(VerifyAsync);
+        Assert.Contains(message, error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Without a binding migration does not unwrap the new wrapped key, so only the contract can notice the loss.</summary>
     [Theory]
     [InlineData("lost", "changed the data key")]
@@ -362,5 +403,64 @@ public sealed class KeyWrappingProviderContractTests
         public Task<RewrapResult> RewrapAsync(
             ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken) =>
             Task.FromResult(RewrapResult.Changed(wrappedKey));
+    }
+
+    /// <summary>Provider whose indexes have one mistake.</summary>
+    private sealed class BrokenIndexProvider(InMemoryKeyWrappingProvider inner, string violation) : IKeyWrappingProvider, IIndexKeyProvider
+    {
+        private byte _version;
+
+        public string ProviderId => inner.ProviderId;
+
+        public ProviderCapabilities Capabilities =>
+            violation == "undeclared" ? ProviderCapabilities.None : ProviderCapabilities.SearchIndex;
+
+        public void Rotate() => _version++;
+
+        public Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken) =>
+            inner.WrapAsync(dataKey, context, cancellationToken);
+
+        public Task UnwrapAsync(
+            ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken) =>
+            inner.UnwrapAsync(wrappedKey, destination, context, cancellationToken);
+
+        public Task<RewrapResult> RewrapAsync(
+            ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken) =>
+            inner.RewrapAsync(wrappedKey, context, cancellationToken);
+
+        public async Task<IReadOnlyList<IndexKeyResult>> ComputeIndexBatchAsync(
+            string keyId, IReadOnlyList<ReadOnlyMemory<byte>> digests, CancellationToken cancellationToken)
+        {
+            var isUnknown = keyId is not ("index" or "other");
+            var results = await inner.ComputeIndexBatchAsync(
+                (violation == "unknown" && isUnknown) || (violation == "shared" && !isUnknown) ? "index" : keyId,
+                digests,
+                cancellationToken);
+            return [.. results.Select((x, i) => new IndexKeyResult(Change(x.Index.ToArray(), digests[i].ToArray(), i)))];
+        }
+
+        private byte[] Change(byte[] index, byte[] digest, int position)
+        {
+            switch (violation)
+            {
+                case "random":
+                    return SecretKey.Generate().DangerousGetBuffer().ToArray();
+                case "truncated":
+                    // Uses only the beginning of the digest.
+                    return [.. index.Select((_, i) => digest[i % 16])];
+                case "plain":
+                    return digest;
+                case "positional":
+                    index[0] ^= (byte)(position is 1 or 2 ? position : 0);
+                    return index;
+                case "short":
+                    return index[..16];
+                case "latest":
+                    index[0] ^= _version;
+                    return index;
+                default:
+                    return index;
+            }
+        }
     }
 }

@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Levante.Keyshift;
 
 /// <summary>KMS port: protects a data key with a key that never leaves the KMS.</summary>
@@ -65,6 +67,10 @@ public enum ProviderCapabilities
 
     /// <summary><see cref="IBatchKeyWrappingProvider"/> is supported.</summary>
     Batch = 4,
+
+    /// <summary><see cref="IIndexKeyProvider"/> is supported.</summary>
+    [Experimental(SearchIndexDiagnostics.ExperimentalId)]
+    SearchIndex = 8,
 }
 
 /// <summary>Wrapping parameters.</summary>

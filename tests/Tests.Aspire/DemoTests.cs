@@ -7,7 +7,8 @@ public sealed class DemoTests(StandFixture stand)
     [Theory]
     [InlineData("demo")]
     [InlineData("entity-demo")]
-    public async Task Should_Finish_Successfully_When_Demo_Migrates_Between_Servers(string demo)
+    [InlineData("search-demo")]
+    public async Task Should_Finish_Successfully_When_Demo_Uses_Real_Servers(string demo)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));

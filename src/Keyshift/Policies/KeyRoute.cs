@@ -17,7 +17,7 @@ internal sealed record ResolvedRoute(IKeyWrappingProvider Provider, string KeyId
 /// <summary>Policy route. The key name may depend on the tenant.</summary>
 internal sealed class KeyRoute(IKeyWrappingProvider provider, string keyId, int algorithmId)
 {
-    public const string TenantMarker = "{tenant}";
+    public const string TenantMarker = TenantTemplate.Marker;
 
     private readonly ResolvedRoute? _fixed = IsTemplate(keyId) ? null : new ResolvedRoute(provider, keyId, algorithmId);
 

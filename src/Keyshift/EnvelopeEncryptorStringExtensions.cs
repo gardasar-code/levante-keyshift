@@ -33,7 +33,7 @@ public static class EnvelopeEncryptorStringExtensions
         ArgumentNullException.ThrowIfNull(encryptor);
         ArgumentNullException.ThrowIfNull(text);
 
-        var plaintext = Encode(text);
+        var plaintext = Encode(text, nameof(text));
         try
         {
             return await encryptor.EncryptAsync(plaintext, context, cancellationToken).ConfigureAwait(false);
@@ -77,7 +77,8 @@ public static class EnvelopeEncryptorStringExtensions
         }
     }
 
-    private static byte[] Encode(string text)
+    /// <summary>Strict UTF-8 of a string. The caller zeroes the result.</summary>
+    internal static byte[] Encode(string text, string parameterName)
     {
         try
         {
@@ -96,7 +97,7 @@ public static class EnvelopeEncryptorStringExtensions
         catch (EncoderFallbackException)
         {
             // The original exception holds a character of the data, so it is not passed on.
-            throw new ArgumentException("LKS5106: the string has an unpaired surrogate.", nameof(text));
+            throw new ArgumentException("LKS5106: the string has an unpaired surrogate.", parameterName);
         }
     }
 }
