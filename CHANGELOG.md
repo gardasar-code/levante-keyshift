@@ -25,6 +25,11 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
 
+### Documentation
+
+- **New guide:** [deleting the data of a tenant](docs/operations/tenant-deletion.md) by deleting its key: the order of steps, a reversible
+  rehearsal, what stays readable (#188).
+
 ## [0.1.0] - 2026-12-26
 
 The first stable version. The section repeats the main changes of the release candidate for those who update from `0.1.0-preview.5`.

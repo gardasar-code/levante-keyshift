@@ -15,7 +15,7 @@ The message starts with an `LKS####` code. It contains no context values, key na
 | 3001 | `KeyUnavailable` | No | Token permissions, key name, `Keys` list |
 | 3002 | `ProviderUnavailable` | Yes | KMS, network, TLS, token file |
 | 3003 | `ProviderTimeout` | Yes | KMS load, `OperationTimeout` |
-| 3004 | `ProviderRejected` | No | Revoked key version, foreign wrapping, `ContextBinding` |
+| 3004 | `ProviderRejected` | No | Revoked key version, deleted key, foreign wrapping, `ContextBinding` |
 | 4001 | `Overloaded` | Yes | `MaxConcurrency`, `MaxQueueLength`, load |
 
 Decide whether to retry based on `IsTransient`: the adapter has already retried the request itself, so add only infrequent
