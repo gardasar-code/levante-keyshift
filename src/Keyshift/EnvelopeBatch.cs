@@ -9,11 +9,22 @@ public static class EnvelopeBatch
     /// <summary>Maximum number of records in a batch.</summary>
     public const int MaxCount = 128;
 
-    /// <summary>Maximum total length of the envelopes in a batch: 32 MiB.</summary>
+    /// <summary>Maximum total length of the envelopes in a batch, or of the data to encrypt: 32 MiB.</summary>
     public const int MaxTotalSize = 32 * 1024 * 1024;
 
     /// <summary>Checks the limits and copies the list, so a later change of it does not affect the operation.</summary>
-    internal static BatchEntry[] CreateEntries(IReadOnlyList<EnvelopeBatchItem> items)
+    internal static BatchEntry[] CreateEntries(IReadOnlyList<EnvelopeBatchItem> items) =>
+        CreateEntries(items, static x => new BatchEntry(x), static x => x.Envelope.Length, "envelopes");
+
+    /// <summary>The same for data that has no envelope yet.</summary>
+    internal static BatchEntry[] CreateEntries(IReadOnlyList<EncryptBatchItem> items) => CreateEntries(
+        items,
+        static x => new BatchEntry(new EnvelopeBatchItem(default, x.Context)) { NewData = x.Plaintext },
+        static x => x.NewData.Length,
+        "data");
+
+    private static BatchEntry[] CreateEntries<T>(
+        IReadOnlyList<T> items, Func<T, BatchEntry> create, Func<BatchEntry, long> getSize, string content)
     {
         ArgumentNullException.ThrowIfNull(items);
         if (items.Count > MaxCount)
@@ -21,11 +32,46 @@ public static class EnvelopeBatch
             throw new ArgumentException("LKS5005: a batch must have at most 128 records.", nameof(items));
         }
 
-        BatchEntry[] entries = [.. items.Select(static x => new BatchEntry(x))];
-        return entries.Sum(static x => (long)x.Envelope.Length) <= MaxTotalSize
+        BatchEntry[] entries = [.. items.Select(create)];
+        return entries.Sum(getSize) <= MaxTotalSize
             ? entries
-            : throw new ArgumentException("LKS5006: the envelopes of a batch must take at most 32 MiB in total.", nameof(items));
+            : throw new ArgumentException($"LKS5006: the {content} of a batch must take at most 32 MiB in total.", nameof(items));
     }
+}
+
+/// <summary>Record to encrypt in a batch.</summary>
+/// <param name="Plaintext">Data.</param>
+/// <param name="Context">Context of this record.</param>
+public readonly record struct EncryptBatchItem(ReadOnlyMemory<byte> Plaintext, EncryptionContext Context);
+
+/// <summary>Result of encrypting one record: either the envelope or an error.</summary>
+public sealed class EncryptItemResult
+{
+    /// <summary>Creates the result of an encrypted record.</summary>
+    /// <param name="envelope">New envelope.</param>
+    public EncryptItemResult(ReadOnlyMemory<byte> envelope) => Envelope = envelope;
+
+    /// <summary>Creates the result of a failed record.</summary>
+    /// <param name="error">Why the record failed.</param>
+    public EncryptItemResult(KeyshiftException error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        Error = error;
+    }
+
+    /// <summary>Whether the record was encrypted.</summary>
+    [MemberNotNullWhen(true, nameof(Envelope))]
+    [MemberNotNullWhen(false, nameof(Error))]
+    public bool IsSuccess => Error is null;
+
+    /// <summary>Opaque envelope for storage, or <see langword="null"/> if the record failed.</summary>
+    public ReadOnlyMemory<byte>? Envelope { get; }
+
+    /// <summary>
+    /// The same error that <see cref="IEnvelopeEncryptor.EncryptAsync(ReadOnlyMemory{byte}, EncryptionContext, CancellationToken)"/>
+    /// would throw for this record.
+    /// </summary>
+    public KeyshiftException? Error { get; }
 }
 
 /// <summary>Record of a batch.</summary>

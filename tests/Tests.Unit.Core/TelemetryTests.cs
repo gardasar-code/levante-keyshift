@@ -53,13 +53,19 @@ public sealed class TelemetryTests
         {
         }
 
+        await keyshift.Encryptor.EncryptBatchAsync(
+            [new EncryptBatchItem(new byte[1], TestKeyshift.Context), new EncryptBatchItem(new byte[1], EncryptionContext.Create(TestKeyshift.Tenant, "unknown", "x"))], Ct);
+
         // One batch may use several providers, so its duration has no provider and route.
-        var duration = Assert.Single(durations.GetMeasurementSnapshot());
-        Assert.Equal(("decrypt_batch", "failed_records", 2), (duration.Tags["operation"], duration.Tags["outcome"], duration.Tags.Count));
+        Assert.Equal(
+            ["operation=decrypt_batch outcome=failed_records", "operation=encrypt_batch outcome=failed_records"],
+            durations.GetMeasurementSnapshot().Select(static x => Format(x.Tags)));
         Assert.Equal(
             [
                 "operation=decrypt_batch outcome=invalid_envelope",
                 "operation=decrypt_batch outcome=provider_rejected provider.id=kms-a route=read",
+                "operation=encrypt_batch outcome=success provider.id=kms-b route=write",
+                "operation=encrypt_batch outcome=policy_violation",
             ],
             records.GetMeasurementSnapshot().Select(static x => Format(x.Tags)));
     }

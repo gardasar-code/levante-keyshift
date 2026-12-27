@@ -87,19 +87,18 @@ CREATE INDEX CONCURRENTLY profiles_unfilled ON profiles (id) WHERE email_envelop
 ```csharp
 async Task FillAsync(int batchSize, CancellationToken ct)
 {
-    var options = new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct };
     while (await store.ReadUnfilledAsync(batchSize, ct) is { Count: > 0 } batch)
     {
-        await Parallel.ForEachAsync(batch, options, async (profile, token) => await EncryptAsync(profile, token));
-    }
-}
+        var results = await encryptor.EncryptBatchAsync(
+            [.. batch.Select(x => new EncryptBatchItem(Encoding.UTF8.GetBytes(x.Email), CreateContext(x.Id, x.TenantId)))], ct);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var envelope = results[i].Envelope?.ToArray() ?? throw results[i].Error!;
 
-// If the revision has changed, nothing is written: the application has already saved a newer value.
-async Task EncryptAsync(Profile profile, CancellationToken ct)
-{
-    var envelope = await encryptor.EncryptAsync(
-        Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
-    await store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
+            // If the revision has changed, nothing is written: the application has already saved a newer value.
+            await store.TryFillAsync(batch[i].Id, batch[i].Revision, envelope, ct);
+        }
+    }
 }
 ```
 
@@ -117,7 +116,9 @@ UPDATE profiles SET email_envelope = $3, revision = revision + 1 WHERE id = $1 A
   `SERIALIZABLE` конфликт приходит ошибкой `40001`: перечитайте запись.
 - **Задачу можно остановить в любой момент.** Прогресс хранится в самих данных: следующий запуск берёт только записи без
   конверта. Две задачи сразу безопасны, но тратят лишние вызовы KMS.
-- **Ошибка останавливает задачу.** Если `IsTransient` равно `true`, запустите её снова, иначе сначала устраните причину, см.
+- **На пакет один запрос к KMS.** `batchSize` не больше 128, а тексты пакета вместе не больше 32 MiB. Число запросов к KMS и
+  время — в разделе [Производительность](../development/performance.ru.md#один-пакет-или-много-вызовов).
+- **Ошибка останавливает задачу.** Записи того же пакета до неудачной сохранены. Если `IsTransient` равно `true`, запустите её снова, иначе сначала устраните причину, см.
   [ошибки](../reference/errors.ru.md).
 
 **Проверка:** запрос возвращает ноль.
@@ -153,6 +154,13 @@ async Task<int> CheckAsync(int batchSize, CancellationToken ct)
     }
 
     return mismatches;
+}
+
+async Task EncryptAsync(Profile profile, CancellationToken ct)
+{
+    var envelope = await encryptor.EncryptAsync(
+        Encoding.UTF8.GetBytes(profile.Email), CreateContext(profile.Id, profile.TenantId), ct);
+    await store.TryFillAsync(profile.Id, profile.Revision, envelope, ct);
 }
 
 async Task<bool> IsMatchAsync(Profile profile, CancellationToken ct)

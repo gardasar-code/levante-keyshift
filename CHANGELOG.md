@@ -10,6 +10,12 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Added
+
+- **Batches:** `IEnvelopeEncryptor.EncryptBatchAsync` encrypts up to 128 records with one KMS request per key and returns an envelope or
+  an error for each. With 8 callers and groups of 128 it is 11–15 times faster than single calls, for one record there is no gain. Your own
+  implementations of the interface keep compiling, there the method throws `NotSupportedException` (`LKS5105`) (#149).
+
 ### Changed
 
 - **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,

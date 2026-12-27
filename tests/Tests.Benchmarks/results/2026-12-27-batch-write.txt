@@ -1,0 +1,477 @@
+
+# Added delay 0ms
+commit 3f699c3, src tree 995d439, 2026-12-27
+
+## Pass 1, net10.0
+before: load averages: 8.56 4.74 3.42
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.25 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.18 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3877 | 0.24 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 4342 | 0.21 | 1 | 15.5 | 2 |
+| write | 1 | 8 | single, up to 64 | 10188 | 0.66 | 1 | 13.7 | 2 |
+| write | 1 | 8 | batch | 9849 | 0.70 | 1 | 15.6 | 2 |
+| write | 8 | 1 | single, up to 64 | 9416 | 0.75 | 1 | 13.3 | 2 |
+| write | 8 | 1 | batch | 29750 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 14359 | 3.96 | 1 | 13.4 | 2 |
+| write | 8 | 8 | batch | 63120 | 0.88 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12939 | 2.20 | 1 | 13.3 | 2 |
+| write | 32 | 1 | batch | 62524 | 0.45 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 14096 | 18.30 | 1 | 13.4 | 2 |
+| write | 32 | 8 | batch | 140465 | 1.63 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 14463 | 8.14 | 1 | 13.4 | 2 |
+| write | 128 | 1 | batch | 65908 | 1.66 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 14250 | 71.61 | 1 | 13.4 | 2 |
+| write | 128 | 8 | batch | 220701 | 4.36 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14939 | 68.51 | 1 | 13.7 | 2 |
+after: load averages: 8.04 4.91 3.52
+
+## Pass 1, net11.0
+before: load averages: 8.04 4.91 3.52
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.20 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.15 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3755 | 0.25 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 3837 | 0.24 | 1 | 15.8 | 2 |
+| write | 1 | 8 | single, up to 64 | 9699 | 0.72 | 1 | 14.1 | 2 |
+| write | 1 | 8 | batch | 10243 | 0.71 | 1 | 15.9 | 2 |
+| write | 8 | 1 | single, up to 64 | 9084 | 0.76 | 1 | 13.6 | 2 |
+| write | 8 | 1 | batch | 30376 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 14146 | 3.94 | 1 | 13.7 | 2 |
+| write | 8 | 8 | batch | 62704 | 0.88 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12673 | 2.26 | 1 | 13.7 | 2 |
+| write | 32 | 1 | batch | 63530 | 0.45 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 13944 | 18.03 | 1 | 13.7 | 2 |
+| write | 32 | 8 | batch | 139344 | 1.59 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 14571 | 8.31 | 1 | 13.7 | 2 |
+| write | 128 | 1 | batch | 40670 | 2.96 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 14939 | 67.84 | 1 | 13.7 | 2 |
+| write | 128 | 8 | batch | 211651 | 4.69 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 15790 | 62.22 | 1 | 13.9 | 2 |
+after: load averages: 8.76 5.29 3.69
+
+## Pass 2, net11.0
+before: load averages: 8.76 5.29 3.69
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.20 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.26 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3984 | 0.23 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 3926 | 0.23 | 1 | 15.8 | 2 |
+| write | 1 | 8 | single, up to 64 | 9872 | 0.71 | 1 | 14.0 | 2 |
+| write | 1 | 8 | batch | 10191 | 0.69 | 1 | 15.9 | 2 |
+| write | 8 | 1 | single, up to 64 | 9060 | 0.75 | 1 | 13.7 | 2 |
+| write | 8 | 1 | batch | 29187 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 14598 | 3.91 | 1 | 13.8 | 2 |
+| write | 8 | 8 | batch | 63716 | 0.88 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12453 | 2.29 | 1 | 13.7 | 2 |
+| write | 32 | 1 | batch | 63903 | 0.45 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 14370 | 17.89 | 1 | 13.7 | 2 |
+| write | 32 | 8 | batch | 138423 | 1.64 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 14429 | 8.19 | 1 | 13.7 | 2 |
+| write | 128 | 1 | batch | 34626 | 3.40 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 14892 | 67.24 | 1 | 13.7 | 2 |
+| write | 128 | 8 | batch | 213810 | 4.53 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14881 | 68.21 | 1 | 13.9 | 2 |
+after: load averages: 13.42 6.60 4.21
+
+## Pass 2, net10.0
+before: load averages: 13.42 6.60 4.21
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.19 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.16 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3946 | 0.23 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 4237 | 0.21 | 1 | 15.6 | 2 |
+| write | 1 | 8 | single, up to 64 | 10439 | 0.66 | 1 | 13.7 | 2 |
+| write | 1 | 8 | batch | 10274 | 0.68 | 1 | 15.6 | 2 |
+| write | 8 | 1 | single, up to 64 | 9189 | 0.76 | 1 | 13.3 | 2 |
+| write | 8 | 1 | batch | 30100 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 14266 | 3.89 | 1 | 13.4 | 2 |
+| write | 8 | 8 | batch | 63258 | 0.88 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12587 | 2.25 | 1 | 13.3 | 2 |
+| write | 32 | 1 | batch | 64553 | 0.44 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 14675 | 17.21 | 1 | 13.4 | 2 |
+| write | 32 | 8 | batch | 140066 | 1.63 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 14480 | 7.93 | 1 | 13.4 | 2 |
+| write | 128 | 1 | batch | 37971 | 3.30 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 14093 | 71.89 | 1 | 13.4 | 2 |
+| write | 128 | 8 | batch | 222639 | 4.41 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 15748 | 63.55 | 1 | 13.6 | 2 |
+after: load averages: 12.48 6.91 4.39
+
+## Pass 3, net10.0
+before: load averages: 12.48 6.91 4.39
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.18 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.17 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3960 | 0.23 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 4339 | 0.21 | 1 | 15.6 | 2 |
+| write | 1 | 8 | single, up to 64 | 10416 | 0.67 | 1 | 13.7 | 2 |
+| write | 1 | 8 | batch | 10245 | 0.68 | 1 | 15.6 | 2 |
+| write | 8 | 1 | single, up to 64 | 9519 | 0.74 | 1 | 13.3 | 2 |
+| write | 8 | 1 | batch | 30258 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 14078 | 4.05 | 1 | 13.4 | 2 |
+| write | 8 | 8 | batch | 65028 | 0.87 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12295 | 2.22 | 1 | 13.3 | 2 |
+| write | 32 | 1 | batch | 64619 | 0.44 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 14224 | 17.89 | 1 | 13.4 | 2 |
+| write | 32 | 8 | batch | 139460 | 1.64 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 15092 | 7.91 | 1 | 13.4 | 2 |
+| write | 128 | 1 | batch | 62968 | 1.85 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 13718 | 74.14 | 1 | 13.4 | 2 |
+| write | 128 | 8 | batch | 195325 | 5.09 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 13926 | 71.80 | 1 | 13.6 | 2 |
+after: load averages: 11.19 7.05 4.51
+
+## Pass 3, net11.0
+before: load averages: 11.19 7.05 4.51
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 0.18 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 0.14 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 3345 | 0.26 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 2869 | 0.32 | 1 | 15.8 | 2 |
+| write | 1 | 8 | single, up to 64 | 9800 | 0.72 | 1 | 14.0 | 2 |
+| write | 1 | 8 | batch | 10450 | 0.69 | 1 | 15.9 | 2 |
+| write | 8 | 1 | single, up to 64 | 9100 | 0.76 | 1 | 13.7 | 2 |
+| write | 8 | 1 | batch | 30296 | 0.24 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 13872 | 4.05 | 1 | 13.8 | 2 |
+| write | 8 | 8 | batch | 60885 | 0.90 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 12394 | 2.30 | 1 | 13.7 | 2 |
+| write | 32 | 1 | batch | 64970 | 0.44 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 14703 | 17.29 | 1 | 13.7 | 2 |
+| write | 32 | 8 | batch | 142994 | 1.62 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 14520 | 7.66 | 1 | 13.7 | 2 |
+| write | 128 | 1 | batch | 39106 | 3.25 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 13394 | 76.59 | 1 | 13.7 | 2 |
+| write | 128 | 8 | batch | 209533 | 4.58 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 15681 | 63.65 | 1 | 14.1 | 2 |
+after: load averages: 8.60 6.76 4.47
+
+# Added delay 5ms
+commit 3f699c3, src tree 995d439, 2026-12-27
+
+## Pass 1, net10.0
+before: load averages: 8.60 6.76 4.47
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 6.87 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 6.81 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 133 | 7.38 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 133 | 7.33 | 1 | 15.4 | 2 |
+| write | 1 | 8 | single, up to 64 | 966 | 8.16 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 971 | 8.06 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 932 | 8.67 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 996 | 7.85 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 5983 | 10.16 | 1 | 13.4 | 2 |
+| write | 8 | 8 | batch | 6910 | 8.85 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2681 | 11.67 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 3625 | 8.69 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7200 | 34.51 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 27467 | 9.02 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5658 | 22.50 | 1 | 13.2 | 2 |
+| write | 128 | 1 | batch | 13379 | 9.58 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7461 | 135.71 | 1 | 13.3 | 2 |
+| write | 128 | 8 | batch | 85405 | 11.79 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 13849 | 72.43 | 1 | 13.6 | 2 |
+after: load averages: 7.11 6.60 4.50
+
+## Pass 1, net11.0
+before: load averages: 7.11 6.60 4.50
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 7.30 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 6.70 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 134 | 7.29 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 132 | 7.40 | 1 | 15.7 | 2 |
+| write | 1 | 8 | single, up to 64 | 965 | 8.25 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 912 | 8.84 | 1 | 15.7 | 2 |
+| write | 8 | 1 | single, up to 64 | 898 | 8.74 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 976 | 8.18 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 6122 | 9.87 | 1 | 13.8 | 2 |
+| write | 8 | 8 | batch | 6666 | 9.48 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2783 | 11.02 | 1 | 13.6 | 2 |
+| write | 32 | 1 | batch | 3591 | 8.77 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7274 | 34.47 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 23392 | 10.45 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5820 | 21.32 | 1 | 13.6 | 2 |
+| write | 128 | 1 | batch | 11514 | 11.02 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7595 | 131.29 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 82329 | 12.56 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14530 | 70.48 | 1 | 13.9 | 2 |
+after: load averages: 5.89 6.34 4.46
+
+## Pass 2, net11.0
+before: load averages: 5.89 6.34 4.46
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 7.02 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 7.11 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 130 | 7.64 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 133 | 7.50 | 1 | 15.7 | 2 |
+| write | 1 | 8 | single, up to 64 | 927 | 8.74 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 945 | 8.38 | 1 | 15.7 | 2 |
+| write | 8 | 1 | single, up to 64 | 903 | 8.73 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 988 | 8.00 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 5842 | 10.47 | 1 | 13.6 | 2 |
+| write | 8 | 8 | batch | 7172 | 8.84 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2704 | 11.56 | 1 | 13.6 | 2 |
+| write | 32 | 1 | batch | 3547 | 8.77 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7550 | 33.47 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 24546 | 10.01 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5895 | 21.51 | 1 | 13.6 | 2 |
+| write | 128 | 1 | batch | 13395 | 9.20 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7179 | 138.46 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 85555 | 11.82 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14043 | 72.87 | 1 | 14.2 | 2 |
+after: load averages: 6.84 6.46 4.57
+
+## Pass 2, net10.0
+before: load averages: 6.84 6.46 4.57
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 6.84 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 6.54 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 139 | 7.04 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 130 | 7.58 | 1 | 15.4 | 2 |
+| write | 1 | 8 | single, up to 64 | 1013 | 7.59 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 957 | 8.11 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 869 | 9.19 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 984 | 7.92 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 6674 | 9.18 | 1 | 13.3 | 2 |
+| write | 8 | 8 | batch | 7125 | 8.88 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2656 | 11.69 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 3623 | 8.56 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7493 | 33.92 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 24978 | 9.91 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5878 | 20.75 | 1 | 13.2 | 2 |
+| write | 128 | 1 | batch | 11556 | 11.22 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7770 | 129.65 | 1 | 13.3 | 2 |
+| write | 128 | 8 | batch | 80280 | 12.77 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14234 | 70.62 | 1 | 13.7 | 2 |
+after: load averages: 5.89 6.25 4.56
+
+## Pass 3, net10.0
+before: load averages: 5.89 6.25 4.56
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 7.09 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 6.98 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 133 | 7.39 | 1 | 13.6 | 2 |
+| write | 1 | 1 | batch | 132 | 7.59 | 1 | 15.4 | 2 |
+| write | 1 | 8 | single, up to 64 | 965 | 8.15 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 989 | 8.07 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 906 | 8.55 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 982 | 7.83 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 6097 | 9.98 | 1 | 13.3 | 2 |
+| write | 8 | 8 | batch | 7463 | 8.45 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2799 | 11.16 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 3545 | 8.87 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7460 | 34.18 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 25096 | 9.79 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5805 | 21.23 | 1 | 13.2 | 2 |
+| write | 128 | 1 | batch | 11504 | 11.17 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7312 | 137.01 | 1 | 13.3 | 2 |
+| write | 128 | 8 | batch | 81106 | 12.24 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 13723 | 72.54 | 1 | 13.6 | 2 |
+after: load averages: 5.65 6.15 4.57
+
+## Pass 3, net11.0
+before: load averages: 5.65 6.15 4.57
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 7.09 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 7.04 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 133 | 7.43 | 1 | 13.8 | 2 |
+| write | 1 | 1 | batch | 137 | 7.14 | 1 | 15.7 | 2 |
+| write | 1 | 8 | single, up to 64 | 950 | 8.29 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 946 | 8.35 | 1 | 15.7 | 2 |
+| write | 8 | 1 | single, up to 64 | 941 | 8.48 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 1015 | 7.83 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 5761 | 10.33 | 1 | 13.6 | 2 |
+| write | 8 | 8 | batch | 6517 | 9.21 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 2682 | 11.60 | 1 | 13.6 | 2 |
+| write | 32 | 1 | batch | 3586 | 8.98 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 7263 | 34.62 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 25532 | 9.80 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 5817 | 21.23 | 1 | 13.6 | 2 |
+| write | 128 | 1 | batch | 11500 | 11.03 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 7241 | 138.54 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 84663 | 11.74 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 14642 | 68.06 | 1 | 14.1 | 2 |
+after: load averages: 4.03 5.71 4.46
+
+# Added delay 12ms
+commit 3f699c3, src tree 995d439, 2026-12-27
+
+## Pass 1, net10.0
+before: load averages: 4.03 5.71 4.46
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 14.98 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 14.76 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 65 | 15.03 | 1 | 13.5 | 2 |
+| write | 1 | 1 | batch | 62 | 15.70 | 1 | 15.5 | 2 |
+| write | 1 | 8 | single, up to 64 | 515 | 15.22 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 512 | 15.24 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 498 | 16.16 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 508 | 15.52 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3520 | 17.50 | 1 | 13.5 | 2 |
+| write | 8 | 8 | batch | 4001 | 15.76 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1625 | 19.59 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 1981 | 15.86 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 4022 | 61.67 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 14493 | 17.20 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3217 | 39.01 | 1 | 13.2 | 2 |
+| write | 128 | 1 | batch | 6861 | 18.37 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 4028 | 245.41 | 1 | 13.3 | 2 |
+| write | 128 | 8 | batch | 49018 | 20.08 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 13013 | 77.48 | 1 | 13.8 | 2 |
+after: load averages: 4.53 5.69 4.51
+
+## Pass 1, net11.0
+before: load averages: 4.53 5.69 4.51
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 14.52 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 15.08 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 64 | 15.27 | 1 | 13.7 | 2 |
+| write | 1 | 1 | batch | 63 | 15.47 | 1 | 15.7 | 2 |
+| write | 1 | 8 | single, up to 64 | 507 | 15.49 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 488 | 15.90 | 1 | 15.7 | 2 |
+| write | 8 | 1 | single, up to 64 | 504 | 16.02 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 493 | 16.30 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3675 | 16.89 | 1 | 13.6 | 2 |
+| write | 8 | 8 | batch | 3865 | 16.64 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1587 | 20.00 | 1 | 13.6 | 2 |
+| write | 32 | 1 | batch | 1879 | 15.90 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 4059 | 61.06 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 14584 | 16.33 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3198 | 39.37 | 1 | 13.6 | 2 |
+| write | 128 | 1 | batch | 7176 | 18.06 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 3905 | 247.18 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 44991 | 19.99 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 11799 | 82.32 | 1 | 14.0 | 2 |
+after: load averages: 3.60 5.35 4.42
+
+## Pass 2, net11.0
+before: load averages: 3.60 5.35 4.42
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 14.61 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 14.45 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 68 | 14.68 | 1 | 13.7 | 2 |
+| write | 1 | 1 | batch | 67 | 14.81 | 1 | 15.6 | 2 |
+| write | 1 | 8 | single, up to 64 | 514 | 15.20 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 533 | 14.73 | 1 | 15.7 | 2 |
+| write | 8 | 1 | single, up to 64 | 500 | 16.17 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 548 | 14.58 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3580 | 17.15 | 1 | 13.7 | 2 |
+| write | 8 | 8 | batch | 4019 | 15.84 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1671 | 19.28 | 1 | 13.5 | 2 |
+| write | 32 | 1 | batch | 2042 | 15.44 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 3913 | 63.61 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 14683 | 17.10 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3357 | 37.50 | 1 | 13.6 | 2 |
+| write | 128 | 1 | batch | 7433 | 16.86 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 4038 | 243.05 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 46436 | 21.78 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 12627 | 78.01 | 1 | 14.0 | 2 |
+after: load averages: 4.59 5.42 4.49
+
+## Pass 2, net10.0
+before: load averages: 4.59 5.42 4.49
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 14.31 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 14.30 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 66 | 15.02 | 1 | 13.5 | 2 |
+| write | 1 | 1 | batch | 66 | 15.15 | 1 | 15.5 | 2 |
+| write | 1 | 8 | single, up to 64 | 509 | 16.04 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 482 | 16.18 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 512 | 15.63 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 520 | 14.87 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3576 | 17.70 | 1 | 13.3 | 2 |
+| write | 8 | 8 | batch | 3902 | 16.63 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1707 | 18.83 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 2030 | 16.25 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 3953 | 61.49 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 15617 | 15.74 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3336 | 38.03 | 1 | 13.3 | 2 |
+| write | 128 | 1 | batch | 7882 | 16.48 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 4066 | 248.96 | 1 | 13.3 | 2 |
+| write | 128 | 8 | batch | 53516 | 18.34 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 11828 | 84.09 | 1 | 13.5 | 2 |
+after: load averages: 5.79 5.61 4.58
+
+## Pass 3, net10.0
+before: load averages: 5.79 5.61 4.58
+.NET 10.0.16, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 13.98 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 13.86 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 70 | 14.12 | 1 | 13.5 | 2 |
+| write | 1 | 1 | batch | 70 | 14.19 | 1 | 15.5 | 2 |
+| write | 1 | 8 | single, up to 64 | 518 | 15.39 | 1 | 13.5 | 2 |
+| write | 1 | 8 | batch | 519 | 15.11 | 1 | 15.4 | 2 |
+| write | 8 | 1 | single, up to 64 | 521 | 14.95 | 1 | 13.2 | 2 |
+| write | 8 | 1 | batch | 530 | 14.88 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3579 | 17.33 | 1 | 13.4 | 2 |
+| write | 8 | 8 | batch | 3984 | 15.49 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1675 | 19.17 | 1 | 13.2 | 2 |
+| write | 32 | 1 | batch | 2111 | 14.92 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 4060 | 62.27 | 1 | 13.3 | 2 |
+| write | 32 | 8 | batch | 16030 | 16.06 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3461 | 36.05 | 1 | 13.2 | 2 |
+| write | 128 | 1 | batch | 7596 | 16.83 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 3965 | 251.35 | 1 | 13.2 | 2 |
+| write | 128 | 8 | batch | 54051 | 18.59 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 12547 | 80.27 | 1 | 13.5 | 2 |
+after: load averages: 4.39 5.28 4.50
+
+## Pass 3, net11.0
+before: load averages: 4.39 5.28 4.50
+.NET 11.0.1, macOS 27.2.1
+Source: 2.7.4, https, HTTP/2.0, round trip 14.05 ms (median)
+Target: 2.2.3, https, HTTP/2.0, round trip 14.54 ms (median)
+| Scenario | Records | Callers | Calls | Records/s | Group p50, ms | Requests per record | KiB per record | HTTP |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| write | 1 | 1 | single, up to 64 | 67 | 14.94 | 1 | 13.7 | 2 |
+| write | 1 | 1 | batch | 66 | 14.88 | 1 | 15.6 | 2 |
+| write | 1 | 8 | single, up to 64 | 508 | 15.30 | 1 | 13.8 | 2 |
+| write | 1 | 8 | batch | 498 | 15.96 | 1 | 15.6 | 2 |
+| write | 8 | 1 | single, up to 64 | 504 | 16.03 | 1 | 13.5 | 2 |
+| write | 8 | 1 | batch | 517 | 15.40 | 0.125 | 7.0 | 2 |
+| write | 8 | 8 | single, up to 64 | 3338 | 19.08 | 1 | 14.0 | 2 |
+| write | 8 | 8 | batch | 3782 | 16.86 | 0.125 | 7.0 | 2 |
+| write | 32 | 1 | single, up to 64 | 1534 | 19.73 | 1 | 13.6 | 2 |
+| write | 32 | 1 | batch | 2007 | 16.27 | 0.031 | 7.1 | 2 |
+| write | 32 | 8 | single, up to 64 | 3769 | 65.61 | 1 | 13.6 | 2 |
+| write | 32 | 8 | batch | 14038 | 17.57 | 0.031 | 7.1 | 2 |
+| write | 128 | 1 | single, up to 64 | 3261 | 38.25 | 1 | 13.5 | 2 |
+| write | 128 | 1 | batch | 7417 | 17.52 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 64 | 3975 | 248.75 | 1 | 13.6 | 2 |
+| write | 128 | 8 | batch | 48519 | 20.65 | 0.008 | 6.8 | 2 |
+| write | 128 | 8 | single, up to 256 | 12745 | 77.20 | 1 | 13.9 | 2 |
+after: load averages: 4.70 5.30 4.54

@@ -2,7 +2,8 @@
 
 # ADR-018. Batch operations
 
-Status: accepted, [#61](https://github.com/gardasar-code/levante-keyshift/issues/61).
+Status: accepted, [#61](https://github.com/gardasar-code/levante-keyshift/issues/61). Batch encryption added in
+[#149](https://github.com/gardasar-code/levante-keyshift/issues/149).
 
 ## Context
 
@@ -19,9 +20,10 @@ request that creates several data keys at once.
 
 ## Decision
 
-1. Batches exist only for the measured scenarios: `DecryptBatchAsync` and `MigrateBatchAsync`. Single operations do not change,
-   and the SDK never collects them into batches by itself. There is no batch encryption, and rotation within one key is still done
-   record by record: neither was measured.
+1. Batches exist only for the measured scenarios: `DecryptBatchAsync`, `MigrateBatchAsync` and, since 0.2.0, `EncryptBatchAsync`:
+   its gain was [measured](../../development/performance.md#one-batch-or-many-calls) later and is the same, 11–15 times for 8 callers
+   with groups of 128. Single operations do not change, and the SDK never collects them into batches by itself. Rotation within one
+   key is still done record by record: it was not measured.
 2. A provider supports batches through the optional interface `IBatchKeyWrappingProvider` and the `Batch` capability. Without them
    the core makes the calls one by one, so a batch works with any provider.
 3. One request holds one provider, key and namespace. The core groups the records of a batch by route.

@@ -27,8 +27,8 @@ measurements with `operation="decrypt"` and `route="read"` shows how many reads 
 records that nobody reads, so it is not enough to
 [finish a migration](../operations/migration.md#is-the-migration-finished).
 
-A batch is one measurement of `keyshift.operation.duration` with `operation` `decrypt_batch` or `migrate_batch` and without a
-provider or route: it may use several. If at least one record failed, its `outcome` is `failed_records`. The outcome and route
+A batch is one measurement of `keyshift.operation.duration` with `operation` `encrypt_batch`, `decrypt_batch` or `migrate_batch` and
+without a provider or route: it may use several. If at least one record failed, its `outcome` is `failed_records`. The outcome and route
 of each record are in `keyshift.batch.records`, so if you use batches, look at both metrics: for example, reads that still go
 to the old KMS are also counted by `keyshift.batch.records{operation="decrypt_batch", route="read"}`. In
 `keyshift.vault.request.duration` a batch is one request, and `status="400"` there may mean that only some of its items failed.

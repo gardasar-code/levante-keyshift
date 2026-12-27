@@ -10,6 +10,7 @@ namespace Levante.Keyshift;
 /// <inheritdoc cref="IEnvelopeEncryptor"/>
 internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftTelemetry telemetry) : IEnvelopeEncryptor
 {
+    private const string EncryptBatch = "encrypt_batch";
     private const string DecryptBatch = "decrypt_batch";
 
     private static readonly int MaxOverhead = EnvelopeWriter.GetSize(
@@ -38,6 +39,49 @@ internal sealed class EnvelopeEncryptor(PolicySnapshotHolder policies, KeyshiftT
         var size = await EncryptCoreAsync(plaintext, context, destination.GetMemory, cancellationToken).ConfigureAwait(false);
         destination.Advance(size);
         return size;
+    }
+
+    public async Task<IReadOnlyList<EncryptItemResult>> EncryptBatchAsync(
+        IReadOnlyList<EncryptBatchItem> items, CancellationToken cancellationToken = default)
+    {
+        using var operation = telemetry.Start(EncryptBatch);
+        BatchEntry[] entries = [];
+        try
+        {
+            entries = EnvelopeBatch.CreateEntries(items);
+            cancellationToken.ThrowIfCancellationRequested();
+            var calls = new BatchCalls();
+            var policy = policies.Current;
+            foreach (var entry in entries)
+            {
+                entry.PrepareNew(policy);
+            }
+
+            foreach (var group in entries.Where(static x => x.Error is null).GroupBy(static x => x.Target!))
+            {
+                await calls.WrapAsync(group.Key, group, cancellationToken).ConfigureAwait(false);
+                foreach (var entry in group.Where(static x => x.Error is null))
+                {
+                    entry.Encrypt();
+                }
+            }
+
+            telemetry.RecordBatch(operation, EncryptBatch, entries);
+            return Array.ConvertAll(
+                entries, static x => x.Error is { } error ? new EncryptItemResult(error) : new EncryptItemResult(x.Envelope));
+        }
+        catch (Exception exception)
+        {
+            operation.Fail(exception);
+            throw;
+        }
+        finally
+        {
+            foreach (var entry in entries)
+            {
+                entry.Dispose();
+            }
+        }
     }
 
     public async Task<SensitiveBuffer> DecryptAsync(
