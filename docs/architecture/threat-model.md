@@ -2,7 +2,7 @@
 
 # Threat model
 
-STRIDE analysis of the SDK, made by its developers from the code on 22 December 2026. It does not replace an independent
+STRIDE analysis of the SDK, made by its developers from the code on 22 December 2026 and extended for 0.2.0. It does not replace an independent
 audit. A short version for users is in [security.md](../operations/security.md), materials for an auditor are in
 [audit.md](../development/audit.md).
 
@@ -10,7 +10,7 @@ audit. A short version for users is in [security.md](../operations/security.md),
 
 | Asset | Where it lives |
 |---|---|
-| Application data | Process memory; in storage only as ciphertext |
+| Application data | Process memory; in storage as ciphertext and, if enabled, as a [search index](../operations/search.md) |
 | Data key (DEK) | Process memory for one operation; wrapped in the container |
 | KMS token and client certificate key | Files and process memory; the token is also in the HTTP header |
 | Policy and KMS address | Application configuration |
@@ -112,7 +112,7 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | D2 | Broken containers load the KMS (B3) | Format and policy are checked before the call. A container with a valid route and a random key does cost one call | Partial |
 | D3 | A slow or failed KMS holds the application (B5) | One deadline for the queue, attempts and pauses; a concurrency and queue limit; retries are limited, `Retry-After` cannot exceed the deadline. `TransitErrorTests` | Closed |
 | D4 | One tenant takes the whole KMS queue | None: the limit is shared by all tenants of a provider. The application must limit each tenant | Accepted |
-| D5 | Large KMS response (B5) | At most 64 KiB, no decompression. `TransitErrorTests` | Closed |
+| D5 | Large KMS response (B5) | At most 64 KiB, for a batch 4 KiB and 1 KiB for each record (up to 132 KiB), no decompression. `TransitErrorTests` | Closed |
 | D6 | CRL and OCSP are unreachable (B5) | The connection is refused, this is deliberate. A request takes at most `OperationTimeout` | Accepted |
 | D7 | An error in a new policy stops the application (B4) | The previous policy stays in effect. `PolicyReloadTests` | Closed |
 
@@ -140,3 +140,4 @@ Status: **closed** — there is protection and a test; **partial** — the risk 
 | R7 | A proxy with `AllowInsecureHttp` | Use this option only on a stand without `HTTP_PROXY` | Turn the proxy off when HTTPS is not used |
 | R8 | The project has one maintainer | Before use, verify the package with `gh attestation verify` | A second reviewer for `main` and releases |
 | R9 | `Levante.Keyshift.Vault.StrictTls` brings one more TLS implementation: a vulnerability of `BouncyCastle.Cryptography` is not fixed by updates of the system or .NET, and the token and the data key pass through its memory | Install it only if you must require the hybrid group; update it as soon as a new version is out | Drop the package when .NET can choose the groups, see [ADR-017](decisions/adr-017-strict-hybrid-tls.md) |
+| R10 | A search index discloses equal values, and with the token they can be guessed; one server under two host names is not detected | Choose the field by the [table](../operations/search.md), keep the token and the database apart, delete old index keys | See [ADR-029](decisions/adr-029-exact-match-search.md) |

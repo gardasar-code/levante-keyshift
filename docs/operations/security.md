@@ -22,7 +22,9 @@ The full analysis is in the [threat model](../architecture/threat-model.md).
 - Rolling a record back to a previous version: an old container of the same resource remains valid. Store the revision separately.
 - Hiding the size: the ciphertext length equals the data length. The route and the logical key name in the container are in the clear.
 - Equal values, if you use a [search index](search.md) (since 0.2.0): whoever gets the database sees which records are equal and how often a
-  value occurs.
+  value occurs. With few variants this is enough to recognize the values. With a token that has `hmac`, values can be guessed.
+- A record forged by someone who has `encrypt` on the key: there is no signature of the author.
+- Data after an [export to a partner](exchange.md): it does not expire and cannot be revoked.
 - Choice of context: the SDK does not check that the user is entitled to specify it.
 
 ## Memory

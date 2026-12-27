@@ -6,6 +6,9 @@ If the storage still contains plaintext, start with [encrypting existing data](p
 
 ## Another KMS or another key
 
+If a policy has `Indexes` on the old KMS, [replace the index key](search.md#replacing-the-key) first: the migration does not move it, and
+without the old KMS writes and searches would stop.
+
 1. Add the new route to `Read` **on all instances**. Writes still go to the old one.
 2. Make the new route `Write` and keep **both** routes in `Read`. New records go to the new KMS.
 3. Start the background migration.

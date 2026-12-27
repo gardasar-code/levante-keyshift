@@ -4,8 +4,8 @@
 
 **Экспериментальный пакет:** API может измениться в любой версии.
 
-Зашифрованные свойства в Entity Framework Core. В сущности лежит контейнер, а не открытые данные, поэтому их не видят ни change
-tracker, ни журнал, ни база. Страница из 100 строк — один вызов KMS. Каждый контейнер привязан к своему тенанту и первичному ключу.
+Зашифрованные свойства в Entity Framework Core. В сущности лежит контейнер, а не открытые данные, поэтому пакет не передаёт их в
+change tracker, журнал и базу. SQL идёт мимо модели: добавьте ограничение из руководства. Страница из 100 строк — один вызов KMS. Каждый контейнер привязан к своему тенанту и первичному ключу.
 
 ```csharp
 #pragma warning disable LKS9002 // API экспериментальный.
@@ -22,7 +22,7 @@ await entityEncryptor.EncryptAsync<Profile>(db, [new(profile, data)], x => x.Ema
 await db.SaveChangesAsync(ct);
 
 // Чтение
-var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).Take(100).ToListAsync(ct);
+var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).OrderBy(x => x.Id).Take(100).ToListAsync(ct);
 using var emails = await entityEncryptor.DecryptAsync(db, page, x => x.EmailEnvelope, tenantId, ct);
 ```
 

@@ -31,7 +31,7 @@ This promise covers what the SDK controls. To read a record you also need:
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0:
 
-| Part | Patch, 0.1.x | Minor, 0.x |
+| Part | Patch, 0.x.Y | Minor, 0.X |
 |---|---|---|
 | Public API and behavior | Compatible | May break |
 | Settings and their defaults | Compatible | May break |

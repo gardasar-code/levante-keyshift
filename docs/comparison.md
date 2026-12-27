@@ -35,8 +35,8 @@ version among [its repositories][tink-repos].
 - **You must read while the KMS is down, or cannot afford a KMS call per record.** Data keys are not cached. A batch needs fewer calls,
   but still needs the KMS.
 - **You need to search inside an encrypted field, by a range or by order.** Keyshift finds only exactly equal values, through an experimental
-  [search index](operations/search.md). It is in `main` and **not released yet**, and it discloses which records are equal.
-- **You want EF Core to encrypt by itself.** The [package for EF Core](operations/ef-core.md) is experimental, in `main` and **not released yet**, and
+  [search index](operations/search.md). It is available since 0.2.0 and discloses which records are equal.
+- **You want EF Core to encrypt by itself.** The [package for EF Core](operations/ef-core.md) is experimental, available since 0.2.0, and
   your code calls the encryption explicitly.
 - **Your application runs on .NET 9 or older.** The packages need .NET 10 or 11.
 - **You need a project with a long history or a team behind it.** The first stable version came out on 26 December 2026, and there is

@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+No breaking changes for applications. Update all `Levante.Keyshift*` packages together. The record format is the same: 0.1.0 and 0.2.0 read
+each other's records. Add `Indexes` to a policy only when every instance runs 0.2.0, and remove it before going back: 0.1.0 does not accept such a
+policy. The contract tests of your own adapter have become stricter, see "Changed". There has been no independent audit.
+
 ### Added
 
 - **Documentation:** [getting started](docs/getting-started.md) with a local Vault and [testing your application](docs/testing.md) with
@@ -45,13 +49,14 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Changed
 
 - **Adapter contract:** `VerifyRewrapAsync` with a rotation now also fails for an adapter that keeps wrapping new keys with the old
-  version, single or in a batch, if it declares `Rewrap`. Such an adapter used to pass (#159).
+  version, single or in a batch, if it declares `Rewrap`. Such an adapter used to pass. If yours fails, wrap new keys with the
+  latest version; if it caches the version, the `rotate` step of the test must return only after the cache has expired (#159).
 - **README and website:** a table shows what the project covers: records, the connection to the KMS and data for a partner, and where each
   protection ends (#164).
 - **Website:** the landing page has a new design in English and Russian: scenes show what a thief reads in a record, where a key lives,
   how two layers break and what a quantum computer changes. The page and the documentation share colors, are light by default and
   remember a switch to dark (#176).
-- **Samples and landing page:** the samples install `0.1.0`, and the install commands no longer need `--prerelease` (#157).
+- **Samples and landing page:** the samples use the stable packages, and the install commands no longer need `--prerelease` (#157).
 - **Packages:** the descriptions and tags name key rotation, crypto agility and Vault Transit, so that a search on nuget.org finds the
   packages by these words (#181).
 

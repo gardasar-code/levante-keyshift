@@ -4,8 +4,8 @@
 
 **Experimental:** the API can change in any version.
 
-Encrypted properties in Entity Framework Core. The entity holds an envelope, not plaintext, so neither the change tracker, nor the
-log, nor the database ever sees the data. A page of 100 rows is one KMS call. Every envelope is bound to its tenant and primary key.
+Encrypted properties in Entity Framework Core. The entity holds an envelope, not plaintext, so the package keeps the data out of
+the change tracker, the log and the database. Raw SQL bypasses the model: add the constraint from the guide. A page of 100 rows is one KMS call. Every envelope is bound to its tenant and primary key.
 
 ```csharp
 #pragma warning disable LKS9002 // The API is experimental.
@@ -22,7 +22,7 @@ await entityEncryptor.EncryptAsync<Profile>(db, [new(profile, data)], x => x.Ema
 await db.SaveChangesAsync(ct);
 
 // Read
-var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).Take(100).ToListAsync(ct);
+var page = await db.Profiles.AsNoTracking().Where(x => x.TenantId == tenantId).OrderBy(x => x.Id).Take(100).ToListAsync(ct);
 using var emails = await entityEncryptor.DecryptAsync(db, page, x => x.EmailEnvelope, tenantId, ct);
 ```
 

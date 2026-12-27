@@ -109,6 +109,9 @@ not exist on the server. The next rotation gives the **same version number to an
 the lost records and the new ones both have `vault:v2:`, and the lost ones start to fail with `message authentication failed`. You can no
 longer tell them apart by the number.
 
+If the lost key belonged to a [search index](search.md), a new one with the same name gives other indexes: stored records are no longer
+found, without an error. Build the indexes again.
+
 A restore also brings back what was removed after the snapshot: deleted keys, revoked accounts, a lower `min_decryption_version`. Repeat
 these removals. If the key of a tenant was deleted to make the data unreadable, its records are readable again until you do.
 
