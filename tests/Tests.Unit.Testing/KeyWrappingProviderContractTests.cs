@@ -107,6 +107,23 @@ public sealed class KeyWrappingProviderContractTests
         await Contract(inner).VerifyWrapIsRandomizedAsync(Ct);
     }
 
+    /// <summary>The core never repeats a key object in a batch, so an adapter may match items by it.</summary>
+    [Fact]
+    public async Task Should_Accept_Adapter_When_It_Matches_Batch_Items_By_Key_Object()
+    {
+        var inner = new InMemoryKeyWrappingProvider("matching").AddKey("key");
+        var contract = Contract(new MatchingProvider(inner));
+
+        await contract.VerifyWrapIsRandomizedAsync(Ct);
+        await contract.VerifyRewrapAsync(
+            _ =>
+            {
+                inner.RotateKey("key");
+                return Task.CompletedTask;
+            },
+            Ct);
+    }
+
     /// <summary>AES Key Wrap always gives the same result and is valid, so the check is not a part of the common ones.</summary>
     [Fact]
     public async Task Should_Accept_Deterministic_Wrap_When_Randomness_Is_Not_Asked_For()
@@ -234,11 +251,37 @@ public sealed class KeyWrappingProviderContractTests
             _inner.UnwrapBatchAsync(keyId, [.. items.Select(static x => x with { Binding = default })], cancellationToken);
     }
 
+    private sealed class MatchingProvider(InMemoryKeyWrappingProvider inner) : IKeyWrappingProvider, IBatchKeyWrappingProvider
+    {
+        public string ProviderId => inner.ProviderId;
+
+        public ProviderCapabilities Capabilities => inner.Capabilities;
+
+        public Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken) =>
+            inner.WrapAsync(dataKey, context, cancellationToken);
+
+        public Task UnwrapAsync(
+            ReadOnlyMemory<byte> wrappedKey, SecretKey destination, WrapContext context, CancellationToken cancellationToken) =>
+            inner.UnwrapAsync(wrappedKey, destination, context, cancellationToken);
+
+        public Task<RewrapResult> RewrapAsync(
+            ReadOnlyMemory<byte> wrappedKey, WrapContext context, CancellationToken cancellationToken) =>
+            inner.RewrapAsync(wrappedKey, context, cancellationToken);
+
+        public Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(
+            string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken) =>
+            inner.WrapBatchAsync(keyId, [.. items.ToDictionary(static x => x.DataKey).Values], cancellationToken);
+
+        public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
+            string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken) =>
+            inner.UnwrapBatchAsync(keyId, items, cancellationToken);
+    }
+
     /// <summary>Remembers the first wrapped key of each data key and returns it again, also after a rotation.</summary>
     private sealed class RepeatingProvider(InMemoryKeyWrappingProvider inner, bool isBatchOnly)
         : IKeyWrappingProvider, IBatchKeyWrappingProvider
     {
-        private readonly Dictionary<SecretKey, byte[]> _wrapped = [];
+        private readonly Dictionary<string, byte[]> _wrapped = [];
 
         public string ProviderId => inner.ProviderId;
 
@@ -246,9 +289,10 @@ public sealed class KeyWrappingProviderContractTests
 
         public async Task<byte[]> WrapAsync(SecretKey dataKey, WrapContext context, CancellationToken cancellationToken)
         {
-            if (!_wrapped.TryGetValue(dataKey, out var wrapped))
+            var value = GetValue(dataKey);
+            if (!_wrapped.TryGetValue(value, out var wrapped))
             {
-                wrapped = _wrapped[dataKey] = await inner.WrapAsync(dataKey, context, cancellationToken);
+                wrapped = _wrapped[value] = await inner.WrapAsync(dataKey, context, cancellationToken);
             }
 
             return isBatchOnly ? await inner.WrapAsync(dataKey, context, cancellationToken) : wrapped;
@@ -265,12 +309,19 @@ public sealed class KeyWrappingProviderContractTests
         public async Task<IReadOnlyList<WrapBatchResult>> WrapBatchAsync(
             string keyId, IReadOnlyList<WrapBatchItem> items, CancellationToken cancellationToken) =>
             isBatchOnly
-                ? [.. items.Select(x => new WrapBatchResult(_wrapped[x.DataKey]))]
+                ? [.. items.Select(x => new WrapBatchResult(_wrapped[GetValue(x.DataKey)]))]
                 : await inner.WrapBatchAsync(keyId, items, cancellationToken);
 
         public Task<IReadOnlyList<UnwrapBatchResult>> UnwrapBatchAsync(
             string keyId, IReadOnlyList<UnwrapBatchItem> items, CancellationToken cancellationToken) =>
             inner.UnwrapBatchAsync(keyId, items, cancellationToken);
+
+        private static string GetValue(SecretKey key)
+        {
+            var copy = new byte[SecretKey.Size];
+            key.Read(copy, static (bytes, target) => bytes.CopyTo(target));
+            return Convert.ToHexString(copy);
+        }
     }
 
     /// <summary>Returns the results of a batch in reverse order.</summary>
