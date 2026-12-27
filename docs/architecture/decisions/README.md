@@ -37,5 +37,6 @@
 | [027](adr-027-key-caching.md) | Fewer KMS calls through key caching | Accepted |
 | [028](adr-028-large-objects.md) | Objects larger than 16 MiB | Proposed |
 | [028](adr-028-large-objects.md) | Objects larger than 16 MiB | Accepted |
+| [029](adr-029-exact-match-search.md) | Search by exact match on encrypted fields | Proposed |
 
 ADRs 001–008 were carried over from the [original design set](../../design/original/docs/adr.md) (in Russian) and accepted on 22 December 2026 after a check against the code; 009–014 were accepted during the architecture review.
