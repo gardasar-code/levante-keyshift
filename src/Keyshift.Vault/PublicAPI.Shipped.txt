@@ -1,5 +1,5 @@
 #nullable enable
-const Levante.Keyshift.Vault.VaultTransitDiagnostics.MeterName = "Levante.Keyshift.Vault" -> string!
+Levante.Keyshift.Vault.VaultTransitCiphertext
 Levante.Keyshift.Vault.VaultTransitDiagnostics
 Levante.Keyshift.Vault.VaultTransitKeyOptions
 Levante.Keyshift.Vault.VaultTransitKeyOptions.ContextBinding.get -> bool
@@ -45,5 +45,7 @@ Levante.Keyshift.Vault.VaultTransitOptions.TokenRefreshInterval.get -> System.Ti
 Levante.Keyshift.Vault.VaultTransitOptions.TokenRefreshInterval.set -> void
 Levante.Keyshift.Vault.VaultTransitOptions.VaultTransitOptions() -> void
 Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions
+const Levante.Keyshift.Vault.VaultTransitDiagnostics.MeterName = "Levante.Keyshift.Vault" -> string!
+static Levante.Keyshift.Vault.VaultTransitCiphertext.TryReadUnverifiedKeyVersion(System.ReadOnlySpan<byte> wrappedKey, out int version) -> bool
 static Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions.AddKeyshiftVaultTransit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! providerId, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Microsoft.Extensions.DependencyInjection.KeyshiftVaultServiceCollectionExtensions.AddKeyshiftVaultTransit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! providerId, System.Action<Levante.Keyshift.Vault.VaultTransitOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

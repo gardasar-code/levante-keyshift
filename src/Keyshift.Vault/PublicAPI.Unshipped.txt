@@ -1,3 +1,1 @@
 #nullable enable
-Levante.Keyshift.Vault.VaultTransitCiphertext
-static Levante.Keyshift.Vault.VaultTransitCiphertext.TryReadUnverifiedKeyVersion(System.ReadOnlySpan<byte> wrappedKey, out int version) -> bool

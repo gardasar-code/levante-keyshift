@@ -11,6 +11,21 @@ Levante.Keyshift.DecryptItemResult.DecryptItemResult(Levante.Keyshift.SensitiveB
 Levante.Keyshift.DecryptItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
 Levante.Keyshift.DecryptItemResult.IsSuccess.get -> bool
 Levante.Keyshift.DecryptItemResult.Plaintext.get -> Levante.Keyshift.SensitiveBuffer?
+Levante.Keyshift.EncryptBatchItem
+Levante.Keyshift.EncryptBatchItem.Context.get -> Levante.Keyshift.EncryptionContext
+Levante.Keyshift.EncryptBatchItem.Context.init -> void
+Levante.Keyshift.EncryptBatchItem.Deconstruct(out System.ReadOnlyMemory<byte> Plaintext, out Levante.Keyshift.EncryptionContext Context) -> void
+Levante.Keyshift.EncryptBatchItem.EncryptBatchItem() -> void
+Levante.Keyshift.EncryptBatchItem.EncryptBatchItem(System.ReadOnlyMemory<byte> Plaintext, Levante.Keyshift.EncryptionContext Context) -> void
+Levante.Keyshift.EncryptBatchItem.Equals(Levante.Keyshift.EncryptBatchItem other) -> bool
+Levante.Keyshift.EncryptBatchItem.Plaintext.get -> System.ReadOnlyMemory<byte>
+Levante.Keyshift.EncryptBatchItem.Plaintext.init -> void
+Levante.Keyshift.EncryptItemResult
+Levante.Keyshift.EncryptItemResult.EncryptItemResult(Levante.Keyshift.KeyshiftException! error) -> void
+Levante.Keyshift.EncryptItemResult.EncryptItemResult(System.ReadOnlyMemory<byte> envelope) -> void
+Levante.Keyshift.EncryptItemResult.Envelope.get -> System.ReadOnlyMemory<byte>?
+Levante.Keyshift.EncryptItemResult.Error.get -> Levante.Keyshift.KeyshiftException?
+Levante.Keyshift.EncryptItemResult.IsSuccess.get -> bool
 Levante.Keyshift.EnvelopeBatch
 Levante.Keyshift.EnvelopeBatchItem
 Levante.Keyshift.EnvelopeBatchItem.Context.get -> Levante.Keyshift.EncryptionContext
@@ -21,6 +36,7 @@ Levante.Keyshift.EnvelopeBatchItem.Envelope.init -> void
 Levante.Keyshift.EnvelopeBatchItem.EnvelopeBatchItem() -> void
 Levante.Keyshift.EnvelopeBatchItem.EnvelopeBatchItem(System.ReadOnlyMemory<byte> Envelope, Levante.Keyshift.EncryptionContext Context) -> void
 Levante.Keyshift.EnvelopeBatchItem.Equals(Levante.Keyshift.EnvelopeBatchItem other) -> bool
+Levante.Keyshift.EnvelopeEncryptorStringExtensions
 Levante.Keyshift.EnvelopeFormat
 Levante.Keyshift.EnvelopeRoute
 Levante.Keyshift.EnvelopeRoute.AlgorithmId.get -> int
@@ -33,6 +49,7 @@ Levante.Keyshift.IEnvelopeEncryptor.DecryptAsync(System.ReadOnlyMemory<byte> env
 Levante.Keyshift.IEnvelopeEncryptor.DecryptBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EnvelopeBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.DecryptBatchResult!>!
 Levante.Keyshift.IEnvelopeEncryptor.EncryptAsync(System.ReadOnlyMemory<byte> plaintext, Levante.Keyshift.EncryptionContext context, System.Buffers.IBufferWriter<byte>! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Levante.Keyshift.IEnvelopeEncryptor.EncryptAsync(System.ReadOnlyMemory<byte> plaintext, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Levante.Keyshift.IEnvelopeEncryptor.EncryptBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptBatchItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.EncryptItemResult!>!>!
 Levante.Keyshift.IEnvelopeEncryptor.GetMaxEnvelopeSize(int plaintextLength) -> int
 Levante.Keyshift.IEnvelopeMigrator
 Levante.Keyshift.IEnvelopeMigrator.MigrateAsync(System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Levante.Keyshift.MigrationResult>!
@@ -62,6 +79,7 @@ Levante.Keyshift.MigrationResult.Equals(Levante.Keyshift.MigrationResult other) 
 Levante.Keyshift.MigrationResult.MigrationResult() -> void
 Levante.Keyshift.MigrationResult.MigrationResult(Levante.Keyshift.MigrationAction Action, System.ReadOnlyMemory<byte> Envelope) -> void
 Levante.Keyshift.PolicyOptions
+Levante.Keyshift.PolicyOptions.Indexes.get -> System.Collections.Generic.IList<Levante.Keyshift.SearchIndexOptions!>!
 Levante.Keyshift.PolicyOptions.MaxPlaintextSize.get -> int
 Levante.Keyshift.PolicyOptions.MaxPlaintextSize.set -> void
 Levante.Keyshift.PolicyOptions.PolicyOptions() -> void
@@ -87,6 +105,14 @@ Levante.Keyshift.RouteOptions.KeyId.set -> void
 Levante.Keyshift.RouteOptions.ProviderId.get -> string!
 Levante.Keyshift.RouteOptions.ProviderId.set -> void
 Levante.Keyshift.RouteOptions.RouteOptions() -> void
+Levante.Keyshift.SearchIndexOptions
+Levante.Keyshift.SearchIndexOptions.KeyId.get -> string!
+Levante.Keyshift.SearchIndexOptions.KeyId.set -> void
+Levante.Keyshift.SearchIndexOptions.Name.get -> string!
+Levante.Keyshift.SearchIndexOptions.Name.set -> void
+Levante.Keyshift.SearchIndexOptions.ProviderId.get -> string!
+Levante.Keyshift.SearchIndexOptions.ProviderId.set -> void
+Levante.Keyshift.SearchIndexOptions.SearchIndexOptions() -> void
 Levante.Keyshift.SensitiveBuffer
 Levante.Keyshift.SensitiveBuffer.Dispose() -> void
 Levante.Keyshift.SensitiveBuffer.Length.get -> int
@@ -102,6 +128,41 @@ Levante.Keyshift.TenantOptions.Mode.get -> Levante.Keyshift.TenantMode
 Levante.Keyshift.TenantOptions.Mode.set -> void
 Levante.Keyshift.TenantOptions.TenantOptions() -> void
 Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions
+[LKS9003]Levante.Keyshift.ISearchIndexer
+[LKS9003]Levante.Keyshift.ISearchIndexer.ComputeAsync(System.ReadOnlyMemory<byte> value, Levante.Keyshift.SearchIndexContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+[LKS9003]Levante.Keyshift.ISearchIndexer.ComputeBatchAsync(System.Collections.Generic.IReadOnlyList<Levante.Keyshift.SearchIndexItem>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.SearchIndexResult!>!>!
+[LKS9003]Levante.Keyshift.SearchIndexContext
+[LKS9003]Levante.Keyshift.SearchIndexContext.Equals(Levante.Keyshift.SearchIndexContext other) -> bool
+[LKS9003]Levante.Keyshift.SearchIndexContext.IndexName.get -> string!
+[LKS9003]Levante.Keyshift.SearchIndexContext.IsValid.get -> bool
+[LKS9003]Levante.Keyshift.SearchIndexContext.Purpose.get -> string!
+[LKS9003]Levante.Keyshift.SearchIndexContext.SearchIndexContext() -> void
+[LKS9003]Levante.Keyshift.SearchIndexContext.TenantId.get -> System.Guid
+[LKS9003]Levante.Keyshift.SearchIndexItem
+[LKS9003]Levante.Keyshift.SearchIndexItem.Context.get -> Levante.Keyshift.SearchIndexContext
+[LKS9003]Levante.Keyshift.SearchIndexItem.Context.init -> void
+[LKS9003]Levante.Keyshift.SearchIndexItem.Deconstruct(out System.ReadOnlyMemory<byte> Value, out Levante.Keyshift.SearchIndexContext Context) -> void
+[LKS9003]Levante.Keyshift.SearchIndexItem.Equals(Levante.Keyshift.SearchIndexItem other) -> bool
+[LKS9003]Levante.Keyshift.SearchIndexItem.SearchIndexItem() -> void
+[LKS9003]Levante.Keyshift.SearchIndexItem.SearchIndexItem(System.ReadOnlyMemory<byte> Value, Levante.Keyshift.SearchIndexContext Context) -> void
+[LKS9003]Levante.Keyshift.SearchIndexItem.Value.get -> System.ReadOnlyMemory<byte>
+[LKS9003]Levante.Keyshift.SearchIndexItem.Value.init -> void
+[LKS9003]Levante.Keyshift.SearchIndexResult
+[LKS9003]Levante.Keyshift.SearchIndexResult.Error.get -> Levante.Keyshift.KeyshiftException?
+[LKS9003]Levante.Keyshift.SearchIndexResult.Index.get -> System.ReadOnlyMemory<byte>?
+[LKS9003]Levante.Keyshift.SearchIndexResult.IsSuccess.get -> bool
+[LKS9003]Levante.Keyshift.SearchIndexResult.SearchIndexResult(Levante.Keyshift.KeyshiftException! error) -> void
+[LKS9003]Levante.Keyshift.SearchIndexResult.SearchIndexResult(System.ReadOnlyMemory<byte> index) -> void
+[LKS9003]Levante.Keyshift.SearchIndexerStringExtensions
+[LKS9003]override Levante.Keyshift.SearchIndexContext.GetHashCode() -> int
+[LKS9003]override Levante.Keyshift.SearchIndexContext.ToString() -> string!
+[LKS9003]override Levante.Keyshift.SearchIndexItem.GetHashCode() -> int
+[LKS9003]static Levante.Keyshift.SearchIndexContext.Create(System.Guid tenantId, string! purpose, string! indexName) -> Levante.Keyshift.SearchIndexContext
+[LKS9003]static Levante.Keyshift.SearchIndexContext.operator !=(Levante.Keyshift.SearchIndexContext left, Levante.Keyshift.SearchIndexContext right) -> bool
+[LKS9003]static Levante.Keyshift.SearchIndexContext.operator ==(Levante.Keyshift.SearchIndexContext left, Levante.Keyshift.SearchIndexContext right) -> bool
+[LKS9003]static Levante.Keyshift.SearchIndexItem.operator !=(Levante.Keyshift.SearchIndexItem left, Levante.Keyshift.SearchIndexItem right) -> bool
+[LKS9003]static Levante.Keyshift.SearchIndexItem.operator ==(Levante.Keyshift.SearchIndexItem left, Levante.Keyshift.SearchIndexItem right) -> bool
+[LKS9003]static Levante.Keyshift.SearchIndexerStringExtensions.ComputeStringAsync(this Levante.Keyshift.ISearchIndexer! indexer, string! value, Levante.Keyshift.SearchIndexContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
 const Levante.Keyshift.EnvelopeBatch.MaxCount = 128 -> int
 const Levante.Keyshift.EnvelopeBatch.MaxTotalSize = 33554432 -> int
 const Levante.Keyshift.EnvelopeFormat.Aes256Gcm = 1 -> int
@@ -110,14 +171,20 @@ const Levante.Keyshift.EnvelopeFormat.MaxEnvelopeSize = 17825792 -> int
 const Levante.Keyshift.EnvelopeFormat.MaxPlaintextSize = 16777216 -> int
 const Levante.Keyshift.KeyshiftDiagnostics.ActivitySourceName = "Levante.Keyshift" -> string!
 const Levante.Keyshift.KeyshiftDiagnostics.MeterName = "Levante.Keyshift" -> string!
+override Levante.Keyshift.EncryptBatchItem.GetHashCode() -> int
 override Levante.Keyshift.EnvelopeBatchItem.GetHashCode() -> int
 override Levante.Keyshift.EnvelopeRoute.GetHashCode() -> int
 override Levante.Keyshift.EnvelopeRoute.ToString() -> string!
 override Levante.Keyshift.MigrationResult.GetHashCode() -> int
+static Levante.Keyshift.EncryptBatchItem.operator !=(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
+static Levante.Keyshift.EncryptBatchItem.operator ==(Levante.Keyshift.EncryptBatchItem left, Levante.Keyshift.EncryptBatchItem right) -> bool
 static Levante.Keyshift.EnvelopeBatchItem.operator !=(Levante.Keyshift.EnvelopeBatchItem left, Levante.Keyshift.EnvelopeBatchItem right) -> bool
 static Levante.Keyshift.EnvelopeBatchItem.operator ==(Levante.Keyshift.EnvelopeBatchItem left, Levante.Keyshift.EnvelopeBatchItem right) -> bool
+static Levante.Keyshift.EnvelopeEncryptorStringExtensions.DecryptStringAsync(this Levante.Keyshift.IEnvelopeEncryptor! encryptor, System.ReadOnlyMemory<byte> envelope, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static Levante.Keyshift.EnvelopeEncryptorStringExtensions.EncryptStringAsync(this Levante.Keyshift.IEnvelopeEncryptor! encryptor, string! text, Levante.Keyshift.EncryptionContext context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
 static Levante.Keyshift.EnvelopeFormat.IsEnvelope(System.ReadOnlySpan<byte> data) -> bool
 static Levante.Keyshift.EnvelopeFormat.ReadUnverifiedRoute(System.ReadOnlySpan<byte> envelope) -> Levante.Keyshift.EnvelopeRoute
+static Levante.Keyshift.EnvelopeFormat.ReadUnverifiedWrappedKey(System.ReadOnlySpan<byte> envelope) -> System.ReadOnlySpan<byte>
 static Levante.Keyshift.EnvelopeRoute.operator !=(Levante.Keyshift.EnvelopeRoute left, Levante.Keyshift.EnvelopeRoute right) -> bool
 static Levante.Keyshift.EnvelopeRoute.operator ==(Levante.Keyshift.EnvelopeRoute left, Levante.Keyshift.EnvelopeRoute right) -> bool
 static Levante.Keyshift.MigrationResult.operator !=(Levante.Keyshift.MigrationResult left, Levante.Keyshift.MigrationResult right) -> bool
@@ -125,6 +192,11 @@ static Levante.Keyshift.MigrationResult.operator ==(Levante.Keyshift.MigrationRe
 static Levante.Keyshift.SensitiveBuffer.CopyFrom(System.ReadOnlySpan<byte> data) -> Levante.Keyshift.SensitiveBuffer!
 static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Microsoft.Extensions.DependencyInjection.KeyshiftServiceCollectionExtensions.AddKeyshift(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Levante.Keyshift.KeyshiftOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~[LKS9003]override Levante.Keyshift.SearchIndexContext.Equals(object obj) -> bool
+~[LKS9003]override Levante.Keyshift.SearchIndexItem.Equals(object obj) -> bool
+~[LKS9003]override Levante.Keyshift.SearchIndexItem.ToString() -> string
+~override Levante.Keyshift.EncryptBatchItem.Equals(object obj) -> bool
+~override Levante.Keyshift.EncryptBatchItem.ToString() -> string
 ~override Levante.Keyshift.EnvelopeBatchItem.Equals(object obj) -> bool
 ~override Levante.Keyshift.EnvelopeBatchItem.ToString() -> string
 ~override Levante.Keyshift.EnvelopeRoute.Equals(object obj) -> bool

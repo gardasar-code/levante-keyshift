@@ -106,6 +106,22 @@ Levante.Keyshift.WrapContext.KeyId.get -> string!
 Levante.Keyshift.WrapContext.KeyId.init -> void
 Levante.Keyshift.WrapContext.WrapContext() -> void
 Levante.Keyshift.WrapContext.WrapContext(string! KeyId, System.ReadOnlyMemory<byte> Binding = default(System.ReadOnlyMemory<byte>)) -> void
+[LKS9003]Levante.Keyshift.IIndexKeyProvider
+[LKS9003]Levante.Keyshift.IIndexKeyProvider.ComputeIndexBatchAsync(string! keyId, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>! digests, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.IndexKeyResult>!>!
+[LKS9003]Levante.Keyshift.IIndexKeyProvider.GetKeyAddresses(string! keyId) -> System.Collections.Generic.IReadOnlyList<string!>!
+[LKS9003]Levante.Keyshift.IndexKeyResult
+[LKS9003]Levante.Keyshift.IndexKeyResult.Deconstruct(out System.ReadOnlyMemory<byte> Index, out Levante.Keyshift.KeyshiftException? Error) -> void
+[LKS9003]Levante.Keyshift.IndexKeyResult.Equals(Levante.Keyshift.IndexKeyResult other) -> bool
+[LKS9003]Levante.Keyshift.IndexKeyResult.Error.get -> Levante.Keyshift.KeyshiftException?
+[LKS9003]Levante.Keyshift.IndexKeyResult.Error.init -> void
+[LKS9003]Levante.Keyshift.IndexKeyResult.Index.get -> System.ReadOnlyMemory<byte>
+[LKS9003]Levante.Keyshift.IndexKeyResult.Index.init -> void
+[LKS9003]Levante.Keyshift.IndexKeyResult.IndexKeyResult() -> void
+[LKS9003]Levante.Keyshift.IndexKeyResult.IndexKeyResult(System.ReadOnlyMemory<byte> Index, Levante.Keyshift.KeyshiftException? Error = null) -> void
+[LKS9003]Levante.Keyshift.ProviderCapabilities.SearchIndex = 8 -> Levante.Keyshift.ProviderCapabilities
+[LKS9003]override Levante.Keyshift.IndexKeyResult.GetHashCode() -> int
+[LKS9003]static Levante.Keyshift.IndexKeyResult.operator !=(Levante.Keyshift.IndexKeyResult left, Levante.Keyshift.IndexKeyResult right) -> bool
+[LKS9003]static Levante.Keyshift.IndexKeyResult.operator ==(Levante.Keyshift.IndexKeyResult left, Levante.Keyshift.IndexKeyResult right) -> bool
 const Levante.Keyshift.EncryptionContext.MaxTextBytes = 256 -> int
 const Levante.Keyshift.SecretKey.Size = 32 -> int
 override Levante.Keyshift.EncryptionContext.GetHashCode() -> int
@@ -135,6 +151,8 @@ static Levante.Keyshift.WrapBatchResult.operator !=(Levante.Keyshift.WrapBatchRe
 static Levante.Keyshift.WrapBatchResult.operator ==(Levante.Keyshift.WrapBatchResult left, Levante.Keyshift.WrapBatchResult right) -> bool
 static Levante.Keyshift.WrapContext.operator !=(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
 static Levante.Keyshift.WrapContext.operator ==(Levante.Keyshift.WrapContext left, Levante.Keyshift.WrapContext right) -> bool
+~[LKS9003]override Levante.Keyshift.IndexKeyResult.Equals(object obj) -> bool
+~[LKS9003]override Levante.Keyshift.IndexKeyResult.ToString() -> string
 ~override Levante.Keyshift.EncryptionContext.Equals(object obj) -> bool
 ~override Levante.Keyshift.RewrapResult.Equals(object obj) -> bool
 ~override Levante.Keyshift.RewrapResult.ToString() -> string

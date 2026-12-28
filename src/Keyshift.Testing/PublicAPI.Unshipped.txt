@@ -1,9 +1,1 @@
 #nullable enable
-Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifyWrapIsRandomizedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Levante.Keyshift.Testing.TestSecretKey
-[LKS9003]Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.ComputeIndexBatchAsync(string! keyId, System.Collections.Generic.IReadOnlyList<System.ReadOnlyMemory<byte>>! digests, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Levante.Keyshift.IndexKeyResult>!>!
-[LKS9003]Levante.Keyshift.Testing.InMemoryKeyWrappingProvider.GetKeyAddresses(string! keyId) -> System.Collections.Generic.IReadOnlyList<string!>!
-[LKS9003]Levante.Keyshift.Testing.KeyWrappingProviderContract.VerifySearchIndexAsync(string! indexKeyId, string! otherIndexKeyId, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! rotate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Levante.Keyshift.Testing.TestSecretKey.Create(System.ReadOnlySpan<byte> value) -> Levante.Keyshift.SecretKey!
-static Levante.Keyshift.Testing.TestSecretKey.CreateEmpty() -> Levante.Keyshift.SecretKey!
-static Levante.Keyshift.Testing.TestSecretKey.Generate() -> Levante.Keyshift.SecretKey!

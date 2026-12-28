@@ -10,6 +10,8 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 No breaking changes for applications. Update all `Levante.Keyshift*` packages together. The record format is the same: 0.1.0 and 0.2.0 read
 each other's records. Add `Indexes` to a policy only when every instance runs 0.2.0, and remove it before going back: 0.1.0 does not accept such a
 policy. The contract tests of your own adapter have become stricter, see "Changed". There has been no independent audit.
