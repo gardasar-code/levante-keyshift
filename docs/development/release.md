@@ -53,7 +53,7 @@ key versions do not depend on the package version.
    `samples/Samples.PackageTrial` is set to the new version in a separate PR together with their lock files (`dotnet restore <project>`):
    CI installs the packages and runs both samples, the second one with real servers. The same PR sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to that version and deletes the
    `CompatibilitySuppressions.xml` files. After the first release of a new package it also
-   deletes the empty `PackageValidationBaselineVersion` from the project of that package (0.2.0: `Levante.Keyshift.EntityFrameworkCore`).
+   deletes the empty `PackageValidationBaselineVersion` from the project of that package.
    `docs/comparison.md` gets the new version and date.
 
 A manual workflow run (`Run workflow`) is a dry-run release: the same checks and build, without attestation,

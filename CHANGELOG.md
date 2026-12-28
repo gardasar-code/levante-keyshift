@@ -10,6 +10,10 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 
 ## [Unreleased]
 
+### Changed
+
+- **Samples and landing page:** the samples install `0.2.0`, and the EF Core package on the landing page leads to nuget.org (#229).
+
 ## [0.2.0] - 2026-12-28
 
 No breaking changes for applications. Update all `Levante.Keyshift*` packages together. The record format is the same: 0.1.0 and 0.2.0 read

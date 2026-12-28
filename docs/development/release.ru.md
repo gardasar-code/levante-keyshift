@@ -54,7 +54,7 @@
    второй — с настоящими серверами. Тот же PR
    задаёт эту версию в `PackageValidationBaselineVersion` в `src/Directory.Build.props` и удаляет файлы
    `CompatibilitySuppressions.xml`. После первого выпуска нового пакета он ещё удаляет пустой
-   `PackageValidationBaselineVersion` из проекта этого пакета (0.2.0: `Levante.Keyshift.EntityFrameworkCore`). В
+   `PackageValidationBaselineVersion` из проекта этого пакета. В
    `docs/comparison.ru.md` указываются новая версия и дата.
 
 Ручной запуск workflow (`Run workflow`) — пробный выпуск: те же проверки и сборка без аттестации, публикации и
