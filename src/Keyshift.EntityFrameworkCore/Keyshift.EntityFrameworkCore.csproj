@@ -4,8 +4,6 @@
     <PackageTags>$(PackageTags);entity-framework-core;efcore;ef-core</PackageTags>
     <!-- EF Core itself does not support Native AOT in production (ADR-026). -->
     <IsAotCompatible>false</IsAotCompatible>
-    <!-- The package is not on nuget.org yet. Remove this line after its first release. -->
-    <PackageValidationBaselineVersion />
   </PropertyGroup>
   <ItemGroup>
     <None Remove="$(MSBuildThisFileDirectory)../../README.md" />

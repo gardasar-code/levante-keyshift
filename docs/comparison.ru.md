@@ -12,7 +12,7 @@ F23.EnvelopeEncryption и Vellum. Страница помогает выбрат
 
 | Продукт | Версия | Выпущена |
 |---|---|---|
-| Levante.Keyshift | [0.1.0][nuget-keyshift] | 26 декабря 2026 |
+| Levante.Keyshift | [0.2.0][nuget-keyshift] | 28 декабря 2026 |
 | Transit в HashiCorp Vault и OpenBao напрямую | [Vault 2.2.3][vault-release], [OpenBao 2.7.4][bao-release] | 21 и 17 декабря 2026 |
 | ASP.NET Core Data Protection | [11.0.1][d-nuget] | 8 декабря 2026 |
 | AWS Encryption SDK for .NET | [5.0.0][w-nuget] | 25 марта 2026 |
@@ -51,7 +51,7 @@ Google Tink в таблицах нет: в его [документации][tin
 | **Какие KMS работают сейчас** | Transit в Vault и OpenBao | Vault, OpenBao | KMS не обязателен. Набор ключей можно защитить через [Azure Key Vault][d-config], [сертификат или Windows DPAPI][d-rest]. Другие: не проверено | [AWS KMS][w-keyrings] или ваши собственные ключи AES и RSA |
 | **Смена KMS** | Меняется только обёртка, данные заново не шифруются: [миграция](operations/migration.ru.md) | [`rewrap`][t-api] переводит на новую версию того же ключа. Сам ключ переносится через [`backup` и `restore`][t-api], если для него это разрешено | Между сервисами: не проверено. После ротации в Azure Key Vault [старые версии нужно хранить][d-config] | Клиент [только шифрует и расшифровывает][w-client], поэтому старые сообщения шифруются заново. Новые можно обернуть [сразу несколькими ключами][w-keyrings] |
 | **Кеш ключей** | Нет | В приложении нет, если вы сами не храните ключи из `datakey` | Набор ключей [в памяти и обновляется][d-keys] примерно раз в 24 часа | [Кеша ключей данных нет][w-net]. [Иерархический keyring][w-hierarchy] кеширует промежуточные ключи и хранит их в DynamoDB |
-| **Пакеты записей** | Чтение и миграция: до 128 записей. Шифрование: столько же с 0.2.0, в 0.1.0 его нет | [Да, `batch_input`][t-encrypt] | [Нет][d-api] | [Нет][w-client] |
+| **Пакеты записей** | Чтение и миграция: до 128 записей. Шифрование: столько же с 0.2.0 | [Да, `batch_input`][t-encrypt] | [Нет][d-api] | [Нет][w-client] |
 | **Потоки** | Нет, объект до 16 MiB | Нет, запрос по умолчанию [до 32 MB][t-docs] | [Нет][d-api] | [В версии для .NET нет][w-net] |
 | **Версии .NET** | 10, 11 | Любая: это HTTP API | [.NET 11, .NET Standard 2.0, .NET Framework 4.6.2][d-nuget] | [.NET 6 и новее, .NET Framework 4.8][w-net] |
 | **Лицензия** | Apache-2.0 | Vault: [BUSL-1.1][t-license]. OpenBao: [MPL-2.0][t-bao-license] | [MIT][d-nuget] | [Apache-2.0][w-nuget] |
@@ -71,7 +71,7 @@ Google Tink в таблицах нет: в его [документации][tin
 | **Какие KMS работают сейчас** | Transit в Vault и OpenBao | C#: [AWS KMS][a-kms]. Rust: [AWS KMS, AWS Secrets Manager, Vault Transit][n-readme]. OpenBao: не проверено | [Azure Key Vault][f-kv] | [Vault Transit][v-readme]. Пакеты для [AWS][v-aws] и [Azure][v-azure] только занимают имена. OpenBao: не проверено |
 | **Смена KMS** | Меняется только обёртка, данные заново не шифруются: [миграция](operations/migration.ru.md) | [Несколько регионов AWS][a-kms] сразу. Другой сервис: не проверено | [Интерфейс][f-port] для вашего сервиса. Операции, которая обернёт ключ заново, нет | [Переобёртка][v-rotation] на новую версию того же ключа. Для другого ключа Transit в хранилище обновляется [одна запись на ключ данных][v-changelog]. Другой сервис: не проверено |
 | **Кеш ключей** | Нет | Системные и промежуточные ключи, срок задаёте вы: [C#][a-cache], [Rust][n-readme] | В [коде][f-repo] нет | Ключи данных, [по умолчанию 30 минут][v-options], можно отключить |
-| **Пакеты записей** | Чтение и миграция: до 128 записей. Шифрование: столько же с 0.2.0, в 0.1.0 его нет | Нет: [C#][a-session], [Rust][n-session] | Только обёртка ключей, [по запросу на ключ][f-kv] | [Нет][v-api] |
+| **Пакеты записей** | Чтение и миграция: до 128 записей. Шифрование: столько же с 0.2.0 | Нет: [C#][a-session], [Rust][n-session] | Только обёртка ключей, [по запросу на ключ][f-kv] | [Нет][v-api] |
 | **Потоки** | Нет, объект до 16 MiB | Нет: [C#][a-session], [Rust][n-session] | [Да][f-streams], в сервисе нижнего уровня: ключ вы оборачиваете и храните сами | [Нет][v-api] |
 | **Версии .NET** | 10, 11 | C#: [10, 11 и .NET Standard 2.0][a-nuget]. Rust: [8 и 10][n-nuget] | [.NET 6][f-nuget], [без поддержки][net6] с ноября 2024 года | [8, 9, 10][v-nuget] |
 | **Лицензия** | Apache-2.0 | C#: [MIT][a-nuget]. Rust: [Apache-2.0][n-nuget] | [MIT][f-nuget] | [Apache-2.0][v-nuget] |
@@ -113,7 +113,7 @@ Keyshift работает поверх Transit: на сервер уходит �
 
 Подходит, если у вас Vault Transit и .NET 8 или 9, если нужен кеш ключей данных или их хранение [в базе через EF Core][v-readme].
 
-[nuget-keyshift]: https://www.nuget.org/packages/Levante.Keyshift/0.1.0
+[nuget-keyshift]: https://www.nuget.org/packages/Levante.Keyshift/0.2.0
 [vault-release]: https://github.com/hashicorp/vault/tree/v2.2.3
 [bao-release]: https://github.com/openbao/openbao/tree/v2.7.4
 [t-docs]: https://developer.hashicorp.com/vault/docs/secrets/transit
