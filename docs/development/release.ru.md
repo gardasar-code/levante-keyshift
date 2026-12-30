@@ -120,7 +120,5 @@ nuget.org принимает пакеты по Trusted Publishing: `NuGet/login`
 переменная `NUGET_USER` с именем профиля nuget.org, правила для `main` и тегов `v*` (см. [CONTRIBUTING.md](../../CONTRIBUTING.ru.md#ветки-и-pr)).
 
 На nuget.org уже настроено: политика Trusted Publishing с владельцем репозитория `gardasar-code`, репозиторием `levante-keyshift`, workflow
-`release.yml` и environment `nuget`.
-
-Заявка отправлена в nuget.org, но ещё не одобрена: резерв префикса `Levante.Keyshift` (ID prefix reservation), чтобы чужие пакеты не могли выглядеть
-нашими.
+`release.yml` и environment `nuget`. Префикс `Levante.Keyshift` зарезервирован за учётной записью `sergeylapshin` (ID prefix reservation), поэтому
+никто другой не может опубликовать под ним новый пакет.

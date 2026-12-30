@@ -13,6 +13,7 @@ are independent. Rules for keeping the changelog are in [CONTRIBUTING.md](CONTRI
 ### Changed
 
 - **Samples and landing page:** the samples install `0.2.0`, and the EF Core package on the landing page leads to nuget.org (#229).
+- **nuget.org:** the `Levante.Keyshift` prefix is reserved, and the packages carry the reserved prefix mark (#143).
 
 ## [0.2.0] - 2026-12-28
 
