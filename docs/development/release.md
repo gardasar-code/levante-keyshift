@@ -119,7 +119,5 @@ Already configured in GitHub: the `nuget` environment with deployment only from 
 the `NUGET_USER` variable with the nuget.org profile name, rules for `main` and `v*` tags (see [CONTRIBUTING.md](../../CONTRIBUTING.md#branches-and-pull-requests)).
 
 Already configured on nuget.org: the Trusted Publishing policy with repository owner `gardasar-code`, repository `levante-keyshift`, workflow
-`release.yml`, environment `nuget`.
-
-Requested from nuget.org, not granted yet: reservation of the `Levante.Keyshift` prefix (ID prefix reservation), so that other people's
-packages cannot pass as ours.
+`release.yml`, environment `nuget`. The `Levante.Keyshift` prefix is reserved for the `sergeylapshin` account (ID prefix reservation), so
+nobody else can publish a new package under it.
